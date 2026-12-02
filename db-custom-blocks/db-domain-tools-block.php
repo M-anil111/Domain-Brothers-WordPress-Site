@@ -298,6 +298,13 @@ add_action( 'save_post_domain', function ( $post_id, $post ) {
 	if ( wp_is_post_revision( $post_id ) || 'publish' !== $post->post_status || (int) get_post_meta( $post_id, 'db_rdap_until', true ) > time() ) {
 		return;
 	}
+	if ( ! empty( $GLOBALS['db_di_importing'] ) ) {
+		// Bulk import (Domains > Import from Excel): read the record later, not 100 lookups per batch.
+		if ( ! wp_next_scheduled( 'db_tools_rdap_fetch', array( (int) $post_id ) ) ) {
+			wp_schedule_single_event( time() + 60 + wp_rand( 0, 3600 ), 'db_tools_rdap_fetch', array( (int) $post_id ) );
+		}
+		return;
+	}
 	db_tools_rdap_fetch( $post_id, 6 );
 }, 30, 2 );
 

@@ -12,7 +12,7 @@ theme) is not edited.
 |---|---|
 | Loader, shared helpers, version | `db-custom-blocks.php` (header `Version:` and `DB_BLOCKS_LOADED` must match) |
 | Header, mega menus, breadcrumbs bar | `db-header-block.php`, `db-mobilenav-block.php`, `db-breadcrumbs-block.php` |
-| Domain listings, list pages, filters, finder, collections | `db-domain-*.php`, `db-listing-*.php`, `db-pages-block.php`, `db-sales-block.php`, `db-priced-*.php`, `db-sold-block.php` |
+| Domain listings, list pages, filters, finder, collections, Excel export/import | `db-domain-*.php` (export: `db-domain-export-block.php`, import: `db-domain-import-block.php`), `db-listing-*.php`, `db-pages-block.php`, `db-sales-block.php`, `db-priced-*.php`, `db-sold-block.php` |
 | Offers, checkout, payment plans | `db-offers-block.php`, `db-offer-template.php`, `db-stripe-block.php`, `db-plan-lifecycle-block.php`, `db-orders-block.php` |
 | Accounts, wishlist, alerts | `db-account-block.php`, `db-wishlist-block.php` |
 | Service pages and forms | `db-service-art-block.php`, `db-handles-block.php` (social handle pages), `db-transfer-block.php` (EPP codes, encrypted), `db-form-entries-block.php` (copy of every form submission) |
