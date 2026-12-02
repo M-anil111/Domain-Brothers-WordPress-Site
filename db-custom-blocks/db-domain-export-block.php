@@ -3,12 +3,18 @@
  * Domains > Export to Excel: every domain in the admin, one row each, as an
  * .xlsx workbook.
  *
- * Columns are the fields the domain edit screen shows (Domain Name, Price,
- * Category, ... Domain Status). Each column is read from the field that is
- * actually configured for domains on this site:
+ * Columns are the fields the domain edit screen shows: the "Add Domain
+ * Information" box (Domain Name, Price, Category, ... Domain Status), then the
+ * right-hand boxes (Domain Tags, Discount, Original Price, Listing status,
+ * Transfer and offer guidance). The right-hand boxes this plugin adds are read
+ * from their known fields (db_dx_fixed()). The others are read from the field
+ * that is actually configured for domains on this site:
  *   1. an ACF field on a domain field group whose label or name matches;
  *   2. otherwise a custom field (post meta) on domain posts whose key matches
  *      the column name, ignoring case, spaces and underscores;
+ *   2b. otherwise the one unused custom field with the same words written
+ *      differently (booking_price for "Booked Price", reg_date for "Domain
+ *      Registration Date"); two candidates means no match;
  *   3. Domain Name falls back to the post title (the domain itself) and
  *      Category to the domain_category taxonomy.
  * A column with no configured field stays blank, and the "Field mapping"
@@ -55,7 +61,77 @@ if ( ! function_exists( 'db_dx_columns' ) ) {
 			'Nameserver'                => array( 'nameserver', 'nameservers', 'name_server', 'name_servers' ),
 			'Domain Owner'              => array( 'domain_owner' ),
 			'Domain Status'             => array( 'domain_status' ),
+			// Right-hand boxes on the domain edit screen.
+			'Domain Tags'               => array(),
+			'Discount'                  => array( 'discount', 'domain_discount' ),
+			'Original Price'            => array( 'original_price', 'domain_original_price' ),
+			'Listing Status (setting)'  => array(),
+			'Shown to Visitors As'      => array(),
+			'Sold For (USD)'            => array(),
+			'Sold On'                   => array(),
+			'Buyer Email'               => array(),
+			'Transfer Stage'            => array(),
+			'Note for the Buyer'        => array(),
+			'Offer Guidance'            => array(),
 		);
+	}
+}
+
+if ( ! function_exists( 'db_dx_fixed' ) ) {
+	/**
+	 * Columns whose source is known from this plugin's own boxes (always used,
+	 * whatever other fields exist).
+	 *
+	 * @return array<string, array{kind:string, ref:string, note:string}>
+	 */
+	function db_dx_fixed() {
+		return array(
+			'Domain Tags'              => array( 'kind' => 'tax', 'ref' => 'domain_tag', 'note' => 'Domain Tags box (taxonomy domain_tag)' ),
+			'Listing Status (setting)' => array( 'kind' => 'state', 'ref' => 'db_listing_state', 'note' => 'Listing status box: the option chosen (blank = never changed from Automatic)' ),
+			'Shown to Visitors As'     => array( 'kind' => 'shown', 'ref' => '', 'note' => 'Listing status box: "Shown to visitors as" (worked out from the setting, price and Domain Status)' ),
+			'Sold For (USD)'           => array( 'kind' => 'meta', 'ref' => 'db_sold_price', 'note' => 'Listing status box: Sold for (db_sold_price)' ),
+			'Sold On'                  => array( 'kind' => 'date_ts', 'ref' => 'db_sold_at', 'note' => 'Listing status box: Sold on (db_sold_at), as YYYY-MM-DD' ),
+			'Buyer Email'              => array( 'kind' => 'meta', 'ref' => 'db_sold_buyer', 'note' => 'Listing status box: Buyer email (db_sold_buyer)' ),
+			'Transfer Stage'           => array( 'kind' => 'stage', 'ref' => 'db_transfer_stage', 'note' => 'Transfer and offer guidance box: Transfer stage (blank = Not started)' ),
+			'Note for the Buyer'       => array( 'kind' => 'meta', 'ref' => 'db_transfer_note', 'note' => 'Transfer and offer guidance box: Note for the buyer (db_transfer_note)' ),
+			'Offer Guidance'           => array( 'kind' => 'meta', 'ref' => 'db_offer_guidance', 'note' => 'Transfer and offer guidance box: Offer guidance (db_offer_guidance)' ),
+		);
+	}
+}
+
+if ( ! function_exists( 'db_dx_tokens' ) ) {
+	/**
+	 * The words of a label or field name, reduced so that differently written
+	 * names of the same field compare equal: "Booked Price" / booking_price,
+	 * "Renew From" / renewal_from, "Domain Registration Date" / reg_date,
+	 * "Nameserver" / nameserever. Pure.
+	 *
+	 * @return array<int,string> sorted, unique
+	 */
+	function db_dx_tokens( $s ) {
+		$s     = preg_replace( '/([a-z])([A-Z])/', '$1 $2', (string) $s );
+		$words = preg_split( '/[^a-z0-9]+/', strtolower( $s ), -1, PREG_SPLIT_NO_EMPTY );
+		$stop  = array( 'domain', 'as', 'the', 'of', 'for', 'a', 'usd', 'field' );
+		$alias = array(
+			'reg' => 'register', 'regd' => 'register', 'registration' => 'register', 'registered' => 'register', 'regdate' => 'register date',
+			'min' => 'minimum', 'max' => 'maximum', 'ns' => 'nameserver', 'nameserever' => 'nameserver', 'nameservers' => 'nameserver',
+			'renewal' => 'renew', 'renewed' => 'renew', 'renewing' => 'renew', 'renews' => 'renew',
+			'booking' => 'book', 'booked' => 'book', 'books' => 'book',
+			'selling' => 'sell', 'sale' => 'sell', 'sales' => 'sell', 'options' => 'option', 'opt' => 'option',
+			'keywords' => 'keyword', 'kw' => 'keyword', 'prices' => 'price', 'url' => 'url', 'link' => 'url',
+		);
+		$out = array();
+		foreach ( $words as $w ) {
+			if ( in_array( $w, $stop, true ) ) {
+				continue;
+			}
+			foreach ( explode( ' ', $alias[ $w ] ?? $w ) as $t ) {
+				$out[ $t ] = true;
+			}
+		}
+		$out = array_keys( $out );
+		sort( $out );
+		return $out;
 	}
 }
 
@@ -75,9 +151,13 @@ if ( ! function_exists( 'db_dx_resolve' ) ) {
 	 * @param array<int,string>                $meta_keys Meta keys present on domain posts.
 	 * @return array<string, array{kind:string, ref:string, note:string}> kind: acf | meta | title | tax | none
 	 */
-	function db_dx_resolve( array $columns, array $acf, array $meta_keys ) {
+	function db_dx_resolve( array $columns, array $acf, array $meta_keys, array $fixed = array() ) {
 		$out = array();
 		foreach ( $columns as $label => $alts ) {
+			if ( isset( $fixed[ $label ] ) ) {
+				$out[ $label ] = $fixed[ $label ];
+				continue;
+			}
 			$want = array_unique( array_map( 'db_dx_norm', array_merge( array( $label ), $alts ) ) );
 			$hit  = null;
 			// ACF: the label exactly as shown on the edit screen wins, then the field name.
@@ -113,6 +193,38 @@ if ( ! function_exists( 'db_dx_resolve' ) ) {
 				$hit = array( 'kind' => 'tax', 'ref' => 'domain_category', 'note' => 'Domain categories (taxonomy domain_category)' );
 			}
 			$out[ $label ] = $hit ? $hit : array( 'kind' => 'none', 'ref' => '', 'note' => 'Not configured on this site: left blank' );
+		}
+
+		// Second pass for columns still unmatched: the same words, written differently
+		// (booking_price for "Booked Price"), on a field no other column uses.
+		$taken = array();
+		foreach ( $out as $src ) {
+			if ( '' !== $src['ref'] ) {
+				$taken[ strtolower( $src['ref'] ) ] = true;
+			}
+		}
+		foreach ( $out as $label => $src ) {
+			if ( 'none' !== $src['kind'] || isset( $fixed[ $label ] ) ) {
+				continue;
+			}
+			$want = db_dx_tokens( $label );
+			if ( ! $want ) {
+				continue;
+			}
+			$found = array();
+			foreach ( $meta_keys as $k ) {
+				if ( '_' === substr( $k, 0, 1 ) || isset( $taken[ strtolower( $k ) ] ) ) {
+					continue;
+				}
+				if ( db_dx_tokens( $k ) === $want ) {
+					$found[] = $k;
+				}
+			}
+			// Exactly one candidate, or it is not a match.
+			if ( 1 === count( $found ) ) {
+				$out[ $label ]                         = array( 'kind' => 'meta', 'ref' => $found[0], 'note' => 'Custom field ' . $found[0] . ' (same words, different spelling)' );
+				$taken[ strtolower( $found[0] ) ] = true;
+			}
 		}
 		return $out;
 	}
@@ -182,6 +294,13 @@ if ( ! function_exists( 'db_dx_flatten' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dx_summary_marker' ) ) {
+	/** First cell of the status summary under the domain rows; the importer stops there. */
+	function db_dx_summary_marker() {
+		return 'Summary by status';
+	}
+}
+
 if ( ! function_exists( 'db_dx_xml' ) ) {
 	/** Text safe for an XML text node (drops control characters Excel rejects). Pure. */
 	function db_dx_xml( $s ) {
@@ -211,9 +330,11 @@ if ( ! function_exists( 'db_dx_sheet_xml' ) ) {
 	 * everything else as text (so leading zeros and long digit strings survive). Pure.
 	 *
 	 * @param array<int, array<int,string>> $rows
-	 * @param array<int,int>                $widths Column widths in characters.
+	 * @param array<int,int>                $widths      Column widths in characters.
+	 * @param int                           $filter_rows Rows (header included) the filter covers; 0 = all.
+	 * @param array<int,int>                $bold        Further 0-based row numbers shown in bold.
 	 */
-	function db_dx_sheet_xml( array $rows, array $widths = array() ) {
+	function db_dx_sheet_xml( array $rows, array $widths = array(), $filter_rows = 0, array $bold = array() ) {
 		$x  = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' . "\n";
 		$x .= '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
 		$x .= '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>';
@@ -233,7 +354,7 @@ if ( ! function_exists( 'db_dx_sheet_xml' ) ) {
 					continue;
 				}
 				$ref   = db_dx_col( $c ) . ( $r + 1 );
-				$style = 0 === $r ? ' s="1"' : '';
+				$style = ( 0 === $r || in_array( $r, $bold, true ) ) ? ' s="1"' : '';
 				if ( $r > 0 && preg_match( '/^-?(0|[1-9][0-9]{0,14})(\.[0-9]{1,6})?$/', $val ) ) {
 					$x .= '<c r="' . $ref . '"' . $style . '><v>' . $val . '</v></c>';
 				} else {
@@ -244,7 +365,7 @@ if ( ! function_exists( 'db_dx_sheet_xml' ) ) {
 		}
 		$x .= '</sheetData>';
 		if ( count( $rows ) > 1 && ! empty( $rows[0] ) ) {
-			$x .= '<autoFilter ref="A1:' . db_dx_col( count( $rows[0] ) - 1 ) . count( $rows ) . '"/>';
+			$x .= '<autoFilter ref="A1:' . db_dx_col( count( $rows[0] ) - 1 ) . ( $filter_rows > 1 ? (int) $filter_rows : count( $rows ) ) . '"/>';
 		}
 		$x .= '</worksheet>';
 		return $x;
@@ -277,7 +398,7 @@ if ( ! function_exists( 'db_dx_write_xlsx' ) ) {
 			$safe  = substr( preg_replace( '#[\\\\/?*\[\]:]#', ' ', (string) $name ), 0, 31 );
 			$wb   .= '<sheet name="' . db_dx_xml( $safe ) . '" sheetId="' . $n . '" r:id="rId' . $n . '"/>';
 			$rels .= '<Relationship Id="rId' . $n . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' . $n . '.xml"/>';
-			$zip->addFromString( 'xl/worksheets/sheet' . $n . '.xml', db_dx_sheet_xml( $sheets[ $name ]['rows'], $sheets[ $name ]['widths'] ?? array() ) );
+			$zip->addFromString( 'xl/worksheets/sheet' . $n . '.xml', db_dx_sheet_xml( $sheets[ $name ]['rows'], $sheets[ $name ]['widths'] ?? array(), (int) ( $sheets[ $name ]['filter_rows'] ?? 0 ), (array) ( $sheets[ $name ]['bold'] ?? array() ) ) );
 		}
 		$n     = count( $names ) + 1;
 		$rels .= '<Relationship Id="rId' . $n . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
@@ -370,7 +491,7 @@ if ( ! function_exists( 'db_dx_map' ) ) {
 	/** Where each column comes from on this site: automatic match, then the screen's choices. */
 	function db_dx_map() {
 		$keys = db_dx_meta_keys();
-		return db_dx_apply_overrides( db_dx_resolve( db_dx_columns(), db_dx_acf_fields(), $keys ), db_dx_overrides(), $keys );
+		return db_dx_apply_overrides( db_dx_resolve( db_dx_columns(), db_dx_acf_fields(), $keys, db_dx_fixed() ), db_dx_overrides(), $keys );
 	}
 }
 
@@ -405,8 +526,78 @@ if ( ! function_exists( 'db_dx_value' ) ) {
 			case 'tax':
 				$t = get_the_terms( $p, $src['ref'] );
 				return is_array( $t ) ? implode( ', ', wp_list_pluck( $t, 'name' ) ) : '';
+			case 'state':
+				$v = (string) get_post_meta( $p->ID, $src['ref'], true );
+				$l = array( 'auto' => 'Automatic', 'not_for_sale' => 'Not for sale', 'sold' => 'Sold' );
+				return $l[ $v ] ?? $v;
+			case 'shown':
+				$st = db_dx_shown_state( $p );
+				$l  = function_exists( 'db_listing_states' ) ? db_listing_states() : array();
+				return (string) ( $l[ $st ] ?? $st );
+			case 'date_ts':
+				$v = get_post_meta( $p->ID, $src['ref'], true );
+				if ( '' === (string) $v ) {
+					return '';
+				}
+				return ctype_digit( (string) $v ) ? gmdate( 'Y-m-d', (int) $v ) : (string) $v;
+			case 'stage':
+				$v = (string) get_post_meta( $p->ID, $src['ref'], true );
+				$l = function_exists( 'db_transfer_stages' ) ? db_transfer_stages() : array();
+				return (string) ( $l[ $v ] ?? $v );
 		}
 		return '';
+	}
+}
+
+if ( ! function_exists( 'db_dx_taken' ) ) {
+	/**
+	 * Names of the stored records that mark a domain as bought on the website
+	 * (db-stripe-block.php), read in one query instead of two per domain.
+	 *
+	 * @return array<string,bool> option name => true
+	 */
+	function db_dx_taken() {
+		static $set = null;
+		if ( null !== $set ) {
+			return $set;
+		}
+		global $wpdb;
+		$set = array();
+		foreach ( (array) $wpdb->get_results( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'db\\_stripe\\_sold\\_%' OR option_name LIKE 'db\\_stripe\\_test\\_sold\\_%' OR option_name LIKE 'db\\_stripe\\_plan\\_%' OR option_name LIKE 'db\\_stripe\\_test\\_plan\\_%'", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$name = (string) $r['option_name'];
+			if ( false !== strpos( $name, '_plan_' ) ) {
+				$plan = maybe_unserialize( $r['option_value'] );
+				if ( ! is_array( $plan ) || ! in_array( $plan['status'] ?? '', array( 'active', 'past_due', 'completed' ), true ) ) {
+					continue;
+				}
+			} elseif ( ! maybe_unserialize( $r['option_value'] ) ) {
+				continue;
+			}
+			$set[ $name ] = true;
+		}
+		return $set;
+	}
+}
+
+if ( ! function_exists( 'db_dx_shown_state' ) ) {
+	/** db_listing_state() for the export, with the "bought on the website" check read in bulk. */
+	function db_dx_shown_state( WP_Post $p ) {
+		$override = (string) get_post_meta( $p->ID, 'db_listing_state', true );
+		if ( in_array( $override, array( 'not_for_sale', 'sold' ), true ) ) {
+			return $override;
+		}
+		if ( 'sold' === strtolower( trim( (string) get_post_meta( $p->ID, 'domain_status', true ) ) ) ) {
+			return 'sold';
+		}
+		if ( function_exists( 'db_stripe_store_key' ) ) {
+			$name  = strtolower( trim( wp_strip_all_tags( $p->post_title ) ) );
+			$taken = db_dx_taken();
+			if ( isset( $taken[ db_stripe_store_key( 'sold', $name ) ] ) || isset( $taken[ db_stripe_store_key( 'plan', $name ) ] ) ) {
+				return 'sold';
+			}
+		}
+		$raw = preg_replace( '/[^0-9.]/', '', (string) get_post_meta( $p->ID, 'domain_price', true ) );
+		return ( '' !== $raw && is_numeric( $raw ) && (float) $raw > 0 ) ? 'standard' : 'offer';
 	}
 }
 
@@ -459,22 +650,42 @@ if ( ! function_exists( 'db_dx_build' ) ) {
 			++$page;
 		} while ( count( $ids ) === 500 );
 
+		// Summary by status at the end of the Domains sheet, counted from the rows exported.
+		$data_rows = count( $rows );
+		$by_status = array_fill_keys( array_values( $labels ), 0 );
+		$st_col    = count( $cols ) + 1;
+		for ( $r = 1; $r < $data_rows; $r++ ) {
+			$k = $rows[ $r ][ $st_col ];
+			if ( isset( $by_status[ $k ] ) ) {
+				++$by_status[ $k ];
+			}
+		}
+		$rows[] = array();
+		$rows[] = array( db_dx_summary_marker(), 'Domains' );
+		$bold   = array( count( $rows ) - 1 );
+		foreach ( $by_status as $l => $n ) {
+			$rows[] = array( $l, (string) $n );
+		}
+		$rows[] = array( 'Total', (string) ( $data_rows - 1 ) );
+		$bold[] = count( $rows ) - 1;
+
 		$counts  = db_dx_counts();
 		$summary = array(
 			array( 'Item', 'Value' ),
 			array( 'Site', home_url( '/' ) ),
 			array( 'Exported (UTC)', gmdate( 'Y-m-d H:i:s' ) ),
-			array( 'Total domains (all statuses except Trash)', (string) ( count( $rows ) - 1 ) ),
+			array( 'Total domains (all statuses except Trash)', (string) ( $data_rows - 1 ) ),
 		);
 		foreach ( db_dx_statuses() as $s ) {
 			$summary[] = array( 'Domains: ' . $labels[ $s ], (string) $counts[ $s ] );
 		}
 		$summary[] = array( 'In Trash (not exported)', (string) $counts['trash'] );
+		$summary[] = array( 'Note', 'The status counts are taken when the file is built; a domain added or changed during the download may differ by one.' );
 		$mapping   = array( array( 'Column', 'Read from', 'Rows with a value' ) );
 		$i         = 0;
 		foreach ( $map as $label => $src ) {
 			$filled = 0;
-			for ( $r = 1, $n = count( $rows ); $r < $n; $r++ ) {
+			for ( $r = 1; $r < $data_rows; $r++ ) {
 				if ( '' !== $rows[ $r ][ $i ] ) {
 					++$filled;
 				}
@@ -496,7 +707,7 @@ if ( ! function_exists( 'db_dx_build' ) ) {
 
 		$file = wp_tempnam( 'domains-export.xlsx' );
 		$ok   = db_dx_write_xlsx( $file, array(
-			'Domains'       => array( 'rows' => $rows, 'widths' => array_merge( array( 32 ), array_fill( 0, count( $head ) - 2, 18 ), array( 50 ) ) ),
+			'Domains'       => array( 'rows' => $rows, 'widths' => array_merge( array( 32 ), array_fill( 0, count( $head ) - 2, 18 ), array( 50 ) ), 'filter_rows' => $data_rows, 'bold' => $bold ),
 			'Summary'       => array( 'rows' => $summary, 'widths' => array( 44, 50 ) ),
 			'Field mapping' => array( 'rows' => $mapping, 'widths' => array( 28, 70, 18 ) ),
 			'All custom fields' => array( 'rows' => $fields, 'widths' => array( 36, 20, 40 ) ),
@@ -512,7 +723,7 @@ add_action( 'admin_menu', function () {
 		}
 		$c   = db_dx_counts();
 		$map  = db_dx_map();
-		$auto = db_dx_resolve( db_dx_columns(), db_dx_acf_fields(), db_dx_meta_keys() );
+		$auto = db_dx_resolve( db_dx_columns(), db_dx_acf_fields(), db_dx_meta_keys(), db_dx_fixed() );
 		$ov   = db_dx_overrides();
 		$kc   = db_dx_key_counts( isset( $_GET['refresh'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		echo '<div class="wrap"><h1>Export domains to Excel</h1>';
@@ -541,7 +752,7 @@ add_action( 'admin_menu', function () {
 		foreach ( $map as $label => $src ) {
 			$cur = $ov[ $label ] ?? '';
 			echo '<tr><td>' . esc_html( $label ) . '</td><td' . ( 'none' === $src['kind'] ? ' style="color:#b32d2e"' : '' ) . '>' . esc_html( $src['note'] ) . '</td><td>';
-			if ( in_array( $src['kind'], array( 'title', 'tax' ), true ) && '' === $cur ) {
+			if ( in_array( $src['kind'], array( 'title', 'tax', 'state', 'shown', 'date_ts', 'stage' ), true ) && '' === $cur ) {
 				echo '<select name="map[' . esc_attr( $label ) . ']" style="max-width:320px"><option value="">Automatic</option>';
 			} else {
 				echo '<select name="map[' . esc_attr( $label ) . ']" style="max-width:320px"><option value="">Automatic: ' . esc_html( $auto[ $label ]['note'] ) . '</option>';
