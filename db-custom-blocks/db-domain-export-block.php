@@ -118,6 +118,30 @@ if ( ! function_exists( 'db_dx_resolve' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dx_apply_overrides' ) ) {
+	/**
+	 * Applies the choices made on the export screen. Pure: tested offline.
+	 *
+	 * @param array<string, array{kind:string, ref:string, note:string}> $map       From db_dx_resolve().
+	 * @param array<string,string>                                        $overrides Column => meta key, or '__none'.
+	 * @param array<int,string>                                           $meta_keys Meta keys present on domain posts.
+	 */
+	function db_dx_apply_overrides( array $map, array $overrides, array $meta_keys ) {
+		foreach ( $overrides as $label => $key ) {
+			$key = (string) $key;
+			if ( ! isset( $map[ $label ] ) || '' === $key ) {
+				continue;
+			}
+			if ( '__none' === $key ) {
+				$map[ $label ] = array( 'kind' => 'none', 'ref' => '', 'note' => 'Left blank (chosen on the export screen)' );
+			} elseif ( in_array( $key, $meta_keys, true ) ) {
+				$map[ $label ] = array( 'kind' => 'meta', 'ref' => $key, 'note' => 'Custom field ' . $key . ' (chosen on the export screen)' );
+			}
+		}
+		return $map;
+	}
+}
+
 if ( ! function_exists( 'db_dx_flatten' ) ) {
 	/** Any stored or formatted value as plain text. Pure. */
 	function db_dx_flatten( $v ) {
@@ -310,6 +334,46 @@ if ( ! function_exists( 'db_dx_meta_keys' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dx_key_counts' ) ) {
+	/**
+	 * Every custom field on domains (not Trash) with the number of domains that
+	 * have a value in it. Names and counts only, never values. Cached 15 minutes.
+	 *
+	 * @return array<string,int>
+	 */
+	function db_dx_key_counts( $fresh = false ) {
+		$cached = $fresh ? false : get_transient( 'db_dx_key_counts' );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+		global $wpdb;
+		$st   = "'" . implode( "','", array_map( 'esc_sql', db_dx_statuses() ) ) . "'";
+		$rows = (array) $wpdb->get_results( "SELECT pm.meta_key AS k, COUNT(DISTINCT pm.post_id) AS n FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE p.post_type = 'domain' AND p.post_status IN ({$st}) AND pm.meta_key NOT LIKE '\\_%' AND pm.meta_value <> '' GROUP BY pm.meta_key ORDER BY pm.meta_key LIMIT 2000", ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+		$out  = array();
+		foreach ( $rows as $r ) {
+			$out[ (string) $r['k'] ] = (int) $r['n'];
+		}
+		set_transient( 'db_dx_key_counts', $out, 15 * MINUTE_IN_SECONDS );
+		return $out;
+	}
+}
+
+if ( ! function_exists( 'db_dx_overrides' ) ) {
+	/** Column => meta key chosen on the export screen ('__none' = leave blank). */
+	function db_dx_overrides() {
+		$o = get_option( 'db_dx_overrides', array() );
+		return is_array( $o ) ? array_map( 'strval', $o ) : array();
+	}
+}
+
+if ( ! function_exists( 'db_dx_map' ) ) {
+	/** Where each column comes from on this site: automatic match, then the screen's choices. */
+	function db_dx_map() {
+		$keys = db_dx_meta_keys();
+		return db_dx_apply_overrides( db_dx_resolve( db_dx_columns(), db_dx_acf_fields(), $keys ), db_dx_overrides(), $keys );
+	}
+}
+
 if ( ! function_exists( 'db_dx_counts' ) ) {
 	/** Domain count per status (statuses from db_dx_statuses()), plus 'total'. */
 	function db_dx_counts() {
@@ -353,7 +417,7 @@ if ( ! function_exists( 'db_dx_build' ) ) {
 			@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 		}
 		$cols   = db_dx_columns();
-		$map    = db_dx_resolve( $cols, db_dx_acf_fields(), db_dx_meta_keys() );
+		$map    = db_dx_map();
 		$head   = array_merge( array_keys( $cols ), array( 'Post ID', 'WordPress status', 'Listing page' ) );
 		$rows   = array( $head );
 		$labels = array( 'publish' => 'Published', 'draft' => 'Draft', 'pending' => 'Pending review', 'private' => 'Private', 'future' => 'Scheduled' );
@@ -419,11 +483,23 @@ if ( ! function_exists( 'db_dx_build' ) ) {
 			++$i;
 		}
 
+		$used = array();
+		foreach ( $map as $label => $src ) {
+			if ( in_array( $src['kind'], array( 'meta', 'acf' ), true ) ) {
+				$used[ $src['ref'] ][] = $label;
+			}
+		}
+		$fields = array( array( 'Custom field on domains', 'Domains with a value', 'Used for column' ) );
+		foreach ( db_dx_key_counts() as $k => $n ) {
+			$fields[] = array( $k, (string) $n, implode( ', ', $used[ $k ] ?? array() ) );
+		}
+
 		$file = wp_tempnam( 'domains-export.xlsx' );
 		$ok   = db_dx_write_xlsx( $file, array(
 			'Domains'       => array( 'rows' => $rows, 'widths' => array_merge( array( 32 ), array_fill( 0, count( $head ) - 2, 18 ), array( 50 ) ) ),
 			'Summary'       => array( 'rows' => $summary, 'widths' => array( 44, 50 ) ),
 			'Field mapping' => array( 'rows' => $mapping, 'widths' => array( 28, 70, 18 ) ),
+			'All custom fields' => array( 'rows' => $fields, 'widths' => array( 36, 20, 40 ) ),
 		) );
 		return $ok ? $file : '';
 	}
@@ -435,8 +511,14 @@ add_action( 'admin_menu', function () {
 			return;
 		}
 		$c   = db_dx_counts();
-		$map = db_dx_resolve( db_dx_columns(), db_dx_acf_fields(), db_dx_meta_keys() );
+		$map  = db_dx_map();
+		$auto = db_dx_resolve( db_dx_columns(), db_dx_acf_fields(), db_dx_meta_keys() );
+		$ov   = db_dx_overrides();
+		$kc   = db_dx_key_counts( isset( $_GET['refresh'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		echo '<div class="wrap"><h1>Export domains to Excel</h1>';
+		if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<div class="notice notice-success"><p>Column choices saved. The next download uses them.</p></div>';
+		}
 		if ( isset( $_GET['failed'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			echo '<div class="notice notice-error"><p>The workbook could not be created (the server needs the PHP zip extension and a writable temporary folder).</p></div>';
 		}
@@ -451,12 +533,59 @@ add_action( 'admin_menu', function () {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'db_domain_export' );
 		echo '<input type="hidden" name="action" value="db_domain_export"><p><button class="button button-primary button-hero">Download Excel (.xlsx)</button></p></form>';
-		echo '<h2>Where each column comes from</h2><table class="widefat striped" style="max-width:980px"><thead><tr><th>Column</th><th>Read from</th></tr></thead><tbody>';
+		echo '<h2>Where each column comes from</h2>';
+		echo '<p style="max-width:980px">Each column is matched automatically to the field with the same name. If a column shows &ldquo;Not configured&rdquo; but the data is kept under another name, pick that field in the list and save. Numbers in brackets are how many domains have a value in that field.</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'db_domain_export_map' );
+		echo '<input type="hidden" name="action" value="db_domain_export_map"><table class="widefat striped" style="max-width:1100px"><thead><tr><th style="width:200px">Column</th><th>Read from now</th><th style="width:340px">Choose another field</th></tr></thead><tbody>';
 		foreach ( $map as $label => $src ) {
-			echo '<tr><td>' . esc_html( $label ) . '</td><td' . ( 'none' === $src['kind'] ? ' style="color:#b32d2e"' : '' ) . '>' . esc_html( $src['note'] ) . '</td></tr>';
+			$cur = $ov[ $label ] ?? '';
+			echo '<tr><td>' . esc_html( $label ) . '</td><td' . ( 'none' === $src['kind'] ? ' style="color:#b32d2e"' : '' ) . '>' . esc_html( $src['note'] ) . '</td><td>';
+			if ( in_array( $src['kind'], array( 'title', 'tax' ), true ) && '' === $cur ) {
+				echo '<select name="map[' . esc_attr( $label ) . ']" style="max-width:320px"><option value="">Automatic</option>';
+			} else {
+				echo '<select name="map[' . esc_attr( $label ) . ']" style="max-width:320px"><option value="">Automatic: ' . esc_html( $auto[ $label ]['note'] ) . '</option>';
+			}
+			echo '<option value="__none"' . selected( $cur, '__none', false ) . '>Leave blank</option>';
+			foreach ( $kc as $k => $n ) {
+				echo '<option value="' . esc_attr( $k ) . '"' . selected( $cur, $k, false ) . '>' . esc_html( $k . ' (' . number_format_i18n( $n ) . ')' ) . '</option>';
+			}
+			echo '</select></td></tr>';
 		}
-		echo '</tbody></table><p>A column whose field is not configured is left blank. The workbook also has a Summary sheet (totals per status) and this mapping.</p></div>';
+		echo '</tbody></table><p><button class="button">Save column choices</button></p></form>';
+
+		$used = array();
+		foreach ( $map as $label => $src ) {
+			if ( in_array( $src['kind'], array( 'meta', 'acf' ), true ) ) {
+				$used[ $src['ref'] ][] = $label;
+			}
+		}
+		echo '<h2>All custom fields on domains</h2><p>Field names and how many domains have a value (values are not shown). <a href="' . esc_url( admin_url( 'edit.php?post_type=domain&page=db-domain-export&refresh=1' ) ) . '">Recount</a></p>';
+		echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Field</th><th style="width:160px">Domains with a value</th><th>Used for column</th></tr></thead><tbody>';
+		foreach ( $kc as $k => $n ) {
+			echo '<tr><td><code>' . esc_html( $k ) . '</code></td><td>' . esc_html( number_format_i18n( $n ) ) . '</td><td>' . esc_html( implode( ', ', $used[ $k ] ?? array() ) ) . '</td></tr>';
+		}
+		echo '</tbody></table><p>The workbook has these sheets: Domains, Summary (totals per status), Field mapping and All custom fields.</p></div>';
 	} );
+} );
+
+add_action( 'admin_post_db_domain_export_map', function () {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( 'Not allowed.', 403 );
+	}
+	check_admin_referer( 'db_domain_export_map' );
+	$in   = isset( $_POST['map'] ) && is_array( $_POST['map'] ) ? wp_unslash( $_POST['map'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$keys = db_dx_meta_keys();
+	$save = array();
+	foreach ( array_keys( db_dx_columns() ) as $label ) {
+		$v = isset( $in[ $label ] ) ? (string) $in[ $label ] : '';
+		if ( '__none' === $v || in_array( $v, $keys, true ) ) {
+			$save[ $label ] = $v;
+		}
+	}
+	update_option( 'db_dx_overrides', $save, false );
+	wp_safe_redirect( admin_url( 'edit.php?post_type=domain&page=db-domain-export&saved=1' ) );
+	exit;
 } );
 
 add_action( 'admin_post_db_domain_export', function () {

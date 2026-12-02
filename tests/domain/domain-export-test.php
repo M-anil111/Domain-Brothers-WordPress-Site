@@ -15,7 +15,7 @@ $GLOBALS['posts'] = array(
 	13 => new WP_Post( array( 'ID' => 13, 'post_title' => 'alpha.io', 'post_status' => 'publish' ) ),
 );
 $GLOBALS['meta'] = array(
-	11 => array( 'domain_price' => array( '2500' ), 'min_price' => array( '1800' ), 'Domain_owner' => array( 'Owner A' ), 'domain_status' => array( 'available' ), 'booking_status' => array( 'Booked' ), 'nameservers' => array( serialize( array( 'ns1.example.net', 'ns2.example.net' ) ) ), 'domain_keyword' => array( 'mild' ) ),
+	11 => array( 'domain_price' => array( '2500' ), 'min_price' => array( '1800' ), 'Domain_owner' => array( 'Owner A' ), 'domain_status' => array( 'available' ), 'booking_status' => array( 'Booked' ), 'nameservers' => array( serialize( array( 'ns1.example.net', 'ns2.example.net' ) ) ), 'domain_keyword' => array( 'mild' ), 'reg_on' => array( '2019-04-01' ) ),
 	12 => array( 'domain_price' => array( '$1,200' ), 'domain_status' => array( 'sold' ) ),
 	13 => array( 'domain_price' => array( '0099' ) ),
 );
@@ -42,7 +42,15 @@ function get_permalink( $p ) { return 'https://example.test/domain/' . $p->ID . 
 function wp_count_posts( $t ) { return (object) array( 'publish' => 2, 'draft' => 1, 'pending' => 0, 'private' => 0, 'future' => 0, 'trash' => 4 ); }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function wp_tempnam( $n ) { $t = tempnam( sys_get_temp_dir(), 'dx' ); unlink( $t ); return $t . '.tmp'; }
-class Fake_WPDB { public $postmeta = 'pm'; public $posts = 'p'; public function get_col( $sql ) { $k = array(); foreach ( $GLOBALS['meta'] as $m ) { $k = array_merge( $k, array_keys( $m ) ); } return array_values( array_unique( $k ) ); } }
+class Fake_WPDB { public $postmeta = 'pm'; public $posts = 'p'; public function get_col( $sql ) { $k = array(); foreach ( $GLOBALS['meta'] as $m ) { $k = array_merge( $k, array_keys( $m ) ); } return array_values( array_unique( $k ) ); }
+	public function get_results( $sql, $o = null ) { $c = array(); foreach ( $GLOBALS['meta'] as $m ) { foreach ( $m as $k => $v ) { if ( '' !== ( $v[0] ?? '' ) ) { $c[ $k ] = ( $c[ $k ] ?? 0 ) + 1; } } } ksort( $c ); $r = array(); foreach ( $c as $k => $n ) { $r[] = array( 'k' => $k, 'n' => $n ); } return $r; } }
+define( 'MINUTE_IN_SECONDS', 60 );
+define( 'ARRAY_A', 'ARRAY_A' );
+$GLOBALS['opts'] = array();
+function get_option( $k, $d = false ) { return $GLOBALS['opts'][ $k ] ?? $d; }
+function get_transient( $k ) { return false; }
+function set_transient( $k, $v, $t ) {}
+function esc_sql( $s ) { return addslashes( $s ); }
 $GLOBALS['wpdb'] = new Fake_WPDB();
 require __DIR__ . '/../../db-custom-blocks/db-domain-export-block.php';
 
@@ -64,6 +72,13 @@ check( 'flatten', 'a, b' === db_dx_flatten( array( 'a', '', 'b' ) ) && 'Yes' ===
 check( 'column letters', 'A' === db_dx_col( 0 ) && 'Z' === db_dx_col( 25 ) && 'AA' === db_dx_col( 26 ) && 'AY' === db_dx_col( 50 ) );
 check( 'xml-safe text', 'a&amp;b&lt;c' === db_dx_xml( "a&b\x01<c" ) );
 
+$o = db_dx_apply_overrides( $map, array( 'Domain Registration Date' => 'reg_on', 'Nameserver' => '__none', 'Price' => 'not_a_key', 'Nope' => 'reg_on' ), $GLOBALS['wpdb']->get_col( '' ) );
+check( 'override: chosen field used', 'meta' === $o['Domain Registration Date']['kind'] && 'reg_on' === $o['Domain Registration Date']['ref'] );
+check( 'override: leave blank', 'none' === $o['Nameserver']['kind'] );
+check( 'override: unknown key or column ignored', 'none' === $o['Price']['kind'] && ! isset( $o['Nope'] ) && 22 === count( $o ) );
+$GLOBALS['opts']['db_dx_overrides'] = array( 'Domain Registration Date' => 'reg_on' );
+check( 'key counts', array( 'Domain_owner' => 1, 'booking_status' => 1, 'domain_keyword' => 1, 'domain_price' => 3, 'domain_status' => 2, 'min_price' => 1, 'nameservers' => 1, 'reg_on' => 1 ) === db_dx_key_counts() );
+
 $file = db_dx_build();
 check( 'workbook built', '' !== $file && filesize( $file ) > 0 );
 $py = trim( (string) shell_exec( 'command -v python3 2>/dev/null' ) );
@@ -83,7 +98,7 @@ print(json.dumps(out))';
 	if ( ! is_array( $j ) ) { echo "  python said: " . substr( $raw, 0, 400 ) . "\n"; }
 	unlink( $tmp );
 	unlink( $x );
-	check( 'opens in openpyxl with three sheets', is_array( $j ) && array( 'Domains', 'Summary', 'Field mapping' ) === $j['sheets'] );
+	check( 'opens in openpyxl with four sheets', is_array( $j ) && array( 'Domains', 'Summary', 'Field mapping', 'All custom fields' ) === $j['sheets'] );
 	$d = $j['Domains'];
 	$h = array_flip( $d[0] );
 	check( 'header: 22 columns + 3 identifiers', 25 === count( $d[0] ) && 'Domain Name' === $d[0][0] && 'Listing page' === $d[0][24] );
@@ -98,6 +113,10 @@ print(json.dumps(out))';
 	check( 'summary total and trash', 3 === $sum['Total domains (all statuses except Trash)'] && 4 === $sum['In Trash (not exported)'] && 2 === $sum['Domains: Published'] );
 	$fm = array();
 	foreach ( $j['Field mapping'] as $r ) { $fm[ $r[0] ] = $r; }
+	check( 'saved choice used in the export', '2019-04-01' === $m[ $h['Domain Registration Date'] ] && false !== strpos( $j['Field mapping'][5][1], 'chosen on the export screen' ) );
+	$af = array();
+	foreach ( $j['All custom fields'] as $r ) { $af[ $r[0] ] = $r; }
+	check( 'all-fields sheet: names, counts, columns (no values)', 3 === $af['domain_price'][1] && 'Domain Price' === $af['domain_price'][2] && 'Domain Registration Date' === $af['reg_on'][2] && 'Nameserver' === $af['nameservers'][2] );
 	check( 'mapping sheet explains blanks and counts', 0 === strpos( $fm['Parking Page'][1], 'Not configured' ) && 3 === $fm['Domain Price'][2] && 1 === $fm['Domain Owner'][2] );
 } else {
 	echo "SKIP workbook contents (python3 with openpyxl not installed)\n";
