@@ -3,7 +3,7 @@
  * Plugin Name: Domain Brothers Custom Blocks
  * Plugin URI:  https://www.domainbrothers.com
  * Description: All Domain Brothers custom functionality — Stripe checkout & webhooks, CRM lead management, branded email system, thank-you flows, SMTP routing, offer flow, payment plans, modern UI, AEO/SEO, performance hardening, honeypot anti-spam, dynamic meta, and service pages.
- * Version:     3.102.0
+ * Version:     3.103.0
  * Author:      Domain Brothers
  * License:     Proprietary
  * Text Domain: db-blocks
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( defined( 'DB_BLOCKS_LOADED' ) ) {
 	return;
 }
-define( 'DB_BLOCKS_LOADED', '3.102.0' );
+define( 'DB_BLOCKS_LOADED', '3.103.0' );
 $GLOBALS['db_t_plugin_start'] = microtime( true ); // Page timing (db-platform-block.php).
 
 /*
@@ -4695,7 +4695,7 @@ if ( is_readable( __DIR__ . '/db-team-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-forms-block.php' ) ) {
 	require_once __DIR__ . '/db-forms-block.php';
 }
-foreach ( array( 'db-consent-block.php', 'db-footer-links-block.php', 'db-service-redirects-block.php', 'db-test-data-block.php' ) as $db_optional_block ) {
+foreach ( array( 'db-consent-block.php', 'db-footer-links-block.php', 'db-service-redirects-block.php', 'db-test-data-block.php', 'db-domain-export-block.php' ) as $db_optional_block ) {
 	if ( is_readable( __DIR__ . '/' . $db_optional_block ) ) {
 		require_once __DIR__ . '/' . $db_optional_block;
 	}

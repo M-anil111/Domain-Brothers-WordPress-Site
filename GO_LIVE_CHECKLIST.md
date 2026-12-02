@@ -121,3 +121,9 @@ Production-specific behaviour, already handled in code:
 | 9.3 | **Policy pages auto-publish on staging only** the first time an admin opens WP Admin after an upload that changes them (result on Tools > Policy pages). | Production: Tools > Policy pages > Publish policy pages, after the legal review. |
 | 9.4 | **One URL per service**: /digital-marketing/, /software-development/, /mobile-app-development/ and /other-services/ 301 to the matching *-services page while that page is published; the old pages leave the sitemaps. | After checking the redirects, set the four old pages to Draft (optional). Resubmit the sitemap in Search Console after the production deploy. |
 | 9.5 | **Tools > Test data** lists transfer and form-entry record #1, records with test addresses (example.com, *.test, ...) and enquiries marked "test only"; ticked rows are deleted. | Review the list on beta (and later on production) and delete. Test WordPress user logins are under Users. |
+
+## Added in v3.103.0
+
+| # | What it is | Owner action |
+|---|---|---|
+| 10.1 | **Domains > Export to Excel**: the total number of domains (per status), and a download of every domain (all statuses except Trash) as an .xlsx with 22 columns: Domain Name, Price, Category, Domain as Keywords, Domain Registration Date, Minimum Price, Domain Price, Domain URL, Selling Options, Booked Price, Booked By, Booked From, Renew From, Booking Date, Last Renewal Price, Total Renewal Price, Renewal Date, Booking Status, Parking Page, Nameserver, Domain Owner, Domain Status. Each column is read from the matching ACF field or custom field; a field that is not configured stays blank. The "Field mapping" sheet shows the source of every column. | The file holds buyer names and booking details: keep it private. |
