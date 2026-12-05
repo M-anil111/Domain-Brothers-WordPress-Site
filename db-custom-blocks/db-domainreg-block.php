@@ -21,6 +21,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/db-domainreg-lib.php';
+if ( is_readable( __DIR__ . '/db-domainreg-store-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-store-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 
@@ -436,6 +439,10 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 			echo '<form method="post" action="' . $post . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			wp_nonce_field( 'db_dr_owner' );
 			echo '<input type="hidden" name="action" value="db_dr_owner"><label for="dbdr-oe">Owner e-mail</label> <input id="dbdr-oe" name="owner_email" type="email" class="regular-text" required placeholder="registrations@example.com"> <button class="button"' . ( db_dr_has_credentials( $s['env'] ) ? '' : ' disabled' ) . ' onclick="return confirm(\'Create the owner user in WHMCS (' . esc_js( $s['env'] ) . ')?\')">Create owner user</button></form>';
+		}
+
+		if ( function_exists( 'db_dr_admin_store_section' ) ) {
+			db_dr_admin_store_section();
 		}
 
 		// Activity log.

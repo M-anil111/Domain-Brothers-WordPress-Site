@@ -505,4 +505,406 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		ksort( $params );
 		return 'db_dr_w_' . substr( hash( 'sha256', $action . '|' . json_encode( $params ) ), 0, 32 );
 	}
+
+	/* ------------------------------------------------ Stage 2: customer accounts */
+
+	/**
+	 * WHMCS phone format "+CC.NUMBER" from a country calling code and a number.
+	 *
+	 * @param string $cc  Calling code ("1", "+44").
+	 * @param string $num Number with any spacing.
+	 * @return string Empty when invalid.
+	 */
+	function db_dr_format_phone( $cc, $num ) {
+		$cc  = preg_replace( '/\D+/', '', (string) $cc );
+		$num = preg_replace( '/\D+/', '', (string) $num );
+		if ( ! preg_match( '/^[1-9]\d{0,2}$/', $cc ) || strlen( $num ) < 4 || strlen( $cc . $num ) > 15 ) {
+			return '';
+		}
+		return '+' . $cc . '.' . $num;
+	}
+
+	/**
+	 * Validate the contact details we send to AddClient / UpdateClient.
+	 * Only these fields ever reach WHMCS from customer input (guide 7.3).
+	 *
+	 * @param array<string,mixed> $in Raw input.
+	 * @return array{0:array<string,string>,1:array<string,string>} [fields, errors by field]
+	 */
+	function db_dr_client_fields( array $in ) {
+		$text = function ( $k, $max ) use ( $in ) {
+			$v = isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? (string) $in[ $k ] : '';
+			$v = preg_replace( '/[^\P{C}]+/u', '', $v );
+			return mb_substr( trim( preg_replace( '/\s+/u', ' ', $v ) ), 0, $max );
+		};
+		$f   = array(
+			'firstname'   => $text( 'firstname', 60 ),
+			'lastname'    => $text( 'lastname', 60 ),
+			'companyname' => $text( 'companyname', 100 ),
+			'email'       => strtolower( $text( 'email', 190 ) ),
+			'address1'    => $text( 'address1', 100 ),
+			'address2'    => $text( 'address2', 100 ),
+			'city'        => $text( 'city', 60 ),
+			'state'       => $text( 'state', 60 ),
+			'postcode'    => strtoupper( $text( 'postcode', 20 ) ),
+			'country'     => strtoupper( $text( 'country', 2 ) ),
+			'phonenumber' => db_dr_format_phone( $text( 'phone_cc', 5 ), $text( 'phone', 25 ) ),
+			'tax_id'      => $text( 'tax_id', 40 ),
+		);
+		$err = array();
+		foreach ( array( 'firstname' => 'First name', 'lastname' => 'Last name', 'address1' => 'Address', 'city' => 'City', 'state' => 'State or province', 'postcode' => 'Postal code' ) as $k => $label ) {
+			if ( '' === $f[ $k ] ) {
+				$err[ $k ] = $label . ' is required.';
+			}
+		}
+		if ( false === filter_var( $f['email'], FILTER_VALIDATE_EMAIL ) ) {
+			$err['email'] = 'Enter a valid e-mail address.';
+		}
+		if ( ! preg_match( '/^[A-Z]{2}$/', $f['country'] ) ) {
+			$err['country'] = 'Choose a country.';
+		}
+		if ( '' === $f['phonenumber'] ) {
+			$err['phone'] = 'Enter a phone number with its country code.';
+		}
+		if ( '' !== $f['postcode'] && ! preg_match( '/^[A-Z0-9][A-Z0-9 \-]{1,18}[A-Z0-9]$/', $f['postcode'] ) ) {
+			$err['postcode'] = 'Enter a valid postal code.';
+		}
+		if ( preg_match( '/[<>]/', implode( '', $f ) ) ) {
+			$err['form'] = 'Remove the < and > characters.';
+		}
+		return array( $f, $err );
+	}
+
+	/**
+	 * Per-client notice address by plus-addressing (whmcs-notices+1042@example.com).
+	 *
+	 * @param string $mailbox  Notices mailbox.
+	 * @param int    $clientid WHMCS client ID.
+	 * @return string
+	 */
+	function db_dr_notice_address( $mailbox, $clientid ) {
+		$at = strrpos( (string) $mailbox, '@' );
+		if ( false === $at || (int) $clientid < 1 ) {
+			return (string) $mailbox;
+		}
+		$local = substr( $mailbox, 0, $at );
+		$local = false !== strpos( $local, '+' ) ? substr( $local, 0, strpos( $local, '+' ) ) : $local;
+		return $local . '+' . (int) $clientid . substr( $mailbox, $at );
+	}
+
+	/**
+	 * AddClient parameters (guide 7.1 step 3).
+	 *
+	 * @param array<string,string> $f  Validated fields.
+	 * @param array<string,mixed>  $s  Settings.
+	 * @param string               $ip Customer IP.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_add_client_params( array $f, array $s, $ip ) {
+		$p = $f;
+		if ( '' === $p['tax_id'] ) {
+			unset( $p['tax_id'] );
+		}
+		return array_merge(
+			$p,
+			array(
+				'owner_user_id' => (int) $s['owner_user_id'],
+				'groupid'       => (int) $s['client_group_id'],
+				'currency'      => (int) $s['currency_id'],
+				'noemail'       => 1,
+				'clientip'      => (string) $ip,
+			)
+		);
+	}
+
+	/**
+	 * AddContact parameters for the notice contact (guide 7.1 step 4).
+	 *
+	 * @param int    $clientid Client.
+	 * @param string $mailbox  Notices mailbox.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_notice_contact_params( $clientid, $mailbox ) {
+		return array(
+			'clientid'                      => (int) $clientid,
+			'firstname'                     => 'Domain Brothers',
+			'lastname'                      => 'Notices',
+			'email'                         => db_dr_notice_address( $mailbox, $clientid ),
+			'email_preferences[general]'    => 0,
+			'email_preferences[product]'    => 0,
+			'email_preferences[domain]'     => 1,
+			'email_preferences[invoice]'    => 0,
+			'email_preferences[support]'    => 0,
+			'email_preferences[affiliate]'  => 0,
+		);
+	}
+
+	/**
+	 * UpdateClient parameters that switch off every WHMCS e-mail to the customer (step 5).
+	 *
+	 * @param int $clientid Client.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_emails_off_params( $clientid ) {
+		$p = array( 'clientid' => (int) $clientid );
+		foreach ( array( 'general', 'product', 'domain', 'invoice', 'support', 'affiliate' ) as $k ) {
+			$p[ 'email_preferences[' . $k . ']' ] = 0;
+		}
+		return $p;
+	}
+
+	/**
+	 * The next step for linking a customer to a WHMCS client. The steps resume
+	 * after any failure and AddClient can never run twice for one e-mail.
+	 *
+	 * @param array<string,mixed>|null $row Our row (client_id, contact_id, emails_off, status, looked_up).
+	 * @return string lookup | add | contact | emails_off | done | clash
+	 */
+	function db_dr_client_next_step( $row ) {
+		if ( ! is_array( $row ) ) {
+			return 'lookup';
+		}
+		if ( isset( $row['status'] ) && 'clash' === $row['status'] ) {
+			return 'clash';
+		}
+		if ( empty( $row['client_id'] ) ) {
+			return empty( $row['looked_up'] ) ? 'lookup' : 'add';
+		}
+		if ( empty( $row['contact_id'] ) ) {
+			return 'contact';
+		}
+		if ( empty( $row['emails_off'] ) ) {
+			return 'emails_off';
+		}
+		return 'done';
+	}
+
+	/**
+	 * Read a GetClients search: our existing client for this e-mail, or a clash.
+	 *
+	 * @param array<string,mixed> $data     Decoded response.
+	 * @param string              $email    E-mail searched.
+	 * @param int                 $group_id Our client group.
+	 * @return array{0:string,1:int} ['none'|'ours'|'clash', client id]
+	 */
+	function db_dr_match_client( array $data, $email, $group_id ) {
+		$list = isset( $data['clients']['client'] ) && is_array( $data['clients']['client'] ) ? $data['clients']['client'] : array();
+		foreach ( $list as $c ) {
+			if ( ! is_array( $c ) || ! isset( $c['email'], $c['id'] ) ) {
+				continue;
+			}
+			// GetClients search is a partial match on name and e-mail: compare exactly.
+			if ( 0 !== strcasecmp( trim( (string) $c['email'] ), trim( (string) $email ) ) ) {
+				continue;
+			}
+			if ( (int) $group_id > 0 && isset( $c['groupid'] ) && (int) $c['groupid'] === (int) $group_id ) {
+				return array( 'ours', (int) $c['id'] );
+			}
+			return array( 'clash', (int) $c['id'] );
+		}
+		return array( 'none', 0 );
+	}
+
+	/**
+	 * What the customer sees for a WHMCS error (guide 6.3). Never the raw message.
+	 *
+	 * @param string $kind  Error kind from db_dr_parse_response() / WP_Error code suffix.
+	 * @param string $msg   Raw message (for matching only).
+	 * @param bool   $is_domain_command Whether the command was a domain change.
+	 * @return array{0:string,1:string} [code, customer text]
+	 */
+	function db_dr_customer_error( $kind, $msg, $is_domain_command = false ) {
+		$msg = (string) $msg;
+		if ( in_array( $kind, array( 'auth', 'ip', 'config', 'refused' ), true ) || preg_match( '/authentication failed|invalid ip|invalid permissions/i', $msg ) ) {
+			return array( 'WHMCS_AUTH', 'Something went wrong on our side. Please try again later.' );
+		}
+		if ( in_array( $kind, array( 'network', 'http', 'format', 'unknown_outcome' ), true ) ) {
+			return array( 'WHMCS_UNAVAILABLE', 'The service is busy. Please try again in a minute.' );
+		}
+		if ( 'duplicate' === $kind ) {
+			return array( 'DUPLICATE', 'We are already working on this request. Please wait a moment.' );
+		}
+		if ( preg_match( '/not found/i', $msg ) ) {
+			return array( 'NOT_FOUND', 'We could not find that.' );
+		}
+		if ( preg_match( '/phone/i', $msg ) ) {
+			return array( 'VALIDATION', 'Please check the phone number, including its country code.' );
+		}
+		if ( preg_match( '/ns1 and ns2|nameserver/i', $msg ) ) {
+			return array( 'VALIDATION', 'Please enter at least two name servers.' );
+		}
+		if ( preg_match( '/not valid|invalid|required/i', $msg ) ) {
+			return array( 'VALIDATION', 'Please check the details you entered.' );
+		}
+		if ( $is_domain_command ) {
+			return array( 'REGISTRAR_ERROR', 'The registry did not accept this change. Please check the details or contact Domain Brothers support.' );
+		}
+		return array( 'ERROR', 'Something went wrong. Please try again, or contact Domain Brothers support.' );
+	}
+
+	/* ------------------------------------------------ Stage 3: search and pricing */
+
+	/**
+	 * Split a search into the name and the extensions to check (guide 8.2).
+	 *
+	 * @param string   $q        What the visitor typed.
+	 * @param string[] $sold     Extensions we sell (with dots), in settings order.
+	 * @param string[] $promoted Promoted extensions (with dots).
+	 * @param int      $max      Most extensions to check.
+	 * @return array{sld:string,tlds:string[],typed:string,error:string}
+	 */
+	function db_dr_parse_search( $q, array $sold, array $promoted, $max = 8 ) {
+		$out = array( 'sld' => '', 'tlds' => array(), 'typed' => '', 'error' => '' );
+		$q   = strtolower( trim( (string) $q ) );
+		$q   = preg_replace( '#^[a-z][a-z0-9+.\-]*://#', '', $q );
+		$q   = preg_replace( '#[/?\#].*$#', '', $q );
+		$q   = preg_replace( '/\s+/', '', $q );
+		$q   = preg_replace( '/^www\./', '', $q );
+		$q   = rtrim( $q, '.' );
+		if ( '' === $q ) {
+			$out['error'] = 'Type a name to search.';
+			return $out;
+		}
+		if ( preg_match( '/[^\x20-\x7e]/', $q ) ) {
+			$out['error'] = 'Names with accents or non-Latin letters are not supported yet.';
+			return $out;
+		}
+		$sld   = $q;
+		$typed = '';
+		$dot   = strpos( $q, '.' );
+		if ( false !== $dot ) {
+			$sld   = substr( $q, 0, $dot );
+			$typed = substr( $q, $dot );
+		}
+		if ( ! preg_match( '/^[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?$/', $sld ) ) {
+			$out['error'] = 'Use 1 to 63 letters, numbers or hyphens, not starting or ending with a hyphen.';
+			return $out;
+		}
+		if ( strlen( $sld ) >= 4 && '--' === substr( $sld, 2, 2 ) && 'xn' !== substr( $sld, 0, 2 ) ) {
+			$out['error'] = 'Names cannot have two hyphens in the third and fourth places.';
+			return $out;
+		}
+		$out['sld'] = $sld;
+		$list       = array();
+		if ( '' !== $typed ) {
+			if ( ! in_array( $typed, $sold, true ) ) {
+				$out['error'] = 'We do not sell ' . $typed . ' names yet. Here are other extensions for "' . $sld . '".';
+			} else {
+				$list[]       = $typed;
+				$out['typed'] = $typed;
+			}
+		}
+		foreach ( array_merge( $promoted, $sold ) as $t ) {
+			if ( in_array( $t, $sold, true ) && ! in_array( $t, $list, true ) ) {
+				$list[] = $t;
+			}
+		}
+		$out['tlds'] = array_slice( $list, 0, max( 1, (int) $max ) );
+		return $out;
+	}
+
+	/**
+	 * Prices from a GetTLDPricing response, keyed by extension with a dot.
+	 *
+	 * @param array<string,mixed> $data Decoded response.
+	 * @return array<string,array{register:array<int,float>,renew:array<int,float>,transfer:array<int,float>,addons:array<string,bool>}>
+	 */
+	function db_dr_pricing( array $data ) {
+		$out = array();
+		$raw = isset( $data['pricing'] ) && is_array( $data['pricing'] ) ? $data['pricing'] : array();
+		foreach ( $raw as $tld => $p ) {
+			if ( ! is_array( $p ) || ! preg_match( '/^[a-z0-9.\-]+$/', (string) $tld ) ) {
+				continue;
+			}
+			$row = array( 'register' => array(), 'renew' => array(), 'transfer' => array(), 'addons' => array() );
+			foreach ( array( 'register', 'renew', 'transfer' ) as $k ) {
+				if ( isset( $p[ $k ] ) && is_array( $p[ $k ] ) ) {
+					foreach ( $p[ $k ] as $years => $price ) {
+						$y = (int) $years;
+						$v = is_numeric( $price ) ? round( (float) $price, 2 ) : -1;
+						// WHMCS uses -1 (or 0 for some setups) for "not offered".
+						if ( $y >= 1 && $y <= 10 && $v > 0 ) {
+							$row[ $k ][ $y ] = $v;
+						}
+					}
+					ksort( $row[ $k ] );
+				}
+			}
+			if ( isset( $p['addons'] ) && is_array( $p['addons'] ) ) {
+				foreach ( array( 'dns', 'email', 'idprotect' ) as $a ) {
+					$row['addons'][ $a ] = ! empty( $p['addons'][ $a ] );
+				}
+			}
+			if ( $row['register'] ) {
+				$out[ '.' . ltrim( strtolower( (string) $tld ), '.' ) ] = $row;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Availability from a DomainWhois response.
+	 *
+	 * @param array<string,mixed> $data Decoded response.
+	 * @return string available | unavailable | unknown
+	 */
+	function db_dr_whois_status( array $data ) {
+		$st = isset( $data['status'] ) ? strtolower( (string) $data['status'] ) : '';
+		if ( 'available' === $st ) {
+			return 'available';
+		}
+		if ( in_array( $st, array( 'unavailable', 'registered', 'taken' ), true ) ) {
+			return 'unavailable';
+		}
+		return 'unknown';
+	}
+
+	/**
+	 * A result row for the page: never contains the raw WHOIS text.
+	 *
+	 * @param string              $domain  Full name.
+	 * @param string              $status  available | unavailable | unknown.
+	 * @param array<string,mixed> $pricing Row from db_dr_pricing() or empty.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_result_row( $domain, $status, array $pricing ) {
+		$row = array( 'domain' => (string) $domain, 'status' => $status );
+		if ( 'available' === $status && ! empty( $pricing['register'] ) ) {
+			$years             = array_keys( $pricing['register'] );
+			$row['years']      = $years;
+			$row['price']      = $pricing['register'][ $years[0] ];
+			$row['price_years'] = $years[0];
+			$row['renew']      = isset( $pricing['renew'][1] ) ? $pricing['renew'][1] : null;
+		} elseif ( 'available' === $status ) {
+			$row['status'] = 'unknown'; // no price: cannot be sold
+		}
+		return $row;
+	}
+
+	/**
+	 * Simple suggestions when the exact name is taken (no suggestion API exists).
+	 *
+	 * @param string $sld Name without extension.
+	 * @param int    $max How many.
+	 * @return string[] Names without extension.
+	 */
+	function db_dr_suggestions( $sld, $max = 4 ) {
+		$out = array();
+		foreach ( array( 'get' . $sld, $sld . 'hq', 'try' . $sld, $sld . 'app', 'my' . $sld, $sld . 'online' ) as $n ) {
+			if ( strlen( $n ) <= 63 && $n !== $sld ) {
+				$out[] = $n;
+			}
+		}
+		return array_slice( $out, 0, max( 0, (int) $max ) );
+	}
+
+	/**
+	 * Money for display: "$12.99".
+	 *
+	 * @param float $v Amount in USD.
+	 * @return string
+	 */
+	function db_dr_money( $v ) {
+		return '$' . number_format( (float) $v, 2 );
+	}
 }
