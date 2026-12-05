@@ -240,7 +240,28 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 		if ( isset( $l['k'] ) && 'h' === $l['k'] ) {
 			return array( 'k' => 'h', 'pid' => (int) $l['pid'], 'c' => (string) $l['c'], 'd' => (string) $l['d'] );
 		}
+		if ( isset( $l['k'] ) && 't' === $l['k'] ) {
+			return array( 'k' => 't', 'd' => (string) $l['d'] ); // never the authorisation code
+		}
 		return array( 'd' => $l['d'], 'y' => (int) $l['y'], 'p' => empty( $l['p'] ) ? 0 : 1 );
+	}
+
+	/**
+	 * Names transferred in by a stored checkout.
+	 *
+	 * @param mixed $cart Decoded checkout cart.
+	 * @return string[]
+	 */
+	function db_dr_cart_transfer_names( $cart ) {
+		$out = array();
+		if ( is_array( $cart ) && ! empty( $cart['lines'] ) && is_array( $cart['lines'] ) ) {
+			foreach ( $cart['lines'] as $l ) {
+				if ( is_array( $l ) && isset( $l['k'] ) && 't' === $l['k'] && ! empty( $l['d'] ) ) {
+					$out[] = (string) $l['d'];
+				}
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -504,6 +525,10 @@ add_action(
 					if ( $l['d'] === $rm ) {
 						continue;
 					}
+					if ( isset( $l['k'] ) && 't' === $l['k'] ) {
+						$out[] = $l; // a transfer has no term or privacy choice
+						continue;
+					}
 					if ( isset( $years[ $l['d'] ] ) ) {
 						$l['y'] = max( 1, min( 10, (int) $years[ $l['d'] ] ) );
 					}
@@ -572,6 +597,19 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 			return db_dr_url( 'checkout' );
 		}
 		list( $extra, $xerr ) = db_dr_extra_fields( $lines, $in );
+		// Authorisation codes for transfers: typed here, sent to WHMCS, never stored by us.
+		$epp     = array();
+		$epp_in  = isset( $in['epp'] ) && is_array( $in['epp'] ) ? $in['epp'] : array();
+		foreach ( $lines as $l ) {
+			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
+				$code = isset( $epp_in[ $l['d'] ] ) && is_string( $epp_in[ $l['d'] ] ) ? trim( $epp_in[ $l['d'] ] ) : '';
+				if ( ! db_dr_epp_valid( $code ) ) {
+					$xerr[ 'epp_' . $l['d'] ] = 'Enter the authorisation code for ' . $l['d'] . ' (from your current registrar).';
+				} else {
+					$epp[ $l['d'] ] = $code;
+				}
+			}
+		}
 		if ( $xerr ) {
 			foreach ( $xerr as $e ) {
 				db_dr_flash( $e );
@@ -612,16 +650,29 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 			foreach ( $lines as $l ) {
 				$calls[ $l['d'] ] = array( 'domain' => $l['d'] );
 			}
+			$xfer = array_column( array_filter( $lines, function ( $l ) { return isset( $l['k'] ) && 't' === $l['k']; } ), 'd' );
 			$gone = array();
+			$free = array();
 			foreach ( db_dr_call_parallel( 'DomainWhois', $calls ) as $d => $r ) {
 				$st = is_wp_error( $r ) ? 'unknown' : db_dr_whois_status( $r );
-				if ( 'available' !== $st ) {
+				if ( in_array( $d, $xfer, true ) ) {
+					// A transfer needs a registered name; a free one is registered instead.
+					if ( 'available' === $st ) {
+						$free[] = $d;
+					}
+				} elseif ( 'available' !== $st ) {
 					$gone[] = $d;
 				}
 			}
-			if ( $gone ) {
-				db_dr_cart_save( array_values( array_filter( db_dr_cart(), function ( $l ) use ( $gone ) { return ! in_array( $l['d'], $gone, true ); } ) ) );
-				db_dr_flash( 'No longer available, so removed from your cart: ' . implode( ', ', $gone ) . '.' );
+			if ( $gone || $free ) {
+				$drop = array_merge( $gone, $free );
+				db_dr_cart_save( array_values( array_filter( db_dr_cart(), function ( $l ) use ( $drop ) { return empty( $l['d'] ) || ! in_array( $l['d'], $drop, true ); } ) ) );
+				if ( $gone ) {
+					db_dr_flash( 'No longer available, so removed from your cart: ' . implode( ', ', $gone ) . '.' );
+				}
+				if ( $free ) {
+					db_dr_flash( 'Not registered by anyone, so there is nothing to transfer: ' . implode( ', ', $free ) . '. Search for it to register it.' );
+				}
 				return db_dr_url( 'cart' );
 			}
 
@@ -649,7 +700,8 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 				)
 			);
 			$started = time();
-			$r       = db_dr_call( 'AddOrder', db_dr_add_order_params( (int) $client, $lines, $s, $ns, $extra, function_exists( 'db_wl_ip' ) ? db_wl_ip() : '', $hlines ) );
+			$r       = db_dr_call( 'AddOrder', db_dr_add_order_params( (int) $client, $lines, $s, $ns, $extra, function_exists( 'db_wl_ip' ) ? db_wl_ip() : '', $hlines, $epp ) );
+			unset( $epp, $epp_in );
 
 			if ( is_wp_error( $r ) && 'db_dr_unknown_outcome' === $r->get_error_code() ) {
 				// Guide 9.4 step 4: find the order before doing anything else.
@@ -986,7 +1038,14 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			$h .= '</select><span class="dbdr-renew">Renews at the same price</span><button type="submit" class="dbdr-link" name="remove_h" value="' . (int) $hl['i'] . '">Remove<span class="screen-reader-text"> ' . esc_html( $hl['name'] ) . '</span></button></div></li>';
 		}
 		foreach ( $lines as $l ) {
-			$d   = $l['d'];
+			$d = $l['d'];
+			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
+				$h .= '<li class="dbdr-line dbdr-line--t"><div class="dbdr-line-top"><span class="dbdr-name">' . esc_html( $d ) . ' <small>transfer</small></span><span class="dbdr-price">' . esc_html( db_dr_money( $l['price'] ) ) . '</span></div>'
+					. '<div class="dbdr-line-opts"><span class="dbdr-renew">Adds 1 year to the expiry date' . ( null !== $l['renew'] ? '. Renews at ' . esc_html( db_dr_money( $l['renew'] ) ) . '/yr' : '' ) . '</span>'
+					. '<span class="dbdr-nudge">You will enter the authorisation code at checkout.</span>'
+					. '<button type="submit" class="dbdr-link" name="remove" value="' . esc_attr( $d ) . '">Remove<span class="screen-reader-text"> ' . esc_html( $d ) . '</span></button></div></li>';
+				continue;
+			}
 			$sid = 'dbdr-y-' . md5( $d );
 			$h  .= '<li class="dbdr-line"><div class="dbdr-line-top"><span class="dbdr-name">' . esc_html( $d ) . '</span><span class="dbdr-price">' . esc_html( db_dr_money( $l['price'] ) ) . '</span></div>'
 				. '<div class="dbdr-line-opts"><label for="' . esc_attr( $sid ) . '">Term</label> <select id="' . esc_attr( $sid ) . '" name="years[' . esc_attr( $d ) . ']" onchange="this.form.submit()">';
@@ -1025,8 +1084,9 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		if ( function_exists( 'db_dr_cart_remember' ) ) {
 			db_dr_cart_remember( db_dr_cart() );
 		}
-		if ( $lines && function_exists( 'db_dr_bundle_html' ) ) {
-			$h .= db_dr_bundle_html( $lines, $pricing );
+		$reg_lines = array_values( array_filter( $lines, function ( $l ) { return empty( $l['k'] ); } ) );
+		if ( $reg_lines && function_exists( 'db_dr_bundle_html' ) ) {
+			$h .= db_dr_bundle_html( $reg_lines, $pricing );
 		}
 		if ( $lines && ! $hlines && function_exists( 'db_dr_hosting_upsell_html' ) ) {
 			$h .= db_dr_hosting_upsell_html( $lines[0]['d'] );
@@ -1085,12 +1145,22 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 				. $f( 'tax_id', 'Tax ID', 'text', false, '', ' maxlength="40"' )
 				. '</div></fieldset>';
 		}
+		$xfer = array_values( array_filter( $lines, function ( $l ) { return isset( $l['k'] ) && 't' === $l['k']; } ) );
+		if ( $xfer ) {
+			$h .= '<fieldset class="dbdr-fs"><legend>Authorisation codes</legend><p class="dbdr-help">Your current registrar gives you a code for each name (also called an EPP or transfer code). '
+				. '<a href="' . esc_url( db_dr_url( 'transfer' ) ) . '#dbdr-godaddy" target="_blank" rel="noopener">How to get it from GoDaddy</a>. We pass each code to the registry and do not keep it.</p>';
+			foreach ( $xfer as $i => $l ) {
+				$h .= '<p class="dbdr-field"><label for="dbdr-epp-' . (int) $i . '">Code for ' . esc_html( $l['d'] ) . ' <span aria-hidden="true">*</span></label>'
+					. '<input id="dbdr-epp-' . (int) $i . '" name="epp[' . esc_attr( $l['d'] ) . ']" type="text" required maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"></p>';
+			}
+			$h .= '<p class="dbdr-help">Transferred names keep their current name servers, so your website and e-mail keep working.</p></fieldset>';
+		}
 		$own = '';
-		$h  .= '<fieldset class="dbdr-fs"><legend>Name servers</legend>'
+		$h  .= '<fieldset class="dbdr-fs"><legend>Name servers' . ( $xfer ? ' for new registrations' : '' ) . '</legend>'
 			. '<label class="dbdr-radio"><input type="radio" name="ns_mode" value="ours" checked> <span>Use Domain Brothers name servers (recommended). Point the name anywhere later.</span></label>'
 			. '<label class="dbdr-radio"><input type="radio" name="ns_mode" value="own"> <span>Use my own name servers</span></label>'
 			. '<p class="dbdr-field"><label for="dbdr-ns">Your name servers, one per line</label><textarea id="dbdr-ns" name="ns" rows="3" placeholder="ns1.example.com&#10;ns2.example.com">' . esc_textarea( $own ) . '</textarea></p></fieldset>';
-		if ( in_array( '.ca', wp_list_pluck( $lines, 'tld' ), true ) ) {
+		if ( in_array( '.ca', wp_list_pluck( array_filter( $lines, function ( $l ) { return empty( $l['k'] ); } ), 'tld' ), true ) ) {
 			$h .= '<fieldset class="dbdr-fs"><legend>.ca requirements (CIRA)</legend><p class="dbdr-help">.ca names are for Canadians and Canadian organisations.</p>'
 				. '<p class="dbdr-field"><label for="dbdr-calt">Registrant legal type <span aria-hidden="true">*</span></label><select id="dbdr-calt" name="ca_legal_type" required><option value="">Choose…</option>';
 			foreach ( db_dr_ca_legal_types() as $v => $label ) {
@@ -1112,6 +1182,10 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$h   .= '</form>';
 		$rows = array();
 		foreach ( $lines as $l ) {
+			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
+				$rows[] = array( $l['d'] . ' (transfer, +1 yr)', db_dr_money( $l['price'] ) );
+				continue;
+			}
 			$rows[] = array( $l['d'] . ' (' . $l['y'] . ' yr' . ( 1 === (int) $l['y'] ? '' : 's' ) . ( $l['p'] ? ', privacy' : '' ) . ')', db_dr_money( $l['price'] ) );
 		}
 		foreach ( $hlines as $hl ) {
@@ -1325,7 +1399,8 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			}
 		}
 		$cart  = json_decode( (string) $co['cart'], true );
-		$names = array_merge( db_dr_cart_reg_names( $cart ), db_dr_cart_hosting_labels( $cart ) );
+		$xfers = db_dr_cart_transfer_names( $cart );
+		$names = array_merge( db_dr_cart_reg_names( $cart ), array_map( function ( $n ) { return $n . ' (transfer)'; }, $xfers ), db_dr_cart_hosting_labels( $cart ) );
 		$what  = is_array( $cart ) && ! empty( $cart['what'] ) ? (string) $cart['what'] : '';
 		$list  = '<ul class="dbdr-done-list">';
 		foreach ( $names ? $names : array( $what ) as $n ) {
@@ -1334,8 +1409,9 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$list .= '</ul>';
 		$ref   = (int) $co['order_id'] ? 'Order ' . (int) $co['order_id'] : 'Invoice ' . (int) $co['invoice_id'];
 		if ( 'recorded' === $state ) {
-			return db_dr_steps_html( 'done' ) . '<div class="dbdr-done"><h2 class="dbdr-h">Thank you, your payment is complete</h2><p>' . esc_html( $ref ) . ( $names ? '. We are registering:' : ':' ) . '</p>' . $list
+			return db_dr_steps_html( 'done' ) . '<div class="dbdr-done"><h2 class="dbdr-h">Thank you, your payment is complete</h2><p>' . esc_html( $ref ) . ( $names ? ( $xfers ? '. Your order:' : '. We are registering:' ) : ':' ) . '</p>' . $list
 				. '<p>' . ( $names ? 'Registration usually completes within a few minutes. ' : '' ) . 'A receipt is on its way to ' . esc_html( $co['email'] ) . '.</p>'
+				. ( $xfers ? '<p class="dbdr-help">Transfers take up to 5 to 7 days. Your current registrar may e-mail you to approve the transfer; approving it finishes sooner. Follow each one in My domains.</p>' : '' )
 				. '<p class="dbdr-next"><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'domains' ) ) . '">Go to my domains</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Register another domain</a></p></div>';
 		}
 		if ( in_array( $state, array( 'captured', 'needs_review' ), true ) ) {

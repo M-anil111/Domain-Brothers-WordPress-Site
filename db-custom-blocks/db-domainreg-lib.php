@@ -1294,8 +1294,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$out = array();
 		$err = array();
 		foreach ( $lines as $l ) {
-			if ( '.ca' !== $l['tld'] ) {
-				continue;
+			if ( '.ca' !== $l['tld'] || ! empty( $l['k'] ) ) {
+				continue; // transfers keep the registrant data the registry already has
 			}
 			$type = isset( $in['ca_legal_type'] ) && is_string( $in['ca_legal_type'] ) ? $in['ca_legal_type'] : '';
 			if ( ! isset( db_dr_ca_legal_types()[ $type ] ) ) {
