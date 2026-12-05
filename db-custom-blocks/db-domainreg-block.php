@@ -42,6 +42,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-landing-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-sync-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-sync-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-seo-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-seo-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 
@@ -127,7 +130,7 @@ if ( ! function_exists( 'db_dr_call' ) ) {
 		$s   = db_dr_settings();
 		$env = isset( $opts['env'] ) && in_array( $opts['env'], array( 'live', 'staging' ), true ) ? $opts['env'] : $s['env'];
 
-		$why = db_dr_command_policy( $action, ! empty( $s['enabled'] ) );
+		$why = db_dr_command_policy( $action, ! empty( $s['enabled'] ), ! empty( $s['hosting_on'] ) );
 		if ( '' !== $why ) {
 			db_dr_log( $env, $action, false, 0, 0, $why );
 			return new WP_Error( 'db_dr_refused', $why );

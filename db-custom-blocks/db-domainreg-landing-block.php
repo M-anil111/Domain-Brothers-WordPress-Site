@@ -23,6 +23,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+if ( ! function_exists( 'db_dr_landing_faq' ) ) {
+	/**
+	 * Questions and answers shown on the landing sections (also used for FAQ schema,
+	 * so the marked-up text is exactly the visible text).
+	 *
+	 * @return array<int,array{0:string,1:string}>
+	 */
+	function db_dr_landing_faq() {
+		return array(
+			array( 'What is the difference between a new domain and a premium domain?', 'A new domain has never been registered, or was released, so you pay only the yearly registration fee. A premium domain is already owned and is being sold, usually because it is short or memorable. You pay the seller\'s price once, then the normal yearly renewal.' ),
+			array( 'How long does registration take?', 'Most new registrations complete within a few minutes of payment. We e-mail you when the name is active.' ),
+			array( 'What happens when my domain is due for renewal?', 'We e-mail you before the renewal date with a link to pay. You can also turn on automatic renewal payments: we e-mail you at least a day before charging your saved card, and you can turn it off at any time.' ),
+			array( 'What is privacy protection?', 'Registries publish the owner\'s contact details in a public directory called WHOIS. Privacy protection replaces your details there, on extensions that allow it.' ),
+			array( 'Can I move my domain to another registrar later?', 'Yes. The name is yours. After the first 60 days you can unlock it and get its transfer code from My domains.' ),
+			array( 'Which extension should I choose?', 'A .com is the most widely recognised. A country extension such as .ca shows where you operate. Many businesses register several endings of the same name so nobody else can use them.' ),
+			array( 'How do I pay?', 'By card, Apple Pay or Google Pay through Stripe. Prices are in US dollars, and any tax is shown before you pay.' ),
+		);
+	}
+}
+
 if ( ! function_exists( 'db_dr_landing_html' ) ) {
 	/**
 	 * The landing sections.
@@ -113,15 +133,7 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 		$h .= '</ol></div></section>';
 
 		// 6. FAQ.
-		$faq = array(
-			array( 'What is the difference between a new domain and a premium domain?', 'A new domain has never been registered, or was released, so you pay only the yearly registration fee. A premium domain is already owned and is being sold, usually because it is short or memorable. You pay the seller\'s price once, then the normal yearly renewal.' ),
-			array( 'How long does registration take?', 'Most new registrations complete within a few minutes of payment. We e-mail you when the name is active.' ),
-			array( 'What happens when my domain is due for renewal?', 'We e-mail you before the renewal date with a link to pay. You can also turn on automatic renewal payments: we e-mail you at least a day before charging your saved card, and you can turn it off at any time.' ),
-			array( 'What is privacy protection?', 'Registries publish the owner\'s contact details in a public directory called WHOIS. Privacy protection replaces your details there, on extensions that allow it.' ),
-			array( 'Can I move my domain to another registrar later?', 'Yes. The name is yours. After the first 60 days you can unlock it and get its transfer code from My domains.' ),
-			array( 'Which extension should I choose?', 'A .com is the most widely recognised. A country extension such as .ca shows where you operate. Many businesses register several endings of the same name so nobody else can use them.' ),
-			array( 'How do I pay?', 'By card, Apple Pay or Google Pay through Stripe. Prices are in US dollars, and any tax is shown before you pay.' ),
-		);
+		$faq = db_dr_landing_faq();
 		$h  .= '<section class="dbl-sec" aria-labelledby="dbl-f-h"><div class="dbl-in dbl-narrow"><h2 id="dbl-f-h" class="dbl-h">Domain questions</h2>';
 		foreach ( $faq as $f ) {
 			$h .= '<details class="dbl-faq"><summary>' . esc_html( $f[0] ) . '</summary><p>' . esc_html( $f[1] ) . '</p></details>';

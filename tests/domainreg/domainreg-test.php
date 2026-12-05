@@ -336,5 +336,21 @@ check( 'price changes listed', in_array( '.com register 1 yr: $12.99 to $13.99',
 check( 'identical lists have no changes', array() === db_dr_price_changes( $po, $po ) );
 check( 'paid states', db_dr_paid_status( 'paid' ) && db_dr_paid_status( 'active' ) && db_dr_paid_status( 'paid_issue' ) && ! db_dr_paid_status( 'awaiting_payment' ) && ! db_dr_paid_status( 'expired' ) );
 
+// ---- SEO, schema, ecommerce tracking.
+check( 'landing is indexable with a full title and description', db_dr_seo_meta( '' )['index'] && false !== strpos( db_dr_seo_meta( '' )['title'], 'Register a Domain' ) && strlen( db_dr_seo_meta( '' )['description'] ) > 80 && strlen( db_dr_seo_meta( '' )['description'] ) <= 170 );
+check( 'search results, cart, checkout, payment and account views are noindex', ! db_dr_seo_meta( '', 'acme' )['index'] && ! db_dr_seo_meta( 'cart' )['index'] && ! db_dr_seo_meta( 'checkout' )['index'] && ! db_dr_seo_meta( 'pay' )['index'] && ! db_dr_seo_meta( 'done' )['index'] && ! db_dr_seo_meta( 'domains' )['index'] && ! db_dr_seo_meta( 'invoice' )['index'] );
+check( 'each step has its own title', 'Your cart | Domain Brothers' === db_dr_seo_meta( 'cart' )['title'] && 'My domains | Domain Brothers' === db_dr_seo_meta( 'domains' )['title'] );
+$sv = db_dr_service_schema( array( array( 'tld' => '.com', 'price' => 12.99, 'years' => 1, 'renew' => 14.99 ), array( 'tld' => '.io', 'price' => 39.99, 'years' => 1, 'renew' => null ), array( 'tld' => '.ai', 'price' => 159.98, 'years' => 2, 'renew' => null ) ), 'https://example.com/register-a-domain/' );
+check( 'service schema: real one-year price range in USD', 'AggregateOffer' === $sv['offers']['@type'] && '12.99' === $sv['offers']['lowPrice'] && '39.99' === $sv['offers']['highPrice'] && 2 === $sv['offers']['offerCount'] && 'USD' === $sv['offers']['priceCurrency'] );
+check( 'no prices, no offer markup', null === db_dr_service_schema( array(), 'u' ) && null === db_dr_service_schema( array( array( 'tld' => '.ai', 'price' => 159.98, 'years' => 2, 'renew' => null ) ), 'u' ) );
+check( 'service schema has no rating or review', ! isset( $sv['aggregateRating'] ) && ! isset( $sv['review'] ) );
+$fq = db_dr_faq_schema( array( array( 'Q1?', 'A1.' ), array( 'Q2?', 'A2.' ) ) );
+check( 'FAQ schema mirrors the visible pairs', 'FAQPage' === $fq['@type'] && 2 === count( $fq['mainEntity'] ) && 'Q2?' === $fq['mainEntity'][1]['name'] && 'A2.' === $fq['mainEntity'][1]['acceptedAnswer']['text'] );
+$gi = db_dr_ga_items( array( array( 'd' => 'acme.com', 'y' => 2, 'price' => 25.98, 'tld' => '.com' ) ) );
+check( 'GA4 item', 'acme.com' === $gi[0]['item_id'] && 25.98 === $gi[0]['price'] && 'Domain registration' === $gi[0]['item_category'] && 1 === $gi[0]['quantity'] && ! isset( $gi[0]['email'] ) );
+$gp = db_dr_ga_push( 'purchase', array( 'transaction_id' => 'abc', 'value' => 40.65, 'items' => $gi ), 'abc-123' );
+check( 'purchase push clears ecommerce first and fires once', false !== strpos( $gp, 'L.push({ecommerce:null})' ) && false !== strpos( $gp, '"event":"purchase"' ) && false !== strpos( $gp, 'dbdr_ev_abc-123' ) && false !== strpos( $gp, 'localStorage' ) );
+check( 'push is safe inside a script tag', false === strpos( db_dr_ga_push( 'view_cart', array( 'x' => '</script><b>&\'"' ) ), '</script>' ) && false === strpos( db_dr_ga_push( 'x', array(), 'k";alert(1)//' ), 'alert(1)//"' ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

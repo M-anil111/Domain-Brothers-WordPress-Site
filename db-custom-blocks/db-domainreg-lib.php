@@ -77,8 +77,12 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param bool   $enabled Whether selling is switched on in the settings.
 	 * @return string Empty when allowed, otherwise the reason.
 	 */
-	function db_dr_command_policy( $action, $enabled ) {
+	function db_dr_command_policy( $action, $enabled, $hosting = false ) {
 		$action = (string) $action;
+		// Hosting needs two more read-only commands, agreed separately with Host IT Smart.
+		if ( $hosting && in_array( $action, db_dr_hosting_commands(), true ) ) {
+			return '';
+		}
 		if ( in_array( $action, db_dr_forbidden_commands(), true ) ) {
 			return $action . ' is never sent: WHMCS registers, renews and transfers by itself when an invoice is paid.';
 		}
@@ -100,7 +104,16 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @return bool
 	 */
 	function db_dr_may_retry( $action ) {
-		return in_array( (string) $action, db_dr_read_commands(), true );
+		return in_array( (string) $action, array_merge( db_dr_read_commands(), db_dr_hosting_commands() ), true );
+	}
+
+	/**
+	 * Extra read-only commands used only while hosting is switched on.
+	 *
+	 * @return string[]
+	 */
+	function db_dr_hosting_commands() {
+		return array( 'GetProducts', 'GetClientsProducts' );
 	}
 
 	/**
@@ -266,6 +279,9 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'invoice_tax_id'  => '',
 			'invoice_address' => '',
 			'whmcs_tz'        => 'Asia/Kolkata',
+			'hosting_on'      => false,
+			'hosting_gids'    => array(),
+			'hosting_panel'   => '',
 		);
 	}
 
@@ -371,6 +387,29 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				}
 				$s[ $k ] = mb_substr( $v, 0, $max );
 			}
+		}
+
+		if ( array_key_exists( 'hosting_gids', $in ) ) {
+			$ids = array();
+			foreach ( preg_split( '/[\s,;]+/', trim( (string) $in['hosting_gids'] ), -1, PREG_SPLIT_NO_EMPTY ) as $g ) {
+				if ( ctype_digit( $g ) && (int) $g > 0 ) {
+					$ids[] = (int) $g;
+				} else {
+					$err[] = 'Hosting product groups must be WHMCS group IDs (numbers).';
+				}
+			}
+			$s['hosting_gids'] = array_values( array_unique( $ids ) );
+		}
+		if ( array_key_exists( 'hosting_panel', $in ) ) {
+			$v = trim( (string) $in['hosting_panel'] );
+			if ( '' === $v || ( 0 === strpos( $v, 'https://' ) && false !== filter_var( $v, FILTER_VALIDATE_URL ) ) ) {
+				$s['hosting_panel'] = $v;
+			} else {
+				$err[] = 'The control panel address must start with https://.';
+			}
+		}
+		if ( array_key_exists( 'hosting_sent', $in ) ) {
+			$s['hosting_on'] = ! empty( $in['hosting_on'] );
 		}
 
 		$want_on      = ! empty( $in['enabled'] );
@@ -957,6 +996,13 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		$out = array();
 		foreach ( $data as $l ) {
+			if ( is_array( $l ) && isset( $l['k'] ) && 'h' === $l['k'] ) {
+				$d = isset( $l['d'] ) && is_string( $l['d'] ) && preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $l['d'] ) ? $l['d'] : '';
+				if ( isset( $l['pid'], $l['c'] ) && (int) $l['pid'] > 0 && isset( db_dr_cycles()[ (string) $l['c'] ] ) ) {
+					$out[] = array( 'k' => 'h', 'pid' => (int) $l['pid'], 'c' => (string) $l['c'], 'd' => $d );
+				}
+				continue;
+			}
 			if ( is_array( $l ) && isset( $l['d'] ) && is_string( $l['d'] ) && preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $l['d'] ) ) {
 				$out[] = array( 'd' => $l['d'], 'y' => max( 1, min( 10, (int) ( $l['y'] ?? 1 ) ) ), 'p' => empty( $l['p'] ) ? 0 : 1 );
 			}
@@ -975,7 +1021,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	function db_dr_cart_add( array $lines, $domain, $years = 1 ) {
 		$domain = strtolower( trim( (string) $domain ) );
 		foreach ( $lines as $l ) {
-			if ( $l['d'] === $domain ) {
+			if ( empty( $l['k'] ) && $l['d'] === $domain ) {
 				return array( $lines, '' );
 			}
 		}
@@ -1017,6 +1063,9 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$out   = array();
 		$notes = array();
 		foreach ( $lines as $l ) {
+			if ( isset( $l['k'] ) && 'h' === $l['k'] ) {
+				continue; // hosting lines are checked by db_dr_cart_hosting()
+			}
 			$t = db_dr_tld_of( $l['d'], array_keys( $pricing ) );
 			if ( '' === $t || empty( $pricing[ $t ]['register'] ) ) {
 				$notes[] = $l['d'] . ' was removed: we no longer sell that extension.';
@@ -1129,7 +1178,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param string                           $ip        Customer IP.
 	 * @return array<string,mixed>
 	 */
-	function db_dr_add_order_params( $client_id, array $lines, array $s, array $ns, array $extra, $ip ) {
+	function db_dr_add_order_params( $client_id, array $lines, array $s, array $ns, array $extra, $ip, array $hosting = array() ) {
 		$p = array(
 			'clientid'       => (int) $client_id,
 			'paymentmethod'  => (string) $s['payment_method'],
@@ -1137,7 +1186,17 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'noemail'        => 1,
 			'noinvoiceemail' => 1,
 		);
-		foreach ( array_values( $lines ) as $i => $l ) {
+		// Hosting plans first (pid, billing cycle, the domain the plan is for), then the
+		// registrations, each with its own index. VERIFY the mixed order on the test WHMCS.
+		$n = 0;
+		foreach ( array_values( $hosting ) as $hl ) {
+			$p[ "pid[$n]" ]          = (int) $hl['pid'];
+			$p[ "billingcycle[$n]" ] = (string) $hl['c'];
+			$p[ "domain[$n]" ]       = (string) $hl['d'];
+			$n++;
+		}
+		foreach ( array_values( $lines ) as $j => $l ) {
+			$i                          = $n + $j;
 			$p[ "domain[$i]" ]          = $l['d'];
 			$p[ "domaintype[$i]" ]      = 'register';
 			$p[ "regperiod[$i]" ]       = (int) $l['y'];
@@ -1704,18 +1763,39 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param array<string,mixed> $inv db_dr_invoice() result.
 	 * @return bool
 	 */
-	function db_dr_invoice_is_renewal( array $inv ) {
+	function db_dr_invoice_is_renewal( array $inv, array $services = array() ) {
 		if ( empty( $inv['items'] ) ) {
 			return false;
 		}
 		foreach ( $inv['items'] as $it ) {
-			// Every line must be a domain renewal: a late fee, an add-on or any other
-			// line makes it an invoice a person has to look at.
-			if ( ! preg_match( '/^\s*Domain Renewal\s*-\s*[a-z0-9.\-]+/i', (string) $it['description'] ) ) {
+			// Every line must be a domain renewal or one of the customer's own active
+			// services: a late fee, an add-on or any other line makes it an invoice a
+			// person has to look at.
+			$d = (string) $it['description'];
+			if ( ! preg_match( '/^\s*Domain Renewal\s*-\s*[a-z0-9.\-]+/i', $d ) && '' === db_dr_service_of_line( $d, $services ) ) {
 				return false;
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Which of the customer's services an invoice line is for ('' when none):
+	 * WHMCS writes "Plan name - example.com (01/01/2027 - 31/12/2027)".
+	 *
+	 * @param string   $desc     Line description.
+	 * @param string[] $services Names of the customer's active services.
+	 * @return string
+	 */
+	function db_dr_service_of_line( $desc, array $services ) {
+		$desc = ltrim( (string) $desc );
+		foreach ( $services as $name ) {
+			$name = trim( (string) $name );
+			if ( '' !== $name && 0 === stripos( $desc, $name ) && preg_match( '/^\s*(-|\(|$)/', substr( $desc, strlen( $name ) ) ) ) {
+				return $name;
+			}
+		}
+		return '';
 	}
 
 	/**
@@ -1724,11 +1804,13 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param array<string,mixed> $inv db_dr_invoice() result.
 	 * @return string[]
 	 */
-	function db_dr_invoice_renewal_names( array $inv ) {
+	function db_dr_invoice_renewal_names( array $inv, array $services = array() ) {
 		$out = array();
 		foreach ( $inv['items'] as $it ) {
 			if ( preg_match( '/^\s*Domain Renewal\s*-\s*([a-z0-9.\-]+)/i', (string) $it['description'], $m ) ) {
 				$out[] = strtolower( $m[1] );
+			} elseif ( '' !== db_dr_service_of_line( (string) $it['description'], $services ) ) {
+				$out[] = 'svc:' . db_dr_service_of_line( (string) $it['description'], $services ); // a hosting plan
 			}
 		}
 		return array_values( array_unique( $out ) );
@@ -1982,5 +2064,283 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 */
 	function db_dr_paid_status( $status ) {
 		return in_array( (string) $status, array( 'paid', 'active', 'paid_issue' ), true );
+	}
+
+	/* ------------------------------------------------ SEO, schema, ecommerce tracking */
+
+	/**
+	 * Page title and description for each view of the registration page.
+	 *
+	 * @param string $view '' | cart | checkout | pay | done | domains | domain | invoices | invoice | hosting | myhosting.
+	 * @param string $q    Search text (search view).
+	 * @return array{title:string,description:string,index:bool}
+	 */
+	function db_dr_seo_meta( $view, $q = '' ) {
+		$brand = ' | Domain Brothers';
+		$map   = array(
+			'cart'      => 'Your cart',
+			'checkout'  => 'Checkout',
+			'pay'       => 'Payment',
+			'done'      => 'Order confirmation',
+			'domains'   => 'My domains',
+			'domain'    => 'Manage domain',
+			'invoices'  => 'Invoices',
+			'invoice'   => 'Invoice',
+			'myhosting' => 'My hosting',
+		);
+		if ( isset( $map[ $view ] ) ) {
+			return array( 'title' => $map[ $view ] . $brand, 'description' => '', 'index' => false );
+		}
+		if ( 'hosting' === $view ) {
+			return array( 'title' => 'Web Hosting Plans' . $brand, 'description' => 'Web hosting plans with clear monthly and yearly prices. Add hosting to the same order as your domain.', 'index' => true );
+		}
+		if ( '' !== trim( (string) $q ) ) {
+			// Search results are endless and thin: never indexed.
+			return array( 'title' => 'Domain search results' . $brand, 'description' => '', 'index' => false );
+		}
+		return array(
+			'title'       => 'Register a Domain Name: Search New and Premium Domains' . $brand,
+			'description' => 'Search once to see domain names you can register today and premium domains for sale. Clear first-year and renewal prices, secure checkout, brokers when a name is taken.',
+			'index'       => true,
+		);
+	}
+
+	/**
+	 * Service schema with the real price range (schema.org AggregateOffer).
+	 * Returns null without prices: no offer is ever marked up without one.
+	 *
+	 * @param array<int,array{tld:string,price:float,years:int,renew:float|null}> $from From db_dr_from_prices().
+	 * @param string                                                             $url  Page URL.
+	 * @return array<string,mixed>|null
+	 */
+	function db_dr_service_schema( array $from, $url ) {
+		$prices = array();
+		foreach ( $from as $f ) {
+			if ( 1 === (int) $f['years'] && (float) $f['price'] > 0 ) {
+				$prices[] = (float) $f['price'];
+			}
+		}
+		if ( ! $prices ) {
+			return null;
+		}
+		return array(
+			'@context'    => 'https://schema.org',
+			'@type'       => 'Service',
+			'name'        => 'Domain name registration',
+			'serviceType' => 'Domain name registration',
+			'url'         => (string) $url,
+			'provider'    => array( '@type' => 'Organization', 'name' => 'Domain Brothers' ),
+			'offers'      => array(
+				'@type'         => 'AggregateOffer',
+				'priceCurrency' => 'USD',
+				'lowPrice'      => number_format( min( $prices ), 2, '.', '' ),
+				'highPrice'     => number_format( max( $prices ), 2, '.', '' ),
+				'offerCount'    => count( $prices ),
+			),
+		);
+	}
+
+	/**
+	 * FAQPage schema from visible questions and answers.
+	 *
+	 * @param array<int,array{0:string,1:string}> $faq Pairs.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_faq_schema( array $faq ) {
+		$items = array();
+		foreach ( $faq as $f ) {
+			$items[] = array( '@type' => 'Question', 'name' => (string) $f[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => (string) $f[1] ) );
+		}
+		return array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $items );
+	}
+
+	/**
+	 * GA4 ecommerce items from cart lines.
+	 *
+	 * @param array<int,array<string,mixed>> $lines Validated lines (d, y, price, tld).
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_ga_items( array $lines ) {
+		$out = array();
+		foreach ( array_values( $lines ) as $i => $l ) {
+			$out[] = array(
+				'item_id'       => (string) $l['d'],
+				'item_name'     => (string) $l['d'],
+				'item_category' => isset( $l['k'] ) && 'h' === $l['k'] ? 'Hosting' : 'Domain registration',
+				'item_variant'  => isset( $l['tld'] ) ? (string) $l['tld'] : '',
+				'price'         => round( (float) ( $l['price'] ?? 0 ), 2 ),
+				'quantity'      => 1,
+				'index'         => $i,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * A GA4 ecommerce event as a dataLayer push (the standard two-step form:
+	 * clear the previous ecommerce object, then push the event).
+	 *
+	 * @param string              $event  GA4 event name.
+	 * @param array<string,mixed> $ecom   Ecommerce object.
+	 * @param string              $once   Key that lets the event fire once per browser ('' = every view).
+	 * @return string Script body (no tags).
+	 */
+	function db_dr_ga_push( $event, array $ecom, $once = '' ) {
+		$flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES;
+		$push  = 'var L=window.dataLayer=window.dataLayer||[];L.push({ecommerce:null});L.push(' . json_encode( array( 'event' => (string) $event, 'ecommerce' => $ecom ), $flags ) . ');';
+		if ( '' !== $once ) {
+			$k    = json_encode( 'dbdr_ev_' . preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $once ), $flags );
+			$push = 'try{if(localStorage.getItem(' . $k . ')){return;}localStorage.setItem(' . $k . ',"1");}catch(e){}' . $push;
+		}
+		return '(function(){' . $push . '})();';
+	}
+
+	/* ------------------------------------------------ Hosting plans */
+
+	/**
+	 * Billing cycles WHMCS can price, with our labels and length in months.
+	 *
+	 * @return array<string,array{0:string,1:int}>
+	 */
+	function db_dr_cycles() {
+		return array(
+			'monthly'      => array( 'Monthly', 1 ),
+			'quarterly'    => array( 'Every 3 months', 3 ),
+			'semiannually' => array( 'Every 6 months', 6 ),
+			'annually'     => array( 'Yearly', 12 ),
+			'biennially'   => array( 'Every 2 years', 24 ),
+			'triennially'  => array( 'Every 3 years', 36 ),
+		);
+	}
+
+	/**
+	 * Hosting plans from a GetProducts response, priced in USD only.
+	 *
+	 * @param array<string,mixed> $data Response.
+	 * @param int[]               $gids Product groups to keep (empty = all).
+	 * @return array<int,array{pid:int,gid:int,name:string,features:string[],cycles:array<string,float>}>
+	 */
+	function db_dr_products( array $data, array $gids = array() ) {
+		$out  = array();
+		$list = isset( $data['products']['product'] ) && is_array( $data['products']['product'] ) ? $data['products']['product'] : array();
+		foreach ( $list as $p ) {
+			if ( ! is_array( $p ) || empty( $p['pid'] ) || empty( $p['name'] ) ) {
+				continue;
+			}
+			if ( $gids && ! in_array( (int) ( $p['gid'] ?? 0 ), $gids, true ) ) {
+				continue;
+			}
+			$usd    = isset( $p['pricing']['USD'] ) && is_array( $p['pricing']['USD'] ) ? $p['pricing']['USD'] : array();
+			$cycles = array();
+			foreach ( array_keys( db_dr_cycles() ) as $c ) {
+				// WHMCS uses -1 for "not offered". A set-up fee means the first payment is
+				// higher than the price shown, so such a cycle is not offered here.
+				$fee = isset( $usd[ substr( $c, 0, 1 ) . 'setupfee' ] ) ? (float) $usd[ substr( $c, 0, 1 ) . 'setupfee' ] : 0.0;
+				if ( isset( $usd[ $c ] ) && is_numeric( $usd[ $c ] ) && (float) $usd[ $c ] > 0 && $fee <= 0 ) {
+					$cycles[ $c ] = round( (float) $usd[ $c ], 2 );
+				}
+			}
+			if ( ! $cycles ) {
+				continue; // no USD price: cannot be sold
+			}
+			$features = array();
+			foreach ( preg_split( '/<br\s*\/?>|\r?\n|<\/li>/i', (string) ( $p['description'] ?? '' ) ) as $line ) {
+				$line = trim( html_entity_decode( strip_tags( $line ), ENT_QUOTES, 'UTF-8' ) );
+				if ( '' !== $line && count( $features ) < 12 ) {
+					$features[] = mb_substr( $line, 0, 120 );
+				}
+			}
+			$out[ (int) $p['pid'] ] = array(
+				'pid'      => (int) $p['pid'],
+				'gid'      => (int) ( $p['gid'] ?? 0 ),
+				'name'     => trim( strip_tags( (string) $p['name'] ) ),
+				'features' => $features,
+				'cycles'   => $cycles,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Lowest price per month of a plan, for "from $X/mo".
+	 *
+	 * @param array<string,float> $cycles Cycle => price.
+	 * @return float
+	 */
+	function db_dr_per_month( array $cycles ) {
+		$best = 0.0;
+		foreach ( $cycles as $c => $price ) {
+			$m = (float) $price / max( 1, db_dr_cycles()[ $c ][1] );
+			if ( 0.0 === $best || $m < $best ) {
+				$best = $m;
+			}
+		}
+		return round( $best, 2 );
+	}
+
+	/**
+	 * Hosting lines of the cart, checked against the plans WHMCS offers now.
+	 *
+	 * @param array<int,array<string,mixed>> $lines    Raw cart lines.
+	 * @param array<int,array<string,mixed>> $products From db_dr_products().
+	 * @return array{0:array<int,array<string,mixed>>,1:string[]} [lines with name and price, notes]
+	 */
+	function db_dr_cart_hosting( array $lines, array $products ) {
+		$out   = array();
+		$notes = array();
+		foreach ( $lines as $i => $l ) {
+			if ( ! isset( $l['k'] ) || 'h' !== $l['k'] ) {
+				continue;
+			}
+			$p = isset( $products[ (int) $l['pid'] ] ) ? $products[ (int) $l['pid'] ] : null;
+			if ( ! $p ) {
+				$notes[] = 'A hosting plan in your cart is no longer offered and was removed.';
+				continue;
+			}
+			$c = (string) $l['c'];
+			if ( ! isset( $p['cycles'][ $c ] ) ) {
+				$keys    = array_keys( $p['cycles'] );
+				$c       = $keys[0];
+				$notes[] = $p['name'] . ': that billing period is not offered, so it is set to ' . strtolower( db_dr_cycles()[ $c ][0] ) . '.';
+			}
+			$out[] = array(
+				'k'      => 'h',
+				'i'      => (int) $i,
+				'pid'    => $p['pid'],
+				'c'      => $c,
+				'd'      => (string) $l['d'],
+				'name'   => $p['name'],
+				'price'  => (float) $p['cycles'][ $c ],
+				'cycles' => $p['cycles'],
+			);
+		}
+		return array( $out, $notes );
+	}
+
+	/**
+	 * The customer's hosting services from a GetClientsProducts response.
+	 *
+	 * @param array<string,mixed> $data Response.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_services( array $data ) {
+		$out  = array();
+		$list = isset( $data['products']['product'] ) && is_array( $data['products']['product'] ) ? $data['products']['product'] : array();
+		foreach ( $list as $p ) {
+			if ( is_array( $p ) && ! empty( $p['id'] ) ) {
+				$out[] = array(
+					'id'      => (int) $p['id'],
+					'userid'  => (int) ( $p['clientid'] ?? 0 ),
+					'pid'     => (int) ( $p['pid'] ?? 0 ),
+					'name'    => trim( strip_tags( (string) ( $p['name'] ?? ( $p['translated_name'] ?? '' ) ) ) ),
+					'domain'  => strtolower( (string) ( $p['domain'] ?? '' ) ),
+					'status'  => (string) ( $p['status'] ?? '' ),
+					'nextdue' => (string) ( $p['nextduedate'] ?? '' ),
+					'amount'  => round( (float) ( $p['recurringamount'] ?? 0 ), 2 ),
+					'cycle'   => strtolower( str_replace( array( '-', ' ' ), '', (string) ( $p['billingcycle'] ?? '' ) ) ),
+				);
+			}
+		}
+		return $out;
 	}
 }

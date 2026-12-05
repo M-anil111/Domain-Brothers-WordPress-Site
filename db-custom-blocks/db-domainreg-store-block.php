@@ -497,7 +497,7 @@ add_shortcode(
 		if ( function_exists( 'db_dr_view' ) ) {
 			$view = db_dr_view();
 			if ( null !== $view ) {
-				return '<section class="dbdr dbdr--checkout">' . $preview . $view . '</section>';
+				return '<section class="dbdr dbdr--checkout">' . $preview . $view . '</section>' . ( function_exists( 'db_dr_track_html' ) ? db_dr_track_html( $view_key ) : '' );
 			}
 		}
 
@@ -517,7 +517,11 @@ add_shortcode(
 			if ( function_exists( 'db_wl_allow' ) && ! db_wl_allow( 'dbdr_search_' . $ip, 30, MINUTE_IN_SECONDS ) ) {
 				$html .= '<p class="dbdr-msg" role="alert">Too many searches in a minute. Please wait a moment and try again.</p>';
 			} else {
-				$html .= db_dr_results_html( db_dr_search( $q ), $q );
+				$found = db_dr_search( $q );
+				$html .= db_dr_results_html( $found, $q );
+				if ( function_exists( 'db_dr_track_html' ) ) {
+					$html .= db_dr_track_html( '', array( 'results' => $found['results'] ) );
+				}
 			}
 		}
 		$html .= db_dr_cart_bar_html();
