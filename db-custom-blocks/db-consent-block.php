@@ -97,22 +97,23 @@ add_action( 'wp_footer', function () {
 	$link   = ( $policy && 'publish' === $policy->post_status ) ? ' <a href="' . esc_url( get_permalink( $policy ) ) . '">Cookie Policy</a>' : '';
 	?>
 <div id="db-consent" class="db-consent" role="region" aria-label="Cookie choices" hidden>
-	<p class="db-consent-text">We use cookies to make this site work and, with your permission, to measure visits and improve our marketing.<?php echo $link; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts. ?></p>
+	<p class="db-consent-text">We use cookies to run this site and, with your permission, to measure visits and improve our marketing.<?php echo $link; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts. ?></p>
 	<div class="db-consent-btns">
 		<button type="button" class="db-consent-btn db-consent-btn--ghost" data-db-consent="essential">Reject non-essential</button>
 		<button type="button" class="db-consent-btn" data-db-consent="all">Accept all</button>
 	</div>
 </div>
 <style>
-#db-consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:100000;max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 18px;background:#fff;color:#1f2937;border:1px solid #d1d5db;border-radius:12px;box-shadow:0 10px 30px rgba(17,24,39,.18);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+/* A slim bar along the bottom edge: the page stays readable and usable behind it. */
+#db-consent{position:fixed;left:0;right:0;bottom:0;z-index:100000;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 20px;padding:10px clamp(12px,3vw,32px);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:#0b1f3a;color:#fff;border-top:1px solid rgba(255,255,255,.14);box-shadow:0 -6px 24px rgba(7,20,40,.18);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 #db-consent[hidden]{display:none}
-#db-consent .db-consent-text{flex:1 1 320px;margin:0;color:#1f2937}
-#db-consent .db-consent-text a{color:#111827;font-weight:600;text-decoration:underline}
-#db-consent .db-consent-btns{display:flex;gap:10px;flex-wrap:wrap}
-#db-consent .db-consent-btn{min-height:44px;padding:10px 18px;border-radius:8px;border:1.5px solid #111827;background:#111827;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-#db-consent .db-consent-btn--ghost{background:#fff;color:#111827}
-#db-consent .db-consent-btn:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
-@media (max-width:520px){#db-consent{left:8px;right:8px;bottom:8px}#db-consent .db-consent-btns{width:100%}#db-consent .db-consent-btn{flex:1 1 0}}
+#db-consent .db-consent-text{flex:0 1 auto;margin:0;color:#fff;max-width:78ch}
+#db-consent .db-consent-text a{color:#fff;font-weight:600;text-decoration:underline}
+#db-consent .db-consent-btns{display:flex;gap:8px;flex:none}
+#db-consent .db-consent-btn{min-height:36px;padding:6px 16px;border-radius:999px;border:1.5px solid #9bd14b;background:#9bd14b;color:#071428;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+#db-consent .db-consent-btn--ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+#db-consent .db-consent-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (max-width:640px){#db-consent{font-size:13px;gap:8px;padding-top:8px}#db-consent .db-consent-text{flex:1 1 100%}#db-consent .db-consent-btns{width:100%}#db-consent .db-consent-btn{flex:1 1 0;min-height:40px}}
 </style>
 <script data-cfasync="false" data-no-delay>
 (function () {
