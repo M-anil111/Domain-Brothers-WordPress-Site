@@ -1246,6 +1246,12 @@ add_action(
 			. '.dbdr-empty{padding:24px;border:1px dashed #c9ced6;border-radius:12px;text-align:center}'
 			. '.dbdr-input,.dbdr-line input[type=checkbox],.dbdr-check input,.dbdr-radio input{accent-color:#0b1f3a}'
 			. '.dbdr-line select:focus-visible,.dbdr-field :focus-visible,.dbdr-link:focus-visible,a.dbdr-btn:focus-visible{outline:3px solid #9bd14b;outline-offset:2px}'
+			// The theme styles every button and link; keep ours as designed.
+			. '.dbdr button.dbdr-link{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding:0!important;color:#0b5cad!important;font-weight:500;text-decoration:underline}'
+			. '.dbdr a.dbdr-btn,.dbdr a.dbdr-btn:visited,.dbdr a.dbdr-btn:hover{color:#fff!important;text-decoration:none!important}'
+			. '.dbdr .dbdr-bar a.dbdr-btn{background:#9bd14b!important;color:#0b1f3a!important}'
+			. '.dbdr a.dbdr-btn--ghost,.dbdr a.dbdr-btn--ghost:visited{background:#fff!important;color:#0b1f3a!important}'
+			. '.dbdr .dbdr-sum-h,.dbdr .dbdr-h{margin-top:0!important}.dbdr .dbdr-sum-h{font-size:18px!important;line-height:1.3}'
 			. '</style>';
 	},
 	31
