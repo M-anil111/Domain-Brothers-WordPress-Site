@@ -415,5 +415,38 @@ $rp = $rr;
 $rp[0]['status'] = 'premium';
 check( 'bundle: premium exact match offers the other extensions only', array( 'acme.net', 'acme.ca' ) === db_dr_results_bundle( $rp, array() )['names'] );
 
+// ---- Transfers in.
+$pl = db_dr_parse_name_list( "https://www.Acme.com/about\nacme.net, acme.net bad_name.com  acme.co.uk. \n\n", 20 );
+check( 'name list: web addresses reduced, duplicates and bad names dropped', array( 'acme.com', 'acme.net', 'acme.co.uk' ) === $pl['names'] && array( 'bad_name.com' ) === $pl['invalid'] && ! $pl['more'] );
+check( 'name list: cap reported', db_dr_parse_name_list( 'a.com b.com c.com', 2 )['more'] && 2 === count( db_dr_parse_name_list( 'a.com b.com c.com', 2 )['names'] ) );
+check( 'authorisation code format', db_dr_epp_valid( 'aB3$k9!Lq' ) && ! db_dr_epp_valid( 'ab c' ) && ! db_dr_epp_valid( 'abc' ) && ! db_dr_epp_valid( str_repeat( 'x', 65 ) ) && ! db_dr_epp_valid( "ab\ncd" ) );
+$now = strtotime( '2026-12-05T00:00:00Z' );
+$rd  = function ( $status, $reg = '2020-01-01T00:00:00Z', $xfer = null ) {
+	$ev = array( array( 'eventAction' => 'registration', 'eventDate' => $reg ), array( 'eventAction' => 'expiration', 'eventDate' => '2027-01-01T00:00:00Z' ) );
+	if ( $xfer ) {
+		$ev[] = array( 'eventAction' => 'transfer', 'eventDate' => $xfer );
+	}
+	return array( 'status' => $status, 'events' => $ev );
+};
+check( 'transfer check: unlocked old name is ready', db_dr_transfer_check( $rd( array( 'active' ) ), $now )['ok'] && strtotime( '2027-01-01T00:00:00Z' ) === db_dr_transfer_check( $rd( array( 'active' ) ), $now )['expires'] );
+check( 'transfer check: lock at the registrar', false !== strpos( db_dr_transfer_check( $rd( array( 'client transfer prohibited' ) ), $now )['reason'], 'transfer lock' ) );
+check( 'transfer check: lock written as an EPP code is also read', ! db_dr_transfer_check( $rd( array( 'clientTransferProhibited' ) ), $now )['ok'] );
+$young = db_dr_transfer_check( $rd( array( 'active' ), '2026-11-01T00:00:00Z' ), $now );
+check( 'transfer check: registered under 60 days, with the first allowed date', ! $young['ok'] && strtotime( '2026-12-31T00:00:00Z' ) === $young['from'] && false !== strpos( $young['reason'], '31 Dec 2026' ) );
+check( 'transfer check: transferred under 60 days', ! db_dr_transfer_check( $rd( array( 'active' ), '2020-01-01T00:00:00Z', '2026-11-20T00:00:00Z' ), $now )['ok'] );
+check( 'transfer check: pending delete, pending transfer, registry lock', ! db_dr_transfer_check( $rd( array( 'redemption period' ) ), $now )['ok'] && ! db_dr_transfer_check( $rd( array( 'pending transfer' ) ), $now )['ok'] && ! db_dr_transfer_check( $rd( array( 'server transfer prohibited' ) ), $now )['ok'] );
+list( $tl, ) = db_dr_cart_add_transfer( array(), 'Acme.com' );
+list( $tl, ) = db_dr_cart_add_transfer( $tl, 'acme.com' );
+check( 'transfer cart line: name only, no duplicates', array( array( 'k' => 't', 'd' => 'acme.com' ) ) === $tl );
+$key = 'k3y';
+check( 'transfer line survives the signed cookie, without any code', array( array( 'k' => 't', 'd' => 'acme.com' ) ) === db_dr_cart_decode( db_dr_cart_encode( array( array( 'k' => 't', 'd' => 'acme.com', 'epp' => 'secret' ) ), $key ), $key ) );
+$tpr = array( '.com' => array( 'register' => array( 1 => 12.99 ), 'renew' => array( 1 => 14.99 ), 'transfer' => array( 1 => 11.5 ), 'addons' => array() ), '.io' => array( 'register' => array( 1 => 40 ), 'renew' => array(), 'transfer' => array(), 'addons' => array() ) );
+list( $tv, $tn ) = db_dr_cart_validate( array( array( 'k' => 't', 'd' => 'acme.com' ), array( 'k' => 't', 'd' => 'acme.io' ), array( 'd' => 'new.com', 'y' => 1, 'p' => 0 ) ), $tpr );
+check( 'transfer priced from the transfer list, extension without transfers removed', 2 === count( $tv ) && 't' === $tv[0]['k'] && 11.5 === $tv[0]['price'] && 1 === $tv[0]['y'] && 1 === count( $tn ) && false !== strpos( $tn[0], 'acme.io' ) );
+$top = db_dr_add_order_params( 7, $tv, array( 'payment_method' => 'stripe' ), array( 'ns1.x.com', 'ns2.x.com' ), array(), '1.2.3.4', array(), array( 'acme.com' => 'C0de!' ) );
+check( 'AddOrder: transfer with its code, registration unchanged', 'transfer' === $top['domaintype[0]'] && 'C0de!' === $top['eppcode[0]'] && 1 === $top['regperiod[0]'] && 'register' === $top['domaintype[1]'] && ! isset( $top['eppcode[1]'] ) );
+check( 'transfer page indexable with its own title', db_dr_seo_meta( 'transfer' )['index'] && false !== stripos( db_dr_seo_meta( 'transfer' )['title'], 'Transfer' ) && strlen( db_dr_seo_meta( 'transfer' )['title'] ) <= 70 && strlen( db_dr_seo_meta( 'transfer' )['description'] ) <= 160 );
+check( 'GA4 item category for a transfer', 'Domain transfer' === db_dr_ga_items( array( $tv[0] ) )[0]['item_category'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

@@ -996,6 +996,13 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		$out = array();
 		foreach ( $data as $l ) {
+			if ( is_array( $l ) && isset( $l['k'] ) && 't' === $l['k'] ) {
+				// Transfer in: the name only. The authorisation code is never kept in the cart.
+				if ( isset( $l['d'] ) && is_string( $l['d'] ) && preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $l['d'] ) ) {
+					$out[] = array( 'k' => 't', 'd' => $l['d'] );
+				}
+				continue;
+			}
 			if ( is_array( $l ) && isset( $l['k'] ) && 'h' === $l['k'] ) {
 				$d = isset( $l['d'] ) && is_string( $l['d'] ) && preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $l['d'] ) ? $l['d'] : '';
 				if ( isset( $l['pid'], $l['c'] ) && (int) $l['pid'] > 0 && isset( db_dr_cycles()[ (string) $l['c'] ] ) ) {
@@ -1033,6 +1040,134 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * Add a transfer-in to the cart (no duplicates of the same name in any form).
+	 *
+	 * @param array<int,array<string,mixed>> $lines  Lines.
+	 * @param string                         $domain Name.
+	 * @return array{0:array<int,array<string,mixed>>,1:string} [lines, error]
+	 */
+	function db_dr_cart_add_transfer( array $lines, $domain ) {
+		$domain = strtolower( trim( (string) $domain ) );
+		foreach ( $lines as $l ) {
+			if ( ( empty( $l['k'] ) || 't' === $l['k'] ) && isset( $l['d'] ) && $l['d'] === $domain ) {
+				return array( $lines, '' );
+			}
+		}
+		if ( count( $lines ) >= 20 ) {
+			return array( $lines, 'Your cart is full (20 names). Check out, then start a new order.' );
+		}
+		$lines[] = array( 'k' => 't', 'd' => $domain );
+		return array( $lines, '' );
+	}
+
+	/**
+	 * Names from a pasted list (one per line, or separated by commas or spaces).
+	 * Web addresses are reduced to the name; duplicates are dropped.
+	 *
+	 * @param string $text Pasted text.
+	 * @param int    $max  Most names kept.
+	 * @return array{names:string[],invalid:string[],more:bool}
+	 */
+	function db_dr_parse_name_list( $text, $max = 20 ) {
+		$out   = array( 'names' => array(), 'invalid' => array(), 'more' => false );
+		$parts = preg_split( '/[\s,;]+/', strtolower( (string) $text ), -1, PREG_SPLIT_NO_EMPTY );
+		foreach ( (array) $parts as $p ) {
+			$p = preg_replace( '#^[a-z]+://#', '', $p );
+			$p = preg_replace( '#[/?\#].*$#', '', (string) $p );
+			$p = rtrim( preg_replace( '/^www\./', '', (string) $p ), '.' );
+			if ( '' === $p ) {
+				continue;
+			}
+			if ( ! preg_match( '/^[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?(\.[a-z0-9\-]{2,63}){1,2}$/', $p ) ) {
+				if ( count( $out['invalid'] ) < 10 ) {
+					$out['invalid'][] = $p;
+				}
+				continue;
+			}
+			if ( in_array( $p, $out['names'], true ) ) {
+				continue;
+			}
+			if ( count( $out['names'] ) >= max( 1, (int) $max ) ) {
+				$out['more'] = true;
+				break;
+			}
+			$out['names'][] = $p;
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether an authorisation (EPP) code looks usable: 4 to 64 visible characters,
+	 * no spaces. Registrars use letters, digits and symbols, so nothing else is assumed.
+	 *
+	 * @param string $code Code as typed.
+	 * @return bool
+	 */
+	function db_dr_epp_valid( $code ) {
+		return 1 === preg_match( '/^[\x21-\x7E]{4,64}$/', (string) $code );
+	}
+
+	/**
+	 * Can this registered name be transferred now? Read from its registry (RDAP)
+	 * record: transfer lock, the 60-day rules after registration and after a
+	 * transfer, a transfer already running, or deletion under way.
+	 *
+	 * @param array<string,mixed> $rdap RDAP domain answer.
+	 * @param int                 $now  Now.
+	 * @return array{ok:bool,reason:string,expires:int,from:int}
+	 */
+	function db_dr_transfer_check( array $rdap, $now ) {
+		$status = array();
+		foreach ( (array) ( $rdap['status'] ?? array() ) as $s ) {
+			$status[] = strtolower( trim( (string) $s ) );
+		}
+		$ev = array();
+		foreach ( (array) ( $rdap['events'] ?? array() ) as $e ) {
+			if ( is_array( $e ) && isset( $e['eventAction'], $e['eventDate'] ) ) {
+				$t = strtotime( (string) $e['eventDate'] );
+				if ( $t ) {
+					$ev[ strtolower( (string) $e['eventAction'] ) ] = (int) $t;
+				}
+			}
+		}
+		$out = array( 'ok' => false, 'reason' => '', 'expires' => (int) ( $ev['expiration'] ?? 0 ), 'from' => 0 );
+		$has = function ( $words ) use ( $status ) {
+			foreach ( $status as $s ) {
+				if ( str_replace( array( ' ', '_', '-' ), '', $s ) === str_replace( ' ', '', $words ) ) {
+					return true;
+				}
+			}
+			return false;
+		};
+		if ( $has( 'pending delete' ) || $has( 'redemption period' ) ) {
+			$out['reason'] = 'This name is being deleted. Restore it at your current registrar first.';
+			return $out;
+		}
+		if ( $has( 'pending transfer' ) ) {
+			$out['reason'] = 'A transfer of this name is already in progress.';
+			return $out;
+		}
+		if ( $has( 'server transfer prohibited' ) ) {
+			$out['reason'] = 'The registry has locked this name against transfers. Ask your current registrar why.';
+			return $out;
+		}
+		$wait = 60 * 86400;
+		foreach ( array( 'registration' => 'Registered', 'transfer' => 'Transferred' ) as $k => $label ) {
+			if ( isset( $ev[ $k ] ) && (int) $now - $ev[ $k ] < $wait ) {
+				$out['from']   = $ev[ $k ] + $wait;
+				$out['reason'] = $label . ' less than 60 days ago. Registries allow a transfer from ' . gmdate( 'j M Y', $out['from'] ) . '.';
+				return $out;
+			}
+		}
+		if ( $has( 'client transfer prohibited' ) ) {
+			$out['reason'] = 'Locked at your current registrar. Turn off the transfer lock there, then check again.';
+			return $out;
+		}
+		$out['ok'] = true;
+		return $out;
+	}
+
+	/**
 	 * Extension of a name with a dot, matched against the extensions we sell
 	 * (longest first, so .co.uk wins over .uk).
 	 *
@@ -1065,6 +1200,29 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		foreach ( $lines as $l ) {
 			if ( isset( $l['k'] ) && 'h' === $l['k'] ) {
 				continue; // hosting lines are checked by db_dr_cart_hosting()
+			}
+			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
+				// A transfer adds one year at the transfer price.
+				$t = db_dr_tld_of( $l['d'], array_keys( $pricing ) );
+				if ( '' === $t || empty( $pricing[ $t ]['transfer'] ) ) {
+					$notes[] = $l['d'] . ' was removed: we do not take transfers of that extension.';
+					continue;
+				}
+				$tp    = $pricing[ $t ]['transfer'];
+				$ty    = isset( $tp[1] ) ? 1 : (int) array_keys( $tp )[0];
+				$out[] = array(
+					'k'          => 't',
+					'd'          => $l['d'],
+					'y'          => $ty,
+					'p'          => 0,
+					'tld'        => $t,
+					'price'      => (float) $tp[ $ty ],
+					'years'      => array( $ty ),
+					'prices'     => array( $ty => (float) $tp[ $ty ] ),
+					'renew'      => isset( $pricing[ $t ]['renew'][1] ) ? (float) $pricing[ $t ]['renew'][1] : null,
+					'privacy_ok' => false,
+				);
+				continue;
 			}
 			$t = db_dr_tld_of( $l['d'], array_keys( $pricing ) );
 			if ( '' === $t || empty( $pricing[ $t ]['register'] ) ) {
@@ -1178,7 +1336,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param string                           $ip        Customer IP.
 	 * @return array<string,mixed>
 	 */
-	function db_dr_add_order_params( $client_id, array $lines, array $s, array $ns, array $extra, $ip, array $hosting = array() ) {
+	function db_dr_add_order_params( $client_id, array $lines, array $s, array $ns, array $extra, $ip, array $hosting = array(), array $epp = array() ) {
 		$p = array(
 			'clientid'       => (int) $client_id,
 			'paymentmethod'  => (string) $s['payment_method'],
@@ -1198,6 +1356,14 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		foreach ( array_values( $lines ) as $j => $l ) {
 			$i                          = $n + $j;
 			$p[ "domain[$i]" ]          = $l['d'];
+			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
+				// Transfer in (guide 9.5): WHMCS starts it when the invoice is paid.
+				$p[ "domaintype[$i]" ] = 'transfer';
+				$p[ "regperiod[$i]" ]  = (int) $l['y'];
+				$p[ "eppcode[$i]" ]    = (string) ( $epp[ $l['d'] ] ?? '' );
+				$p[ "idprotection[$i]" ] = 0;
+				continue;
+			}
 			$p[ "domaintype[$i]" ]      = 'register';
 			$p[ "regperiod[$i]" ]       = (int) $l['y'];
 			$p[ "idprotection[$i]" ]    = ! empty( $l['p'] ) ? 1 : 0;
@@ -2134,6 +2300,13 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		if ( 'hosting' === $view ) {
 			return array( 'title' => 'Web Hosting Plans' . $brand, 'description' => 'Web hosting plans with clear monthly and yearly prices. Add hosting to the same order as your domain.', 'index' => true );
 		}
+		if ( 'transfer' === $view ) {
+			return array(
+				'title'       => 'Transfer Your Domain to Us, Including from GoDaddy' . $brand,
+				'description' => 'Move your domains to Domain Brothers in a few steps. We check each name first, a transfer adds a year, and your website and email keep working.',
+				'index'       => true,
+			);
+		}
 		if ( '' !== trim( (string) $q ) ) {
 			// Search results are endless and thin: never indexed.
 			return array( 'title' => 'Domain search results' . $brand, 'description' => '', 'index' => false );
@@ -2206,7 +2379,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			$out[] = array(
 				'item_id'       => (string) $l['d'],
 				'item_name'     => isset( $l['k'] ) && 'h' === $l['k'] && ! empty( $l['name'] ) ? (string) $l['name'] . ' hosting' : (string) $l['d'],
-				'item_category' => isset( $l['k'] ) && 'h' === $l['k'] ? 'Hosting' : 'Domain registration',
+				'item_category' => isset( $l['k'] ) && 'h' === $l['k'] ? 'Hosting' : ( isset( $l['k'] ) && 't' === $l['k'] ? 'Domain transfer' : 'Domain registration' ),
 				'item_variant'  => isset( $l['tld'] ) ? (string) $l['tld'] : '',
 				'price'         => round( (float) ( $l['price'] ?? 0 ), 2 ),
 				'quantity'      => 1,
