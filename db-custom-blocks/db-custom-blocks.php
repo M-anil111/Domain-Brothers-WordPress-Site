@@ -5113,6 +5113,10 @@ if ( is_readable( __DIR__ . '/db-seller-block.php' ) && is_readable( __DIR__ . '
 		require_once __DIR__ . '/db-connect-block.php';
 	}
 }
+// White-label domain registration (Host IT Smart WHMCS backend): settings, API wrapper, health check.
+if ( is_readable( __DIR__ . '/db-domainreg-block.php' ) && is_readable( __DIR__ . '/db-domainreg-lib.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-block.php';
+}
 /*
  * "?domain=name" on an ordinary page (old contact and offer links) is read by
  * WordPress as a request for the domain post of that name, which redirected
