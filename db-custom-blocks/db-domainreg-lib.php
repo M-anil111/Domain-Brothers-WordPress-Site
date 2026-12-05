@@ -1062,6 +1062,36 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * Plain e-mail text as safe HTML for the branded template: paragraphs on blank
+	 * lines, line breaks kept, "- " lines as a list, https links clickable.
+	 *
+	 * @param string $text Plain text.
+	 * @return string
+	 */
+	function db_dr_text_to_html( $text ) {
+		$out    = array();
+		$blocks = preg_split( '/\n\s*\n/', str_replace( "\r", '', trim( (string) $text ) ) );
+		$link   = function ( $s ) {
+			$s = htmlspecialchars( $s, ENT_QUOTES, 'UTF-8' );
+			return preg_replace( '#(https://[^\s<>"\']+[^\s<>"\'.,;:!?)])#', '<a href="$1">$1</a>', $s );
+		};
+		foreach ( (array) $blocks as $b ) {
+			$lines = explode( "\n", $b );
+			if ( count( array_filter( $lines, function ( $l ) { return 0 === strpos( ltrim( $l ), '- ' ); } ) ) === count( $lines ) ) {
+				$out[] = '<ul>' . implode( '', array_map( function ( $l ) use ( $link ) { return '<li>' . $link( substr( ltrim( $l ), 2 ) ) . '</li>'; }, $lines ) ) . '</ul>';
+				continue;
+			}
+			// A heading line followed by a list ("In your cart:" then "- a.com").
+			if ( count( $lines ) > 1 && count( array_filter( array_slice( $lines, 1 ), function ( $l ) { return 0 === strpos( ltrim( $l ), '- ' ); } ) ) === count( $lines ) - 1 ) {
+				$out[] = '<p>' . $link( $lines[0] ) . '</p><ul>' . implode( '', array_map( function ( $l ) use ( $link ) { return '<li>' . $link( substr( ltrim( $l ), 2 ) ) . '</li>'; }, array_slice( $lines, 1 ) ) ) . '</ul>';
+				continue;
+			}
+			$out[] = '<p>' . implode( '<br>', array_map( $link, $lines ) ) . '</p>';
+		}
+		return implode( "\n", $out );
+	}
+
+	/**
 	 * Money for display: "$12.99".
 	 *
 	 * @param float $v Amount in USD.

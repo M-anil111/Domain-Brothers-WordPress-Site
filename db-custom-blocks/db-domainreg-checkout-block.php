@@ -871,15 +871,17 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 			db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'paid', 'balance' => 0 ) );
 			$cart  = json_decode( (string) $co['cart'], true );
 			$names = db_dr_cart_reg_names( $cart );
+			$xfers = function_exists( 'db_dr_cart_transfer_names' ) ? db_dr_cart_transfer_names( $cart ) : array();
 			$what  = is_array( $cart ) && ! empty( $cart['what'] ) ? (string) $cart['what'] : '';
 			$ref   = (int) $co['order_id'] ? 'order ' . (int) $co['order_id'] : 'invoice ' . (int) $co['invoice_id'];
 			$body  = "Thank you. We received your payment of " . db_dr_money( (int) $row['amount_cents'] / 100 ) . ' for ' . $ref . ".\n\n"
 				. ( $names
 					? 'Names: ' . implode( ', ', $names ) . "\n\nRegistration usually completes within a few minutes. We will e-mail you if anything needs your attention.\n\n"
-					: ( '' !== $what ? $what . "\n\n" : '' ) )
+					: ( '' !== $what && ! $xfers ? $what . "\n\n" : '' ) )
+				. ( $xfers ? 'Transfers: ' . implode( ', ', $xfers ) . "\n\nA transfer takes up to 5 to 7 days. If your current registrar e-mails you to approve it, approving it finishes it sooner.\n\n" : '' )
 				. ( db_dr_cart_hosting_labels( $cart ) ? implode( "\n", db_dr_cart_hosting_labels( $cart ) ) . "\n\nYour hosting is set up after payment; you will find it in My hosting with a link to its control panel.\n\n" : '' )
-				. "Details: " . db_dr_url( 'done', array( 'checkout' => $co['id'] ) ) . "\n\nDomain Brothers";
-			wp_mail( $co['email'], 'Payment received: ' . $ref, $body );
+				. "Details:\n" . db_dr_url( 'done', array( 'checkout' => $co['id'] ) );
+			db_dr_mail( $co['email'], 'Payment received: ' . $ref, $body );
 		}
 		return 'recorded';
 	}

@@ -118,7 +118,7 @@ if ( ! function_exists( 'db_dr_install_growth' ) ) {
 			$body = $lead . "\n\nIn your cart:\n- " . implode( "\n- ", array_slice( $names, 0, 10 ) ) . "\n\nFinish your order:\n" . $link
 				. "\n\nQuestions? Reply to this e-mail and a person will answer.\n\nDomain Brothers\n" . home_url( '/' )
 				. "\n\nYou are receiving this because you have a Domain Brothers account and started an order. Stop these e-mails: " . $stop;
-			wp_mail( $r['email'], $subject, $body );
+			db_dr_mail( $r['email'], $subject, $body, false ); // the body carries its own footer and stop link
 			$sent++;
 		}
 		return $sent;

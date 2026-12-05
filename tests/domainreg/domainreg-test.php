@@ -533,5 +533,11 @@ $ni = db_dr_name_ideas( 'Green Coffee for the city', 24 );
 check( 'name ideas: joined words first, stop words left out, 3 to 20 letters, no repeats', 'greencoffeecity' === $ni[0] && in_array( 'coffeegreen', $ni, true ) && in_array( 'greenhq', $ni, true ) && in_array( 'trygreen', $ni, true ) && count( $ni ) === count( array_unique( $ni ) ) && count( $ni ) <= 24 && ! array_filter( $ni, function ( $n ) { return strlen( $n ) < 3 || strlen( $n ) > 20 || false !== strpos( $n, 'the' . 'for' ); } ) );
 check( 'name ideas: nothing for nothing, same input same ideas', array() === db_dr_name_ideas( '?? !!' ) && db_dr_name_ideas( 'bakery' ) === db_dr_name_ideas( 'bakery' ) && in_array( 'bakery', db_dr_name_ideas( 'bakery' ), true ) );
 
+// ---- Branded e-mails from plain text.
+$th = db_dr_text_to_html( "Good news: a.com is <registered>.\n\nIn your cart:\n- a.com\n- b.ca\n\nFinish your order:\nhttps://x.test/register-a-domain/?view=cart&restore=5.\n\n- one\n- two" );
+check( 'e-mail html: paragraphs, escaped text, lists, line breaks', false !== strpos( $th, '<p>Good news: a.com is &lt;registered&gt;.</p>' ) && false !== strpos( $th, '<p>In your cart:</p><ul><li>a.com</li><li>b.ca</li></ul>' ) && false !== strpos( $th, '<ul><li>one</li><li>two</li></ul>' ) && false !== strpos( $th, 'Finish your order:<br>' ) );
+check( 'e-mail html: https links clickable without the closing full stop', false !== strpos( $th, '<a href="https://x.test/register-a-domain/?view=cart&amp;restore=5">https://x.test/register-a-domain/?view=cart&amp;restore=5</a>.' ) );
+check( 'e-mail html: no link for http or script-looking text', false === strpos( db_dr_text_to_html( 'http://x.test javascript:alert(1)' ), '<a ' ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

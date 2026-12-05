@@ -150,8 +150,14 @@ if ( ! function_exists( 'db_dr_autopay_on' ) ) {
 	 * @param string $subject Subject.
 	 * @param string $body    Text.
 	 */
-	function db_dr_mail( $to, $subject, $body ) {
-		wp_mail( $to, $subject, $body . "\n\nQuestions? Reply to this e-mail and a person will answer.\n\nDomain Brothers\n" . home_url( '/' ) );
+	function db_dr_mail( $to, $subject, $body, $footer = true ) {
+		$text = $body . ( $footer ? "\n\nQuestions? Reply to this e-mail and a person will answer.\n\nDomain Brothers\n" . home_url( '/' ) : '' );
+		// Branded HTML like every other Domain Brothers e-mail; plain text only if the template is missing.
+		if ( function_exists( 'db_send_branded_email' ) ) {
+			db_send_branded_email( $to, $subject, db_dr_text_to_html( $text ) );
+			return;
+		}
+		wp_mail( $to, $subject, $text );
 	}
 }
 
