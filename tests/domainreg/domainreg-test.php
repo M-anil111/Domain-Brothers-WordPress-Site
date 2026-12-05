@@ -447,6 +447,9 @@ $top = db_dr_add_order_params( 7, $tv, array( 'payment_method' => 'stripe' ), ar
 check( 'AddOrder: transfer with its code, registration unchanged', 'transfer' === $top['domaintype[0]'] && 'C0de!' === $top['eppcode[0]'] && 1 === $top['regperiod[0]'] && 'register' === $top['domaintype[1]'] && ! isset( $top['eppcode[1]'] ) );
 check( 'transfer page indexable with its own title', db_dr_seo_meta( 'transfer' )['index'] && false !== stripos( db_dr_seo_meta( 'transfer' )['title'], 'Transfer' ) && strlen( db_dr_seo_meta( 'transfer' )['title'] ) <= 70 && strlen( db_dr_seo_meta( 'transfer' )['description'] ) <= 160 );
 check( 'GA4 item category for a transfer', 'Domain transfer' === db_dr_ga_items( array( $tv[0] ) )[0]['item_category'] );
+check( 'transfer verdict: extension we do not transfer', 'unsupported' === db_dr_transfer_verdict( 'a.zz', null, 200, $rd( array( 'active' ) ), $now )['state'] );
+check( 'transfer verdict: free name on a reliable registry', 'unregistered' === db_dr_transfer_verdict( 'a.com', 11.5, 404, null, $now )['state'] && 'unknown' === db_dr_transfer_verdict( 'a.store', 11.5, 404, null, $now )['state'] );
+check( 'transfer verdict: ready, blocked, unknown', 'ready' === db_dr_transfer_verdict( 'a.com', 11.5, 200, $rd( array( 'active' ) ), $now )['state'] && 'blocked' === db_dr_transfer_verdict( 'a.com', 11.5, 200, $rd( array( 'client transfer prohibited' ) ), $now )['state'] && 'unknown' === db_dr_transfer_verdict( 'a.com', 11.5, null, null, $now )['state'] );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

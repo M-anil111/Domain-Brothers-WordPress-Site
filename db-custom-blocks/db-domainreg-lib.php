@@ -1097,6 +1097,43 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * Verdict for one name on the transfer page, from our transfer price list and
+	 * its registry (RDAP) answer.
+	 *
+	 * @param string                   $name   Name.
+	 * @param float|null               $price  Our transfer price, or null when we do not take that extension.
+	 * @param int|null                 $code   RDAP HTTP status, null when the lookup failed.
+	 * @param array<string,mixed>|null $rdap   RDAP answer (on 200).
+	 * @param int                      $now    Now.
+	 * @param string[]                 $sure404 Extensions whose registries answer 404 reliably for free names.
+	 * @return array{state:string,reason:string,price:float|null,expires:int}
+	 *         state: ready | blocked | unregistered | unknown | unsupported
+	 */
+	function db_dr_transfer_verdict( $name, $price, $code, $rdap, $now, array $sure404 = array( 'com', 'net', 'org', 'ca', 'io', 'co', 'info', 'biz', 'app', 'dev', 'xyz' ) ) {
+		$out = array( 'state' => 'unknown', 'reason' => '', 'price' => null === $price ? null : (float) $price, 'expires' => 0 );
+		if ( null === $price ) {
+			$out['state']  = 'unsupported';
+			$out['reason'] = 'We do not take transfers of this extension yet.';
+			return $out;
+		}
+		$tld = strtolower( (string) substr( (string) strrchr( (string) $name, '.' ), 1 ) );
+		if ( 404 === $code && in_array( $tld, $sure404, true ) ) {
+			$out['state']  = 'unregistered';
+			$out['reason'] = 'Nobody has registered this name, so there is nothing to transfer. You can register it instead.';
+			return $out;
+		}
+		if ( 200 === $code && is_array( $rdap ) ) {
+			$c              = db_dr_transfer_check( $rdap, $now );
+			$out['state']   = $c['ok'] ? 'ready' : 'blocked';
+			$out['reason']  = $c['ok'] ? 'Unlocked and older than 60 days. Have your authorisation code ready.' : $c['reason'];
+			$out['expires'] = $c['expires'];
+			return $out;
+		}
+		$out['reason'] = 'We could not check this name with its registry right now. You can still add it; the transfer starts if the name is unlocked and the code is right.';
+		return $out;
+	}
+
+	/**
 	 * Whether an authorisation (EPP) code looks usable: 4 to 64 visible characters,
 	 * no spaces. Registrars use letters, digits and symbols, so nothing else is assumed.
 	 *

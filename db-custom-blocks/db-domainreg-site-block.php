@@ -84,6 +84,7 @@ add_filter(
 		}
 		$reg = array(
 			array( 'Register a domain', db_dr_url(), 'Search new names and see real prices' ),
+			array( 'Transfer to us', db_dr_url( 'transfer' ), 'Move names from GoDaddy or any registrar' ),
 			array( 'My domains', db_dr_url( 'domains' ), 'Name servers, renewals and transfer codes' ),
 		);
 		foreach ( $panels as $i => $p ) {
@@ -133,7 +134,10 @@ add_filter(
 		$rel  = function ( $url ) use ( $home ) {
 			return 0 === strpos( $url, $home ) ? substr( $url, strlen( $home ) ) : $url;
 		};
-		$new = array( array( 'Register a domain', $rel( db_dr_url() ), 'Search new domain names with first-year and renewal prices, and premium names in the same results' ) );
+		$new = array(
+			array( 'Register a domain', $rel( db_dr_url() ), 'Search new domain names with first-year and renewal prices, and premium names in the same results' ),
+			array( 'Transfer a domain', $rel( db_dr_url( 'transfer' ) ), 'Move domains from GoDaddy or another registrar; each name is checked first and the transfer adds a year' ),
+		);
 		if ( $sc['hosting'] ) {
 			$new[] = array( 'Web hosting', $rel( db_dr_url( 'hosting' ) ), 'Hosting plans, ordered with a domain in one checkout' );
 		}

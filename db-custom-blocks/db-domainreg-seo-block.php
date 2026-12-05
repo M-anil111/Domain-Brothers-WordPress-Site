@@ -49,6 +49,9 @@ if ( ! function_exists( 'db_dr_seo_ctx' ) ) {
 		if ( 'hosting' === $view && ! ( function_exists( 'db_dr_hosting_on' ) && db_dr_hosting_on() ) ) {
 			$meta['index'] = false; // a preview is never indexed
 		}
+		if ( 'transfer' === $view && ( ! db_dr_is_on() || isset( $_GET['tnames'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$meta['index'] = false; // a preview, or a check of someone's names
+		}
 		$memo = array( 'view' => $view, 'q' => $q, 'meta' => $meta );
 		return $memo;
 	}
@@ -84,7 +87,7 @@ add_filter(
 		if ( ! $c ) {
 			return $url;
 		}
-		return 'hosting' === $c['view'] ? db_dr_url( 'hosting' ) : db_dr_url();
+		return in_array( $c['view'], array( 'hosting', 'transfer' ), true ) ? db_dr_url( $c['view'] ) : db_dr_url();
 	},
 	30
 );

@@ -155,8 +155,10 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 	 */
 	function db_dr_url( $view = '', array $args = array() ) {
 		// Hosting has its own page (better for search than ?view=hosting) once it is created.
-		$hp = (int) get_option( 'db_dr_hosting_page_id' );
-		if ( 'hosting' === $view && $hp && 'publish' === get_post_status( $hp ) ) {
+		// Transfers likewise, once their page is published.
+		$own = array( 'hosting' => 'db_dr_hosting_page_id', 'transfer' => 'db_dr_transfer_page_id' );
+		$hp  = isset( $own[ $view ] ) ? (int) get_option( $own[ $view ] ) : 0;
+		if ( $hp && 'publish' === get_post_status( $hp ) ) {
 			return $args ? add_query_arg( array_map( 'rawurlencode', $args ), get_permalink( $hp ) ) : get_permalink( $hp );
 		}
 		$pid  = (int) get_option( 'db_dr_page_id' );
@@ -181,8 +183,8 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 		$v = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( '' === $v && is_singular() ) {
 			$post = get_post();
-			if ( $post && preg_match( '/\[db_domain_register\s+[^\]]*view=["\']?hosting/', (string) $post->post_content ) ) {
-				$v = 'hosting';
+			if ( $post && preg_match( '/\[db_domain_register\s+[^\]]*view=["\']?(hosting|transfer)/', (string) $post->post_content, $m ) ) {
+				$v = $m[1];
 			}
 		}
 		return $memo = $v;
@@ -967,6 +969,12 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 				return db_dr_view_pay();
 			case 'done':
 				return db_dr_view_done();
+		}
+		if ( function_exists( 'db_dr_transfer_view' ) ) {
+			$tv = db_dr_transfer_view( $v );
+			if ( null !== $tv ) {
+				return $tv;
+			}
 		}
 		if ( function_exists( 'db_dr_hosting_view' ) ) {
 			$hv = db_dr_hosting_view( $v );
