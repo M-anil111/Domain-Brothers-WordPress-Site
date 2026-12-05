@@ -145,6 +145,43 @@ get comes from us. Please confirm each point:
 - The guide lists WHMCS 8.4 as end of life. Please share your upgrade plan and any planned
   maintenance windows.
 
+**16. Transfer and renewal prices**
+- Please enter USD **transfer** and **renewal** prices for every extension in item 10, as well as
+  register prices. We sell transfers in (a transfer adds one year) and show the renewal price
+  before purchase. An extension without a transfer price is not offered for transfer.
+
+**17. Privacy protection**
+- Is ID protection (WHOIS privacy) charged? If so, the USD price per extension, and whether it
+  appears as its own invoice line. We show it in the cart before payment.
+
+**18. Renewal invoices**
+- How many days before the due date does WHMCS create renewal invoices for our clients? We
+  e-mail the customer before charging a saved card, so we need the exact number of days.
+- Please confirm renewal invoices are created as "Domain Renewal - name - N Year/s" lines, and
+  hosting renewals as the plan name.
+
+**19. Transfers in**
+- Confirm that an `AddOrder` with `domaintype=transfer` and the authorisation code starts the
+  transfer automatically once the invoice is marked paid (no manual acceptance).
+- Which status does WHMCS show while a transfer runs, and when one fails (we read
+  `GetClientsDomains`)?
+- Can a name the customer already holds at your registrar account be moved into their Domain
+  Brothers client without a transfer (for example a premium name we sold them)?
+
+**20. Hosting (second phase)**
+- Add `GetProducts` and `GetClientsProducts` (read only) to our API role.
+- Create Domain Brothers hosting plans in their own product group, priced in USD, with plan
+  names and features that do not mention Host IT Smart. Send us the **group ID**.
+- Hosting must meet the white-label points in item 8a (control panel on our domain, no
+  supplier e-mails).
+- Tell us how we receive a new plan's first log-in details so that we can send them in our own
+  e-mail.
+
+**21. Moving customers' websites and e-mail (later)**
+- Can your team migrate a customer's website and mailboxes from another host (for example
+  GoDaddy) into a new Domain Brothers hosting plan? If so, the price, what you need from the
+  customer, and the usual time. We would take the request on our site and pass it to you.
+
 ---
 
 ## Part C: how to send keys and other private values
@@ -175,5 +212,8 @@ get comes from us. Please confirm each point:
 | 10 | Extensions confirmed, with their extra fields | Search and checkout |
 | 11 | Staging API address, identifier and secret | Testing without real registrations |
 | 12–15 | Tax names, refund process, staff briefing, upgrade plan | Invoices and operations |
+| 16–19 | Transfer and renewal prices, privacy price, renewal invoice timing, transfer behaviour | Transfers, renewals, automatic payments |
+| 20 | Hosting commands added, hosting group ID, log-in details process | Hosting plans |
+| 21 | Website and e-mail migration offer | GoDaddy move |
 
 Contact for questions: Domain Brothers support.
