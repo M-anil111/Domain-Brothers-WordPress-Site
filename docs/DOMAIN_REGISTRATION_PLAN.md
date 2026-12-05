@@ -35,8 +35,8 @@ Rules carried over unchanged:
 | 1 | **Foundation**: settings screen, guarded API wrapper, health check, activity log, offline tests | **Built (3.150.64)**: `db-domainreg-block.php`, `db-domainreg-lib.php`, `tests/domainreg/domainreg-test.php` | Test connection is green on staging and live; secrets never printed or logged |
 | 2 | **Accounts to WHMCS clients**: first purchase creates the client (`AddClient` in our group, owned by the owner user, `noemail`); notice contact (`AddContact`); `UpdateClient` turns off WHMCS e-mails; profile changes sync | **Built (3.150.65)**: `db_dr_ensure_client()` in `db-domainreg-store-block.php`, table `wp_db_dr_clients`; runs at checkout (milestone 4). Needs the staging API to test | Test client in the Domain Brothers group, owned by the owner user, receives zero WHMCS e-mails |
 | 3 | **Search and pricing**: `/register-a-domain/` page, `DomainWhois` for the promoted extensions, prices from `GetTLDPricing` (cached 1 hour), per-IP rate limit | **Built (3.150.65)**: shortcode `[db_domain_register]` on the private page `/register-a-domain/` (administrators only until switched on); parallel `DomainWhois`; prices cached 30 min, answers 2 min; 30 searches a minute per IP. Needs the staging API to test | Prices match the WHMCS admin; 8 extensions checked in under 3 s |
-| 4 | **Cart and checkout**: cart in our table, contact details and .ca fields, `AddOrder` once per checkout (lock + stored order ID), `GetInvoice` for the real total | | One order and one invoice per checkout, even with double clicks and timeouts |
-| 5 | **Payments**: Stripe PaymentIntent for the invoice total; the webhook records `AddInvoicePayment` exactly once; reconcile job for missed webhooks | | Invoice Paid exactly once; a closed browser is still recorded by the webhook |
+| 4 | **Cart and checkout**: cart in our table, contact details and .ca fields, `AddOrder` once per checkout (lock + stored order ID), `GetInvoice` for the real total | **Built (3.150.69)**: `db-domainreg-checkout-block.php` | One order and one invoice per checkout, even with double clicks and timeouts |
+| 5 | **Payments**: Stripe PaymentIntent for the invoice total; the webhook records `AddInvoicePayment` exactly once; reconcile job for missed webhooks | **Built (3.150.69)** | Invoice Paid exactly once; a closed browser is still recorded by the webhook |
 | 6 | **My domains**: list, name servers, WHOIS contacts, lock, EPP code, auto-renew (`UpdateClientDomain`), renewals as invoices | | Every action works on a test domain; ownership tests pass |
 | 7 | **Billing**: invoice list and PDF with our seller block | | PDF totals match WHMCS; no Host IT Smart text |
 | 8 | **E-mails and sync**: our templates (order received, registered, renewal due, expiry); hourly sync of domain and invoice status | | Each template fires once; zero WHMCS e-mails in the test inbox |
@@ -113,6 +113,55 @@ constants `DB_DR_LIVE_IDENTIFIER`, `DB_DR_LIVE_SECRET`, `DB_DR_STAGING_IDENTIFIE
   - create the private search page;
   - reload prices (lists extensions with no USD price);
   - table of linked customers, with clashes highlighted.
+
+## What is built (milestones 4 and 5, and premium names in search)
+
+The steps follow the usual registrar pattern: search, add to cart, cart, sign in, details,
+payment, confirmation. Everything is on the one page `/register-a-domain/`, and only the
+payment form needs a script.
+
+- **Search shows both kinds of name.** Standard registrations come from WHMCS. Our premium
+  listings (`domain` posts) appear in the same results:
+  - an exact premium match becomes the featured card, with Buy now, Make an offer and payment
+    plans through the existing premium checkout;
+  - related premium names (containing the search) are listed below;
+  - a name we list never shows as "Taken".
+- **Cart:**
+  - kept in a signed, HttpOnly cookie, 20 names at most;
+  - choose the term and privacy protection (only where the extension supports it);
+  - order summary on the side;
+  - adding a name keeps the visitor on the results.
+- **Sign in:** the site's e-mail-code sign-in, which then returns to the details step.
+- **Details:**
+  - registrant contact (skipped once the customer is linked to a WHMCS client);
+  - our name servers, or the customer's own;
+  - .ca legal type and CIRA agreement (the field names must be confirmed by Host IT Smart);
+  - registration agreement.
+- **Placing the order**, all inside a per-customer MySQL lock:
+  - availability is checked again;
+  - `db_dr_ensure_client()` links or creates the WHMCS client;
+  - `AddOrder` is sent once, then `GetInvoice` gives the real total including tax.
+
+  An unclear `AddOrder` (timeout, 5xx, garbled reply) is matched with `GetOrders` and never
+  sent again. While any checkout is `creating` or `needs_review`, that customer cannot place
+  another order until an admin resolves it (Tools > Domain registration > Orders).
+- **Payment** (Stripe Payment Element: cards, Apple Pay, Google Pay; USD):
+  - the amount is always the invoice balance;
+  - a PaymentIntent is reused for 30 minutes;
+  - older PaymentIntents are cancelled when the amount changes;
+  - no second payment is offered while one is processing or waiting to be recorded.
+- **Recording**, `db_dr_record_payment()`, shared by the return page, the Stripe webhook
+  (`metadata.type = domainreg`) and a retry job:
+  1. read the PaymentIntent from Stripe and check it matches the row;
+  2. `GetTransactions`; if the transaction already exists, it is recorded;
+  3. `GetInvoice`: the invoice must be Unpaid with a balance equal to the amount paid;
+  4. `AddInvoicePayment` (with the Stripe fee, dated in the WHMCS time zone);
+  5. a "Payment received" e-mail.
+
+  Failures are retried every 5 minutes for 2 hours, then go to `needs_review` with an alert.
+  A payment already taken is still recorded if registration is switched off afterwards.
+- **Admin:** an Orders table (with Resolve, optionally linking the real WHMCS order) and a
+  Payments table.
 
 ## Open risks
 
