@@ -69,6 +69,12 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 		if ( 404 === $code && in_array( $tld, array( 'com', 'net', 'org', 'ca', 'io', 'co', 'info', 'biz', 'app', 'dev', 'xyz' ), true ) ) {
 			return 'free';
 		}
+		// Some registries close the connection abruptly on "not found", which the host's
+		// OpenSSL reports as an error. Then DNS decides: a working registered name has
+		// name servers in its zone; a free one has none. Only when DNS itself answers.
+		if ( null === $code && function_exists( 'checkdnsrr' ) && checkdnsrr( 'com.', 'NS' ) ) {
+			return checkdnsrr( $name . '.', 'NS' ) ? 'taken' : 'free';
+		}
 		return 'unknown';
 	}
 
