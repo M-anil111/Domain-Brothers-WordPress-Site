@@ -2358,4 +2358,26 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			$names
 		);
 	}
+
+	/**
+	 * Home page title and description for what is on sale (premium is always on).
+	 *
+	 * @param array{register:bool,hosting:bool} $sc Scope.
+	 * @return array{title:string,description:string}
+	 */
+	function db_dr_home_seo( array $sc ) {
+		if ( ! empty( $sc['hosting'] ) ) {
+			return array(
+				'title'       => 'Domain Names, Premium Domains and Web Hosting | Domain Brothers',
+				'description' => 'Register a new domain, buy a premium domain with a payment plan, and add web hosting in one checkout. Clear prices and renewals, secure payment, real brokers.',
+			);
+		}
+		if ( ! empty( $sc['register'] ) ) {
+			return array(
+				'title'       => 'Domain Names and Premium Domains for Sale | Domain Brothers',
+				'description' => 'Register a new domain name or buy a premium domain with a payment plan. One search for both, clear first-year and renewal prices, brokers when a name is taken.',
+			);
+		}
+		return array( 'title' => '', 'description' => '' );
+	}
 }

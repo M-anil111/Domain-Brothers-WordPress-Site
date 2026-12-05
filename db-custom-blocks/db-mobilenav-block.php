@@ -449,7 +449,7 @@ if ( ! function_exists( 'db_mnav_panels_html' ) ) {
 			return '';
 		}
 		$h = '';
-		foreach ( (array) db_header_panels() as $i => $panel ) {
+		foreach ( (array) apply_filters( 'db_header_panels', db_header_panels() ) as $i => $panel ) {
 			$label = (string) ( $panel['label'] ?? '' );
 			if ( '' === $label ) {
 				continue;

@@ -210,7 +210,7 @@ if ( ! function_exists( 'db_header_html' ) ) {
 		$h       = '<header id="db-hd" class="db-hd"><div class="db-hd-in">'
 			. '<a class="db-hd-logo" href="' . $home . '" aria-label="Domain Brothers home"><img src="' . esc_url( $logo ) . '" alt="Domain Brothers" width="200" height="54" decoding="async" fetchpriority="high"></a>'
 			. '<nav class="db-hd-nav" aria-label="Primary"><ul>';
-		foreach ( db_header_panels() as $i => $panel ) {
+		foreach ( (array) apply_filters( 'db_header_panels', db_header_panels() ) as $i => $panel ) {
 			$id = 'db-hd-p' . ( $i + 1 );
 			$h .= '<li class="db-hd-item"><a class="db-hd-top" href="' . esc_url( $panel['href'] ) . '" aria-expanded="false" aria-controls="' . $id . '">' . esc_html( $panel['label'] ) . $chevron . '</a>'
 				. '<div class="db-hd-mega" id="' . $id . '"><div class="db-hd-mega-in">';

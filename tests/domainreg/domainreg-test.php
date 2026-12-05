@@ -388,5 +388,14 @@ check( 'hosting landing indexable, My hosting not', db_dr_seo_meta( 'hosting' )[
 $hg = db_dr_ga_items( array( array( 'k' => 'h', 'd' => 'acme.com', 'price' => 47.88 ) ) );
 check( 'GA4 item category for hosting', 'Hosting' === $hg[0]['item_category'] );
 
+// ---- Site-wide wording follows what is on sale.
+$h0 = db_dr_home_seo( array( 'register' => false, 'hosting' => false ) );
+$h1 = db_dr_home_seo( array( 'register' => true, 'hosting' => false ) );
+$h2 = db_dr_home_seo( array( 'register' => true, 'hosting' => true ) );
+check( 'premium only: home title left to the existing setup', '' === $h0['title'] && '' === $h0['description'] );
+check( 'registration on: title names new and premium domains, not hosting', false !== stripos( $h1['title'], 'Domain Names' ) && false !== stripos( $h1['title'], 'Premium' ) && false === stripos( $h1['title'] . $h1['description'], 'hosting' ) );
+check( 'hosting on: title and description name hosting', false !== stripos( $h2['title'], 'Hosting' ) && false !== stripos( $h2['description'], 'hosting' ) );
+check( 'home titles fit search results (60-70 chars) and descriptions (<= 160)', strlen( $h1['title'] ) <= 70 && strlen( $h2['title'] ) <= 70 && strlen( $h1['description'] ) <= 160 && strlen( $h2['description'] ) <= 160 );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

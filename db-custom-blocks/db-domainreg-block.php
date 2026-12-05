@@ -48,6 +48,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-seo-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-hosting-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-hosting-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-site-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-site-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 
@@ -615,6 +618,7 @@ add_action(
 		update_option( 'db_dr_settings', $s, false );
 		// Autoloaded yes/no for pages that only need to know whether registration is live.
 		update_option( 'db_dr_on_flag', db_dr_is_on() ? '1' : '0', true );
+		update_option( 'db_dr_hosting_flag', ! empty( $s['hosting_on'] ) && ! empty( $s['hosting_gids'] ) ? '1' : '0', true );
 		foreach ( $err as $e ) {
 			db_dr_notice( 'error', $e );
 		}

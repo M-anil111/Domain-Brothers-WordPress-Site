@@ -154,12 +154,38 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 	 * @return string
 	 */
 	function db_dr_url( $view = '', array $args = array() ) {
+		// Hosting has its own page (better for search than ?view=hosting) once it is created.
+		$hp = (int) get_option( 'db_dr_hosting_page_id' );
+		if ( 'hosting' === $view && $hp && 'publish' === get_post_status( $hp ) ) {
+			return $args ? add_query_arg( array_map( 'rawurlencode', $args ), get_permalink( $hp ) ) : get_permalink( $hp );
+		}
 		$pid  = (int) get_option( 'db_dr_page_id' );
 		$base = $pid ? get_permalink( $pid ) : home_url( '/register-a-domain/' );
 		if ( '' !== $view ) {
 			$args = array_merge( array( 'view' => $view ), $args );
 		}
 		return $args ? add_query_arg( array_map( 'rawurlencode', $args ), $base ) : $base;
+	}
+
+	/**
+	 * The view being shown: ?view=, or the view a page sets in its shortcode
+	 * ([db_domain_register view="hosting"] on /web-hosting/).
+	 *
+	 * @return string
+	 */
+	function db_dr_current_view() {
+		static $memo = null;
+		if ( null !== $memo ) {
+			return $memo;
+		}
+		$v = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( '' === $v && is_singular() ) {
+			$post = get_post();
+			if ( $post && preg_match( '/\[db_domain_register\s+[^\]]*view=["\']?hosting/', (string) $post->post_content ) ) {
+				$v = 'hosting';
+			}
+		}
+		return $memo = $v;
 	}
 
 	/**
@@ -879,7 +905,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 	 * @return string|null
 	 */
 	function db_dr_view() {
-		$v = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$v = db_dr_current_view();
 		switch ( $v ) {
 			case 'cart':
 				return db_dr_view_cart();

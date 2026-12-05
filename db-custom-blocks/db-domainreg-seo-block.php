@@ -43,7 +43,7 @@ if ( ! function_exists( 'db_dr_seo_ctx' ) ) {
 		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) ) {
 			return $memo;
 		}
-		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$view = db_dr_current_view();
 		$q    = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$meta = db_dr_seo_meta( $view, $q );
 		if ( 'hosting' === $view && ! ( function_exists( 'db_dr_hosting_on' ) && db_dr_hosting_on() ) ) {

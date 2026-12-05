@@ -482,7 +482,7 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 add_shortcode(
 	'db_domain_register',
 	function () {
-		$view_key = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$view_key = db_dr_current_view();
 		// The order's own pages stay reachable for its owner even while the search is off
 		// (a payment taken just before switching off must still show its confirmation).
 		if ( ! db_dr_can_search() && ! in_array( $view_key, array( 'pay', 'done', 'domains', 'domain', 'invoices', 'invoice', 'myhosting' ), true ) ) {

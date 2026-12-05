@@ -327,6 +327,35 @@ add_action(
 /* ------------------------------------------------------------- Admin */
 
 add_action(
+	'admin_post_db_dr_hosting_page',
+	function () {
+		db_dr_guard( 'db_dr_hosting_page' );
+		$existing = (int) get_option( 'db_dr_hosting_page_id' );
+		if ( $existing && get_post( $existing ) ) {
+			db_dr_notice( 'warn', 'The hosting page already exists.' );
+			db_dr_back();
+		}
+		$id = wp_insert_post(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'private',
+				'post_title'   => 'Web Hosting',
+				'post_name'    => 'web-hosting',
+				'post_content' => '<!-- wp:shortcode -->[db_domain_register view="hosting"]<!-- /wp:shortcode -->',
+			),
+			true
+		);
+		if ( is_wp_error( $id ) ) {
+			db_dr_notice( 'error', 'Page not created: ' . $id->get_error_message() );
+		} else {
+			update_option( 'db_dr_hosting_page_id', (int) $id, false );
+			db_dr_notice( 'ok', 'Hosting page created as a private page. Publish it when hosting goes live; links then point to it.' );
+		}
+		db_dr_back();
+	}
+);
+
+add_action(
 	'admin_post_db_dr_products',
 	function () {
 		db_dr_guard( 'db_dr_products' );
@@ -347,6 +376,14 @@ if ( ! function_exists( 'db_dr_admin_hosting_section' ) ) {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'db_dr_products' );
 		echo '<input type="hidden" name="action" value="db_dr_products"><button class="button"' . ( $s['hosting_gids'] && db_dr_has_credentials( $s['env'] ) ? '' : ' disabled' ) . '>Load hosting plans from WHMCS</button> <a class="button" href="' . esc_url( db_dr_url( 'hosting' ) ) . '">Preview the hosting page</a></form>';
+		$hp = (int) get_option( 'db_dr_hosting_page_id' );
+		if ( $hp && get_post( $hp ) ) {
+			echo '<p>Hosting page: <a href="' . esc_url( get_permalink( $hp ) ) . '">' . esc_html( get_permalink( $hp ) ) . '</a> (' . esc_html( get_post_status( $hp ) ) . ').</p>';
+		} else {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:8px">';
+			wp_nonce_field( 'db_dr_hosting_page' );
+			echo '<input type="hidden" name="action" value="db_dr_hosting_page"><button class="button">Create the /web-hosting/ page (private)</button></form>';
+		}
 		if ( is_array( $last ) && ! empty( $last['products'] ) ) {
 			echo '<table class="widefat striped" style="max-width:1000px;margin-top:10px"><thead><tr><th>Plan (pid)</th><th>Group</th><th>USD prices</th><th>Features</th></tr></thead><tbody>';
 			foreach ( $last['products'] as $p ) {

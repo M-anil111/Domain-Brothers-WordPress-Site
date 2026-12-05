@@ -308,8 +308,13 @@ if ( ! function_exists( 'db_hyg_llms_txt' ) ) {
 				array( 'Domain price index', 'domain-price-index/', 'Median asking prices by length and extension' ),
 			),
 		);
-		$out  = "# Domain Brothers\n\n";
-		$out .= "> Domain Brothers is a premium domain name marketplace and brokerage. Buyers can pay in full or over 3 to 12 months. All sales are final. Contact: sales@domainbrothers.com\n\n";
+		$summary = 'Domain Brothers is a premium domain name marketplace and brokerage. Buyers can pay in full or over 3 to 12 months. All sales are final. Contact: sales@domainbrothers.com';
+		if ( function_exists( 'apply_filters' ) ) { // also runs in the offline tests, without WordPress
+			$pages   = (array) apply_filters( 'db_llms_pages', $pages );
+			$summary = (string) apply_filters( 'db_llms_summary', $summary );
+		}
+		$out   = "# Domain Brothers\n\n";
+		$out  .= '> ' . $summary . "\n\n";
 		foreach ( $pages as $section => $links ) {
 			$out .= '## ' . $section . "\n";
 			foreach ( $links as $l ) {
