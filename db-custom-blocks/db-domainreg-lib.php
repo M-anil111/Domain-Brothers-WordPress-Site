@@ -950,6 +950,34 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * What a site search is looking for: a domain name ("triviamins.com"), a word
+	 * that could be one ("triviamins", "trivia mins"), or general text.
+	 *
+	 * @param string $s Search as typed.
+	 * @return array{kind:string,sld:string,name:string,tld:string} kind: domain | word | text
+	 */
+	function db_dr_search_intent( $s ) {
+		$raw = strtolower( trim( (string) $s ) );
+		$raw = preg_replace( '#^[a-z]+://#', '', $raw );
+		$raw = preg_replace( '#^www\.#', '', (string) $raw );
+		$raw = rtrim( preg_replace( '#[/?\#].*$#', '', (string) $raw ), '.' );
+		$out = array( 'kind' => 'text', 'sld' => '', 'name' => '', 'tld' => '' );
+		if ( preg_match( '/^([a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?)((?:\.[a-z0-9\-]{2,63}){1,2})$/', (string) $raw, $m ) ) {
+			return array( 'kind' => 'domain', 'sld' => $m[1], 'name' => $raw, 'tld' => $m[2] );
+		}
+		// One to three short words: join them, as registrars do ("trivia mins" -> triviamins).
+		$words = preg_split( '/\s+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY );
+		if ( $words && count( $words ) <= 3 ) {
+			$joined = preg_replace( '/[^a-z0-9\-]/', '', implode( '', $words ) );
+			$joined = trim( (string) $joined, '-' );
+			if ( strlen( $joined ) >= 2 && strlen( $joined ) <= 63 && strlen( $joined ) >= strlen( implode( '', $words ) ) - 2 ) {
+				return array( 'kind' => 'word', 'sld' => $joined, 'name' => '', 'tld' => '' );
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Money for display: "$12.99".
 	 *
 	 * @param float $v Amount in USD.
@@ -1131,6 +1159,51 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		$out['reason'] = 'We could not check this name with its registry right now. You can still add it; the transfer starts if the name is unlocked and the code is right.';
 		return $out;
+	}
+
+	/**
+	 * Offers for a premium buyer once the sale is paid (thank-you page and sale
+	 * e-mail): keep the name in a Domain Brothers account, renew it for up to 10
+	 * years there, and register the other extensions of the same name.
+	 *
+	 * @param string $domain      The premium name bought.
+	 * @param string $transfer    Transfer page URL.
+	 * @param string $search      Registration search URL (without query).
+	 * @param string $mydomains   My domains URL.
+	 * @return array<int,array{key:string,title:string,text:string,cta:string,url:string}>
+	 */
+	function db_dr_premium_offers( $domain, $transfer, $search, $mydomains ) {
+		$domain = strtolower( trim( (string) $domain ) );
+		$dot    = strpos( $domain, '.' );
+		if ( false === $dot || $dot < 1 || ! preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $domain ) ) {
+			return array();
+		}
+		$sld = substr( $domain, 0, $dot );
+		$sep = false === strpos( (string) $search, '?' ) ? '?' : '&';
+		$tsp = false === strpos( (string) $transfer, '?' ) ? '?' : '&';
+		return array(
+			array(
+				'key'   => 'bundle',
+				'title' => 'Protect ' . $sld . ' on other extensions',
+				'text'  => 'Register the other extensions of ' . $sld . ' so nobody else can use your new name. See which are free and add them all in one click.',
+				'cta'   => 'See ' . $sld . ' extensions',
+				'url'   => $search . $sep . 'q=' . rawurlencode( $sld ),
+			),
+			array(
+				'key'   => 'keep',
+				'title' => 'Keep ' . $domain . ' with us',
+				'text'  => 'Manage ' . $domain . ' in your Domain Brothers account with your other names: name servers, renewals and transfer lock in one place. Once it has been in your name for 60 days, transfer it here; the transfer adds a year.',
+				'cta'   => 'How to transfer it here',
+				'url'   => $transfer . $tsp . 'tnames=' . rawurlencode( $domain ),
+			),
+			array(
+				'key'   => 'renew',
+				'title' => 'Renew for up to 10 years',
+				'text'  => 'A premium name is worth protecting. When it is in your account, renew it for up to 10 years, the most registries allow, and turn on automatic renewal payments so it never expires by accident.',
+				'cta'   => 'Go to My domains',
+				'url'   => $mydomains,
+			),
+		);
 	}
 
 	/**

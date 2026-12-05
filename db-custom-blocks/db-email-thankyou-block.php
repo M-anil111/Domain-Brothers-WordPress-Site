@@ -675,6 +675,11 @@ if ( ! function_exists( 'db_ty_html' ) ) {
 
 		$html .= '</div>'; // db-ty-card
 
+		// Offers for the new owner (domain registration module, only while it is on).
+		if ( in_array( $type, array( 'full', 'plan' ), true ) && '' !== $domain_safe ) {
+			$html .= (string) apply_filters( 'db_ty_offers_html', '', $type, (string) $domain );
+		}
+
 		// "You might also like" service chips (shared)
 		$html .= '<div class="db-ty-also">';
 		$html .= '<p class="db-ty-also-label">You might also like</p>';

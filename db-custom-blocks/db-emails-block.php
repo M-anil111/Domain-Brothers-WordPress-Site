@@ -375,9 +375,9 @@ if ( ! function_exists( 'db_mail_registry' ) ) {
 			'purchase_full'    => array(
 				'group' => 'Payments', 'label' => 'Payment received: full purchase (to the buyer)', 'to' => 'customer', 'critical' => true,
 				'when'  => 'A domain is paid for in full.',
-				'vars'  => $dom + array( 'amount' => array( 'Amount paid', '$8,000.00' ), 'date' => array( 'Date', 'March 3, 2026' ), 'type' => array( 'Purchase type', 'Full purchase' ) ),
+				'vars'  => $dom + array( 'amount' => array( 'Amount paid', '$8,000.00' ), 'date' => array( 'Date', 'March 3, 2026' ), 'type' => array( 'Purchase type', 'Full purchase' ), 'offers_html' => array( 'Offers for the new owner (only while domain registration is on and the buyer accepts our e-mails)', '' ) ),
 				'subject' => 'Your domain {{domain}} is secured', 'eyebrow' => 'Payment received', 'heading' => '{{domain}} is yours',
-				'body'  => '<p>Your purchase of <strong>{{domain}}</strong> is confirmed. Our team starts the transfer within 1 to 2 business days and will email you the instructions.</p><h3>What happens next</h3><ul><li>We start the transfer</li><li>You receive an authorisation email to approve it</li><li>The domain lands in your account within 2 to 5 days</li></ul>',
+				'body'  => '<p>Your purchase of <strong>{{domain}}</strong> is confirmed. Our team starts the transfer within 1 to 2 business days and will email you the instructions.</p><h3>What happens next</h3><ul><li>We start the transfer</li><li>You receive an authorisation email to approve it</li><li>The domain lands in your account within 2 to 5 days</li></ul>{{offers_html}}',
 				'details' => "Domain|{{domain}}\nAmount|{{amount}}\nDate|{{date}}", 'cta' => '', 'cta_var' => '', 'tone' => 'good',
 			),
 			'plan_started'     => array(

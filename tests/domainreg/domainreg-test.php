@@ -451,5 +451,17 @@ check( 'transfer verdict: extension we do not transfer', 'unsupported' === db_dr
 check( 'transfer verdict: free name on a reliable registry', 'unregistered' === db_dr_transfer_verdict( 'a.com', 11.5, 404, null, $now )['state'] && 'unknown' === db_dr_transfer_verdict( 'a.store', 11.5, 404, null, $now )['state'] );
 check( 'transfer verdict: ready, blocked, unknown', 'ready' === db_dr_transfer_verdict( 'a.com', 11.5, 200, $rd( array( 'active' ) ), $now )['state'] && 'blocked' === db_dr_transfer_verdict( 'a.com', 11.5, 200, $rd( array( 'client transfer prohibited' ) ), $now )['state'] && 'unknown' === db_dr_transfer_verdict( 'a.com', 11.5, null, null, $now )['state'] );
 
+// ---- Premium buyer offers.
+$po = db_dr_premium_offers( 'Acme.com', 'https://x.test/register-a-domain/?view=transfer', 'https://x.test/register-a-domain/', 'https://x.test/register-a-domain/?view=domains' );
+check( 'premium offers: bundle, keep, renew in that order', array( 'bundle', 'keep', 'renew' ) === array_column( $po, 'key' ) );
+check( 'premium offers: links carry the name', 'https://x.test/register-a-domain/?q=acme' === $po[0]['url'] && 'https://x.test/register-a-domain/?view=transfer&tnames=acme.com' === $po[1]['url'] );
+check( 'premium offers: nothing for a bad name', array() === db_dr_premium_offers( 'not a name', 'a', 'b', 'c' ) );
+
+// ---- Site search never ends at "Nothing found".
+check( 'search intent: a domain name', array( 'kind' => 'domain', 'sld' => 'triviamins', 'name' => 'triviamins.com', 'tld' => '.com' ) === db_dr_search_intent( ' https://www.TriviaMins.com/ ' ) );
+check( 'search intent: two-level extension', '.co.uk' === db_dr_search_intent( 'acme.co.uk' )['tld'] );
+check( 'search intent: words joined into a name', array( 'kind' => 'word', 'sld' => 'triviamins', 'name' => '', 'tld' => '' ) === db_dr_search_intent( 'trivia mins' ) );
+check( 'search intent: a question stays text', 'text' === db_dr_search_intent( 'how do i transfer my domain from godaddy' )['kind'] && 'text' === db_dr_search_intent( '???' )['kind'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

@@ -296,6 +296,57 @@ add_filter(
 	2
 );
 
+/* ------------------------------------------- Premium buyer: after the sale */
+
+// Thank-you page after a premium purchase: protect the name, keep it with us, renew long.
+add_filter(
+	'db_ty_offers_html',
+	function ( $html, $type, $domain ) {
+		if ( '1' !== (string) get_option( 'db_dr_on_flag' ) ) {
+			return $html;
+		}
+		$offers = db_dr_premium_offers( $domain, db_dr_url( 'transfer' ), db_dr_url(), db_dr_url( 'domains' ) );
+		if ( ! $offers ) {
+			return $html;
+		}
+		$h = '<section class="db-ty-offers" aria-labelledby="db-ty-of"><h2 id="db-ty-of">Make the most of ' . esc_html( $domain ) . '</h2><ul>';
+		foreach ( $offers as $o ) {
+			$h .= '<li><h3>' . esc_html( $o['title'] ) . '</h3><p>' . esc_html( $o['text'] ) . '</p><a href="' . esc_url( $o['url'] ) . '">' . esc_html( $o['cta'] ) . '</a></li>';
+		}
+		$h .= '</ul></section><style>.db-ty-offers{max-width:880px;margin:28px auto 0;padding:0 16px}.db-ty-offers h2{font-size:22px;margin:0 0 12px}'
+			. '.db-ty-offers ul{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}'
+			. '.db-ty-offers li{padding:18px;border:1px solid #e3e6ea;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:8px}'
+			. '.db-ty-offers h3{font-size:17px;margin:0}.db-ty-offers p{margin:0;font-size:15px;color:#475467;flex:1}.db-ty-offers a{font-weight:700}</style>';
+		return $html . $h;
+	},
+	10,
+	3
+);
+
+// Sale e-mail: the same offers, only to buyers who accept our e-mails (CASL, CAN-SPAM).
+add_filter(
+	'db_sale_offers_html',
+	function ( $html, $domain, $email ) {
+		if ( '1' !== (string) get_option( 'db_dr_on_flag' ) || ! is_email( $email ) || ! function_exists( 'db_acct_emails_on' ) || ! db_acct_emails_on( $email ) ) {
+			return $html;
+		}
+		$offers = db_dr_premium_offers( $domain, db_dr_url( 'transfer' ), db_dr_url(), db_dr_url( 'domains' ) );
+		if ( ! $offers ) {
+			return $html;
+		}
+		$h = '<h3>Make the most of ' . esc_html( $domain ) . '</h3>';
+		foreach ( $offers as $o ) {
+			$h .= '<p><strong>' . esc_html( $o['title'] ) . '.</strong> ' . esc_html( $o['text'] ) . ' <a href="' . esc_url( $o['url'] ) . '">' . esc_html( $o['cta'] ) . '</a></p>';
+		}
+		if ( function_exists( 'db_acct_stop_url' ) ) {
+			$h .= '<p style="font-size:12px;color:#667085">You see these suggestions because you accept e-mails from Domain Brothers. <a href="' . esc_url( db_acct_stop_url( $email ) ) . '">Stop them</a>.</p>';
+		}
+		return $html . $h;
+	},
+	10,
+	3
+);
+
 /* -------------------------------------------------------------- Styles */
 
 add_action(

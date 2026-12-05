@@ -2042,7 +2042,7 @@ if ( ! function_exists( 'db_stripe_on_sale_complete' ) ) {
 		$type_label     = $type === 'plan' ? 'Payment Plan (Complete)' : 'Full Purchase';
 		if ( function_exists( 'db_mail_send' ) ) {
 			if ( $customer_email ) {
-				db_mail_send( 'purchase_full', $customer_email, [ 'domain' => $domain, 'amount' => $amount_display, 'date' => wp_date( 'F j, Y' ), 'type' => $type_label ], 'sales@domainbrothers.com' );
+				db_mail_send( 'purchase_full', $customer_email, [ 'domain' => $domain, 'amount' => $amount_display, 'date' => wp_date( 'F j, Y' ), 'type' => $type_label, 'offers_html' => (string) apply_filters( 'db_sale_offers_html', '', $domain, $customer_email ) ], 'sales@domainbrothers.com' );
 			}
 			db_mail_send( 'admin_sale', $admin_email, [ 'domain' => $domain, 'amount' => $amount_display, 'type' => $type_label, 'customer' => $customer_email ?: 'Unknown', 'time' => wp_date( 'Y-m-d H:i:s T' ), 'admin_url' => admin_url() ] );
 			return;
