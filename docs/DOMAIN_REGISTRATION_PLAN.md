@@ -33,8 +33,8 @@ Rules carried over unchanged:
 | # | Milestone | Status | Accepted when |
 |---|---|---|---|
 | 1 | **Foundation**: settings screen, guarded API wrapper, health check, activity log, offline tests | **Built (3.150.64)**: `db-domainreg-block.php`, `db-domainreg-lib.php`, `tests/domainreg/domainreg-test.php` | Test connection is green on staging and live; secrets never printed or logged |
-| 2 | **Accounts to WHMCS clients**: first purchase creates the client (`AddClient` in our group, owned by the owner user, `noemail`); notice contact (`AddContact`); `UpdateClient` turns off WHMCS e-mails; profile changes sync | Next | Test client in the Domain Brothers group, owned by the owner user, receives zero WHMCS e-mails |
-| 3 | **Search and pricing**: `/register-a-domain/` page, `DomainWhois` for the promoted extensions, prices from `GetTLDPricing` (cached 1 hour), per-IP rate limit | | Prices match the WHMCS admin; 8 extensions checked in under 3 s |
+| 2 | **Accounts to WHMCS clients**: first purchase creates the client (`AddClient` in our group, owned by the owner user, `noemail`); notice contact (`AddContact`); `UpdateClient` turns off WHMCS e-mails; profile changes sync | **Built (3.150.65)**: `db_dr_ensure_client()` in `db-domainreg-store-block.php`, table `wp_db_dr_clients`; runs at checkout (milestone 4). Needs the staging API to test | Test client in the Domain Brothers group, owned by the owner user, receives zero WHMCS e-mails |
+| 3 | **Search and pricing**: `/register-a-domain/` page, `DomainWhois` for the promoted extensions, prices from `GetTLDPricing` (cached 1 hour), per-IP rate limit | **Built (3.150.65)**: shortcode `[db_domain_register]` on the private page `/register-a-domain/` (administrators only until switched on); parallel `DomainWhois`; prices cached 30 min, answers 2 min; 30 searches a minute per IP. Needs the staging API to test | Prices match the WHMCS admin; 8 extensions checked in under 3 s |
 | 4 | **Cart and checkout**: cart in our table, contact details and .ca fields, `AddOrder` once per checkout (lock + stored order ID), `GetInvoice` for the real total | | One order and one invoice per checkout, even with double clicks and timeouts |
 | 5 | **Payments**: Stripe PaymentIntent for the invoice total; the webhook records `AddInvoicePayment` exactly once; reconcile job for missed webhooks | | Invoice Paid exactly once; a closed browser is still recorded by the webhook |
 | 6 | **My domains**: list, name servers, WHOIS contacts, lock, EPP code, auto-renew (`UpdateClientDomain`), renewals as invoices | | Every action works on a test domain; ownership tests pass |
@@ -83,6 +83,36 @@ and the last check failed, a notice appears on every admin screen.
 **Secrets:** options `db_dr_{live,staging}_{identifier,secret}` (not autoloaded), or the
 constants `DB_DR_LIVE_IDENTIFIER`, `DB_DR_LIVE_SECRET`, `DB_DR_STAGING_IDENTIFIER` and
 `DB_DR_STAGING_SECRET` in `wp-config.php`, which win (recommended for production).
+
+## What is built (milestones 2 and 3)
+
+- **Customer link** (`db_dr_ensure_client( $email, $fields )`), in the guide's order:
+  - `GetClients` lookup (exact e-mail);
+  - `AddClient` (our group, owner user, USD, `noemail`);
+  - `AddContact` for the notice contact (`whmcs-notices+<clientid>@…`, domain e-mails only);
+  - `UpdateClient` switching every customer e-mail off.
+
+  Each step is saved, so a failure resumes at the next call. `AddClient` never runs twice for
+  one e-mail. If the outcome of an `AddClient` is unknown, the next attempt looks the e-mail up
+  again instead of adding. An e-mail that belongs to a client outside our group is a "clash": it
+  is never linked, the customer sees "our team will contact you", and the notices mailbox gets
+  an alert. Only first and last name, company, address, phone, country and tax ID come from the
+  customer (`db_dr_client_fields()`).
+- **Errors:** customers only see our own wording (`db_dr_customer_error()`, guide 6.3). WHMCS
+  text goes to the activity log, never to the page.
+- **Search:**
+  - the visitor's input is normalised (URLs, `www.`, spaces);
+  - a typed extension is checked first, then the promoted ones, then the rest of the sold list,
+    8 at most;
+  - only extensions with a USD price are offered;
+  - results show the first-year price and the renewal price, or "Taken" with a link to our
+    acquisition service, plus simple suggestions;
+  - the raw WHOIS text never reaches the page;
+  - "Add to cart" stays disabled until milestone 4.
+- **Admin:**
+  - create the private search page;
+  - reload prices (lists extensions with no USD price);
+  - table of linked customers, with clashes highlighted.
 
 ## Open risks
 
