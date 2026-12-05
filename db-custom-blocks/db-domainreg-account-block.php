@@ -1,0 +1,711 @@
+<?php
+/**
+ * Domain registration, stages 6 and 7: the customer's own domains and invoices.
+ * Loaded by db-domainreg-block.php. Views on the [db_domain_register] page:
+ *
+ *   ?view=domains              list (GetClientsDomains)
+ *   ?view=domain&id=N          one domain: name servers, contacts, transfer lock,
+ *                              transfer code, auto-renew, renew now
+ *   ?view=invoices             invoices (GetInvoices)
+ *   ?view=invoice&id=N         one invoice, with Pay when unpaid
+ *
+ * Every domain action starts with an ownership check (guide 6.5 ownedDomain) and
+ * runs only while the domain is Active (renewal: Active or Grace). WHMCS and
+ * registrar text never reaches the customer. Transfer codes are shown once, in
+ * the same response, after a fresh e-mail code, and are never stored or logged.
+ *
+ * @package db-custom-blocks
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! function_exists( 'db_dr_my_client_id' ) ) {
+	/**
+	 * WHMCS client of the signed-in customer, or 0.
+	 *
+	 * @return int
+	 */
+	function db_dr_my_client_id() {
+		$email = db_dr_customer_email();
+		if ( '' === $email ) {
+			return 0;
+		}
+		$row = db_dr_client_row( $email );
+		return $row && 'done' === db_dr_client_next_step( $row ) ? (int) $row['client_id'] : 0;
+	}
+
+	/**
+	 * One domain, if it belongs to this client (guide 6.5).
+	 *
+	 * @param int $client_id Client.
+	 * @param int $domain_id Domain.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	function db_dr_owned_domain( $client_id, $domain_id ) {
+		if ( $client_id < 1 || $domain_id < 1 ) {
+			return new WP_Error( 'db_dr_not_found', 'We could not find that domain.' );
+		}
+		$r = db_dr_call( 'GetClientsDomains', array( 'clientid' => (int) $client_id, 'domainid' => (int) $domain_id ) );
+		if ( is_wp_error( $r ) ) {
+			return db_dr_customer_wp_error( $r );
+		}
+		$list = db_dr_domains( $r );
+		$d    = $list ? $list[0] : null;
+		if ( ! $d || $d['userid'] !== (int) $client_id || $d['id'] !== (int) $domain_id ) {
+			return new WP_Error( 'db_dr_not_found', 'We could not find that domain.' );
+		}
+		return $d;
+	}
+
+	/**
+	 * Unpaid invoices of this client that include the domain (newest five checked).
+	 *
+	 * @param int    $client_id Client.
+	 * @param string $domain    Name.
+	 * @return int[] Invoice IDs.
+	 */
+	function db_dr_unpaid_invoices_for( $client_id, $domain ) {
+		$r = db_dr_call( 'GetInvoices', array( 'userid' => (int) $client_id, 'status' => 'Unpaid', 'limitnum' => 5, 'orderby' => 'date', 'order' => 'desc' ) );
+		if ( is_wp_error( $r ) ) {
+			return array();
+		}
+		$ids = array();
+		foreach ( db_dr_invoices( $r ) as $i ) {
+			if ( $i['userid'] !== (int) $client_id ) {
+				continue;
+			}
+			$inv = db_dr_call( 'GetInvoice', array( 'invoiceid' => $i['id'] ) );
+			if ( ! is_wp_error( $inv ) && db_dr_invoice_mentions( db_dr_invoice( $inv ), $domain ) ) {
+				$ids[] = $i['id'];
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * A checkout row that lets the customer pay an existing invoice with the normal
+	 * payment step (reused if one already exists for this invoice).
+	 *
+	 * @param string $email     Customer.
+	 * @param int    $client_id Client.
+	 * @param int    $invoice   Invoice (ownership already checked).
+	 * @param string $what      Description for our records.
+	 * @return string Checkout ID.
+	 */
+	function db_dr_invoice_checkout( $email, $client_id, $invoice, $what ) {
+		global $wpdb;
+		db_dr_ensure_tables();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$id = (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}db_dr_checkouts WHERE email = %s AND invoice_id = %d AND status IN ('awaiting_payment','paid','active','paid_issue') ORDER BY created_at DESC LIMIT 1", $email, (int) $invoice ) );
+		if ( '' !== $id ) {
+			return $id;
+		}
+		$id  = db_dr_uuid();
+		$now = current_time( 'mysql', true );
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . 'db_dr_checkouts',
+			array(
+				'id'         => $id,
+				'email'      => $email,
+				'client_id'  => (int) $client_id,
+				'cart'       => wp_json_encode( array( 'lines' => array(), 'what' => $what ) ),
+				'status'     => 'awaiting_payment',
+				'invoice_id' => (int) $invoice,
+				'created_at' => $now,
+				'updated_at' => $now,
+			)
+		);
+		return $id;
+	}
+
+	/**
+	 * Tabs for the account views.
+	 *
+	 * @param string $current domains | invoices.
+	 * @return string
+	 */
+	function db_dr_account_nav( $current ) {
+		$tabs = array( 'domains' => 'My domains' );
+		if ( function_exists( 'db_dr_hosting_visible' ) && db_dr_hosting_visible() ) {
+			$tabs['myhosting'] = 'My hosting';
+		}
+		$tabs['invoices'] = 'Invoices';
+		$tabs['account']  = 'Account details';
+		$h    = '<nav class="dbdr-tabs" aria-label="Your domain account"><a href="' . esc_url( home_url( '/my-wishlist/' ) ) . '">&larr; My account</a>';
+		foreach ( $tabs as $k => $label ) {
+			$h .= '<a href="' . esc_url( db_dr_url( $k ) ) . '"' . ( $k === $current ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a>';
+		}
+		return $h . '<a href="' . esc_url( db_dr_url() ) . '">Register a domain</a></nav>';
+	}
+
+	/**
+	 * Common gate for account views: signed in and linked to a WHMCS client.
+	 *
+	 * @return int|string Client ID, or HTML to show instead.
+	 */
+	function db_dr_account_gate() {
+		$email = db_dr_customer_email();
+		if ( '' === $email ) {
+			return '<h2 class="dbdr-h">Sign in to see your domains</h2><a class="dbdr-btn" href="' . esc_url( db_dr_signin_url( 'domains' ) ) . '">Sign in</a>';
+		}
+		$cid = db_dr_my_client_id();
+		if ( $cid < 1 ) {
+			return '<h2 class="dbdr-h">No domains yet</h2><p>Names you register with us appear here.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Find a domain</a>';
+		}
+		return $cid;
+	}
+
+	/**
+	 * Date for display ("5 Dec 2026"), or a dash.
+	 *
+	 * @param string $ymd Y-m-d.
+	 * @return string
+	 */
+	function db_dr_date( $ymd ) {
+		$t = strtotime( (string) $ymd . ' 00:00:00 UTC' );
+		return ( $t && '0000-00-00' !== $ymd ) ? gmdate( 'j M Y', $t ) : '—';
+	}
+
+	/**
+	 * Account views, or null when $v is not one of them.
+	 *
+	 * @param string $v View.
+	 * @return string|null
+	 */
+	function db_dr_account_view( $v ) {
+		if ( ! in_array( $v, array( 'domains', 'domain', 'invoices', 'invoice', 'account' ), true ) ) {
+			return null;
+		}
+		$gate = db_dr_account_gate();
+		if ( is_string( $gate ) && db_dr_customer_email() !== '' && in_array( $v, array( 'invoices', 'invoice', 'account' ), true ) ) {
+			// Signed in, no order yet: say what will appear here instead of "No domains yet".
+			$gate = 'account' === $v
+				? '<h2 class="dbdr-h">Your details are added with your first order</h2><p>The name, address and phone you enter at checkout are kept here, and you can change them at any time. Your sign-in e-mail and newsletter choices are in <a href="' . esc_url( add_query_arg( 'tab', 'profile', home_url( '/my-wishlist/' ) ) ) . '">your profile</a>.</p>'
+				: '<h2 class="dbdr-h">No invoices yet</h2><p>Every order and renewal invoice appears here, with a receipt you can download.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Find a domain</a>';
+		}
+		if ( is_string( $gate ) ) {
+			return db_dr_account_nav( 'invoice' === $v || 'invoices' === $v ? 'invoices' : ( 'account' === $v ? 'account' : 'domains' ) ) . $gate;
+		}
+		if ( 'account' === $v ) {
+			return db_dr_view_account_details( $gate );
+		}
+		$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
+		switch ( $v ) {
+			case 'domains':
+				return db_dr_view_domains( $gate );
+			case 'domain':
+				return db_dr_view_domain( $gate, $id );
+			case 'invoices':
+				return db_dr_view_invoices( $gate );
+			default:
+				return db_dr_view_invoice( $gate, $id );
+		}
+	}
+
+	/**
+	 * Account details: the contact details on the customer's account, from WHMCS.
+	 *
+	 * @param int $cid Client.
+	 * @return string
+	 */
+	function db_dr_view_account_details( $cid ) {
+		$h = db_dr_account_nav( 'account' ) . db_dr_flash_html() . '<h2 class="dbdr-h">Account details</h2>';
+		// Read from WHMCS each time: personal details are not stored on our side.
+		$r = db_dr_call( 'GetClientsDetails', array( 'clientid' => $cid, 'stats' => false ) );
+		if ( is_wp_error( $r ) ) {
+			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
+		}
+		$v = db_dr_client_form_values( $r );
+		$f = function ( $name, $label, $req = true, $auto = '', $max = 100 ) use ( $v ) {
+			return '<p class="dbdr-field"><label for="dbdr-a-' . esc_attr( $name ) . '">' . esc_html( $label ) . ( $req ? ' <span aria-hidden="true">*</span>' : ' <span class="dbdr-opt">(optional)</span>' ) . '</label>'
+				. '<input id="dbdr-a-' . esc_attr( $name ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $v[ $name ] ?? '' ) . '" maxlength="' . (int) $max . '"' . ( $req ? ' required' : '' ) . ( '' !== $auto ? ' autocomplete="' . esc_attr( $auto ) . '"' : '' ) . '></p>';
+		};
+		$h .= '<p class="dbdr-help">These details are used for your invoices and as the default contact for new registrations. To change the contacts on a name you already own, open it in <a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a>.</p>'
+			. '<form class="dbdr-details" method="post" action="' . esc_url( db_dr_url( 'account' ) ) . '">' . db_dr_form_fields( 'acct_details' )
+			. '<p class="dbdr-signed">Sign-in e-mail: <strong>' . esc_html( db_dr_customer_email() ) . '</strong>. To change it, <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">contact us</a>.</p>'
+			. '<div class="dbdr-grid">'
+			. $f( 'firstname', 'First name', true, 'given-name', 60 ) . $f( 'lastname', 'Last name', true, 'family-name', 60 )
+			. $f( 'companyname', 'Company', false, 'organization' ) . $f( 'address1', 'Address', true, 'address-line1' )
+			. $f( 'address2', 'Apartment, suite', false, 'address-line2' ) . $f( 'city', 'City', true, 'address-level2', 60 )
+			. $f( 'state', 'State or province', true, 'address-level1', 60 ) . $f( 'postcode', 'Postal code', true, 'postal-code', 20 );
+		$h .= '<p class="dbdr-field"><label for="dbdr-a-country">Country <span aria-hidden="true">*</span></label><select id="dbdr-a-country" name="country" required autocomplete="country"><option value="">Choose…</option>';
+		foreach ( db_dr_countries() as $code => $name ) {
+			$h .= '<option value="' . esc_attr( $code ) . '"' . selected( $code, $v['country'] ?? '', false ) . '>' . esc_html( $name ) . '</option>';
+		}
+		$h .= '</select></p>'
+			. '<p class="dbdr-field dbdr-phone"><span class="dbdr-lab" id="dbdr-aph-l">Phone <span aria-hidden="true">*</span></span><span class="dbdr-ph"><input aria-labelledby="dbdr-aph-l" aria-label="Country code" name="phone_cc" value="' . esc_attr( '' !== ( $v['phone_cc'] ?? '' ) ? $v['phone_cc'] : '+1' ) . '" inputmode="tel" maxlength="5" required class="dbdr-cc"><input aria-labelledby="dbdr-aph-l" aria-label="Phone number" name="phone" value="' . esc_attr( $v['phone'] ?? '' ) . '" type="tel" autocomplete="tel-national" maxlength="25" required></span></p>'
+			. $f( 'tax_id', 'Tax ID', false, '', 40 )
+			. '</div><button type="submit" class="dbdr-btn">Save details</button></form>';
+		return $h;
+	}
+
+	/**
+	 * My domains.
+	 *
+	 * @param int $cid Client.
+	 * @return string
+	 */
+	function db_dr_view_domains( $cid ) {
+		$h = db_dr_account_nav( 'domains' ) . db_dr_flash_html() . '<h2 class="dbdr-h">My domains</h2>';
+		$ap = function_exists( 'db_dr_autopay_card_html' ) ? db_dr_autopay_card_html() : '';
+		$r = db_dr_call( 'GetClientsDomains', array( 'clientid' => $cid, 'limitstart' => 0, 'limitnum' => 50 ) );
+		if ( is_wp_error( $r ) ) {
+			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
+		}
+		$list = array_values( array_filter( db_dr_domains( $r ), function ( $d ) use ( $cid ) { return $d['userid'] === $cid; } ) );
+		if ( ! $list ) {
+			return $h . '<div class="dbdr-empty"><p>You have no domains yet.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Find a domain</a></div>';
+		}
+		$pf  = db_dr_portfolio( $list, time() );
+		$tile = function ( $n, $label, $tone = '' ) {
+			return '<li class="dbpf-tile' . ( '' !== $tone ? ' dbpf-tile--' . $tone : '' ) . '"><b>' . (int) $n . '</b><span>' . esc_html( $label ) . '</span></li>';
+		};
+		$h .= '<ul class="dbpf-sum" aria-label="Summary">' . $tile( $pf['total'], 1 === $pf['total'] ? 'domain' : 'domains' )
+			. $tile( $pf['soon'], 'expiring in 30 days', $pf['soon'] ? 'warn' : '' )
+			. $tile( $pf['off'], 'with auto-renew off', $pf['off'] ? 'warn' : '' )
+			. ( $pf['expired'] ? $tile( $pf['expired'], 'expired', 'bad' ) : '' ) . '</ul>';
+		// Search and filters work in the browser over the rows below (no extra requests).
+		$h .= '<div class="dbpf-bar" data-dbpf><label class="screen-reader-text" for="dbpf-q">Search your domains</label><input id="dbpf-q" type="search" placeholder="Search your domains" autocomplete="off" spellcheck="false">'
+			. '<div class="dbpf-chips" role="group" aria-label="Show"><button type="button" class="is-on" aria-pressed="true" data-f="all">All</button><button type="button" aria-pressed="false" data-f="soon">Expiring soon</button><button type="button" aria-pressed="false" data-f="off">Auto-renew off</button></div></div>';
+		$h .= '<div class="dbdr-table-wrap"><table class="dbdr-table dbpf-table"><thead><tr><th scope="col">Domain</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Auto-renew</th><th scope="col"><span class="screen-reader-text">Actions</span></th></tr></thead><tbody>';
+		foreach ( $list as $i => $d ) {
+			$row  = $pf['rows'][ $i ];
+			$days = db_dr_days_label( $row['days'] );
+			$man  = db_dr_url( 'domain', array( 'id' => $d['id'] ) );
+			$h   .= '<tr data-name="' . esc_attr( $d['domain'] ) . '" data-soon="' . ( $row['soon'] ? '1' : '0' ) . '" data-off="' . ( $row['off'] ? '1' : '0' ) . '"><th scope="row"><a href="' . esc_url( $man ) . '">' . esc_html( $d['domain'] ) . '</a></th><td><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $d['status'] ) ) ) . '">' . esc_html( db_dr_domain_status_label( $d['status'] ) ) . '</span></td>'
+				. '<td>' . esc_html( db_dr_date( $d['expirydate'] ) ) . ( '' !== $days && 'Active' === $d['status'] ? '<small class="dbpf-days' . ( $row['soon'] ? ' is-soon' : '' ) . '">' . esc_html( $days ) . '</small>' : '' ) . '</td>'
+				. '<td><span class="dbpf-ar' . ( $d['autorenew'] ? ' is-on' : '' ) . '">' . ( $d['autorenew'] ? 'On' : 'Off' ) . '</span></td>'
+				. '<td class="dbpf-act">' . ( $row['soon'] || $row['off'] ? '<a class="dbdr-link" href="' . esc_url( $man . '#dbdr-ren' ) . '">Renew<span class="screen-reader-text"> ' . esc_html( $d['domain'] ) . '</span></a>' : '' )
+				. '<a class="dbdr-btn dbdr-btn--sm" href="' . esc_url( $man ) . '">Manage<span class="screen-reader-text"> ' . esc_html( $d['domain'] ) . '</span></a></td></tr>';
+		}
+		$h .= '</tbody></table><p class="dbpf-none" hidden>No domains match.</p></div>';
+		$h .= '<script>(function(){var b=document.querySelector("[data-dbpf]");if(!b){return;}var q=b.querySelector("input"),f="all",rows=[].slice.call(document.querySelectorAll(".dbpf-table tbody tr")),none=document.querySelector(".dbpf-none");'
+			. 'function run(){var t=q.value.trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(!t||r.dataset.name.indexOf(t)>-1)&&(f==="all"||r.dataset[f]==="1");r.hidden=!ok;n+=ok?1:0;});none.hidden=n>0;}'
+			. 'q.addEventListener("input",run);[].forEach.call(b.querySelectorAll("[data-f]"),function(c){c.addEventListener("click",function(){f=c.dataset.f;[].forEach.call(b.querySelectorAll("[data-f]"),function(x){x.classList.toggle("is-on",x===c);x.setAttribute("aria-pressed",x===c?"true":"false");});run();});});})();</script>';
+		return $h . $ap;
+	}
+
+	/**
+	 * One domain with every action.
+	 *
+	 * @param int $cid Client.
+	 * @param int $id  Domain.
+	 * @return string
+	 */
+	function db_dr_view_domain( $cid, $id ) {
+		global $db_dr_epp_once;
+		$h = db_dr_account_nav( 'domains' ) . db_dr_flash_html();
+		$d = db_dr_owned_domain( $cid, $id );
+		if ( is_wp_error( $d ) ) {
+			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( $d->get_error_message() ) . '</p>';
+		}
+		$active = 'Active' === $d['status'];
+		$url    = db_dr_url( 'domain', array( 'id' => $d['id'] ) );
+		$form   = function ( $action, $inner, $extra = '' ) use ( $url, $d ) {
+			return '<form method="post" action="' . esc_url( $url ) . '"' . $extra . '>' . db_dr_form_fields( $action ) . '<input type="hidden" name="dbdr_domain_id" value="' . (int) $d['id'] . '">' . $inner . '</form>';
+		};
+
+		$h .= '<p class="dbdr-crumb"><a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a> / ' . esc_html( $d['domain'] ) . '</p>'
+			. '<h2 class="dbdr-h">' . esc_html( $d['domain'] ) . '</h2>'
+			. '<dl class="dbdr-facts"><div><dt>Status</dt><dd><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $d['status'] ) ) ) . '">' . esc_html( db_dr_domain_status_label( $d['status'] ) ) . '</span></dd></div>'
+			. '<div><dt>Registered</dt><dd>' . esc_html( db_dr_date( $d['regdate'] ) ) . '</dd></div><div><dt>Expires</dt><dd>' . esc_html( db_dr_date( $d['expirydate'] ) ) . '</dd></div>'
+			. '<div><dt>Renewal price</dt><dd>' . ( $d['renewal'] > 0 ? esc_html( db_dr_money( $d['renewal'] ) ) . ' / ' . (int) max( 1, $d['regperiod'] ) . ' yr' : '—' ) . '</dd></div></dl>';
+		if ( $active ) {
+			// Quick links to each setting, as on a registrar's domain page.
+			$h .= '<nav class="dbpf-quick" aria-label="Settings for ' . esc_attr( $d['domain'] ) . '">'
+				. '<a href="#dbdr-ren"><b>Renew</b><span>Auto-renew ' . ( $d['autorenew'] ? 'on' : 'off' ) . '</span></a>'
+				. '<a href="#dbdr-nsh"><b>Name servers</b><span>Point to your website host</span></a>'
+				. '<a href="#dbdr-ch"><b>Contact details</b><span>Registrant and admin</span></a>'
+				. '<a href="#dbdr-lh"><b>Transfer</b><span>Lock and transfer code</span></a></nav>';
+		}
+
+		if ( ! $active && ! in_array( $d['status'], array( 'Grace' ), true ) ) {
+			return $h . '<p class="dbdr-help">Changes are available once the domain is active. Registration usually completes within a few minutes; transfers take 5 to 7 days.</p>';
+		}
+
+		// Transfer code shown once, in this response only.
+		if ( is_array( $db_dr_epp_once ) && (int) $db_dr_epp_once['id'] === $d['id'] ) {
+			$h .= '<div class="dbdr-epp" role="status">' . ( '' !== $db_dr_epp_once['code']
+				? '<p><strong>Transfer code for ' . esc_html( $d['domain'] ) . ':</strong></p><p><code class="dbdr-code">' . esc_html( $db_dr_epp_once['code'] ) . '</code></p><p class="dbdr-help">Copy it now. We do not keep it, and it will not be shown again.</p>'
+				: '<p>The transfer code has been sent to the registrant e-mail address.</p>' ) . '</div>';
+		}
+
+		// Renew now (Active or Grace).
+		$h .= '<section class="dbdr-card" aria-labelledby="dbdr-ren"><h3 id="dbdr-ren">Renew</h3>'
+			. '<p class="dbdr-help">Auto-renew ' . ( $d['autorenew'] ? '<strong>on</strong>: we create a renewal invoice before the expiry date and e-mail you to pay it.' : '<strong>off</strong>: the domain expires on ' . esc_html( db_dr_date( $d['expirydate'] ) ) . ' unless you renew it.' ) . ' There is no automatic card charge.</p>'
+			. '<div class="dbdr-actions">' . $form( 'acct_renew', '<label for="dbdr-ry">Renew for</label> <select id="dbdr-ry" name="years">' . implode( '', array_map( function ( $y ) { return '<option value="' . $y . '">' . $y . ' year' . ( 1 === $y ? '' : 's' ) . '</option>'; }, array( 1, 2, 3, 5 ) ) ) . '</select> <button class="dbdr-btn dbdr-btn--sm">Renew now</button>', ' class="dbdr-inline"' )
+			. ( $active ? $form( 'acct_autorenew', '<input type="hidden" name="on" value="' . ( $d['autorenew'] ? '0' : '1' ) . '"><button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">Turn auto-renew ' . ( $d['autorenew'] ? 'off' : 'on' ) . '</button>', ' class="dbdr-inline"' ) : '' )
+			. '</div></section>';
+		if ( ! $active ) {
+			return $h . '<p class="dbdr-help">Renew the domain to manage its settings again.</p>';
+		}
+
+		// Name servers.
+		$ns    = db_dr_call( 'DomainGetNameservers', array( 'domainid' => $d['id'] ) );
+		$cur   = array();
+		if ( ! is_wp_error( $ns ) ) {
+			for ( $i = 1; $i <= 5; $i++ ) {
+				if ( ! empty( $ns[ 'ns' . $i ] ) ) {
+					$cur[] = strtolower( (string) $ns[ 'ns' . $i ] );
+				}
+			}
+		}
+		$def = db_dr_settings()['nameservers'];
+		$h  .= '<section class="dbdr-card" aria-labelledby="dbdr-nsh"><h3 id="dbdr-nsh">Name servers</h3>'
+			. ( is_wp_error( $ns ) ? '<p class="dbdr-msg">We could not read the name servers right now.</p>' : '' )
+			. $form( 'acct_ns', '<p class="dbdr-field"><label for="dbdr-nsf">Name servers, one per line (2 to 5)</label><textarea id="dbdr-nsf" name="ns" rows="4">' . esc_textarea( implode( "\n", $cur ) ) . '</textarea></p><div class="dbdr-actions"><button class="dbdr-btn dbdr-btn--sm">Save name servers</button>' . ( $def ? '<button class="dbdr-link" name="use_default" value="1">Use Domain Brothers name servers</button>' : '' ) . '</div>' )
+			. '<p class="dbdr-help">DNS records (A, MX, TXT) are managed wherever these name servers point. Changes can take up to 48 hours to spread.</p></section>';
+
+		// Contacts.
+		$wi = db_dr_call( 'DomainGetWhoisInfo', array( 'domainid' => $d['id'] ) );
+		$h .= '<section class="dbdr-card" aria-labelledby="dbdr-ch"><h3 id="dbdr-ch">Contact details</h3>';
+		if ( is_wp_error( $wi ) || ! db_dr_contact_groups( $wi ) ) {
+			$h .= '<p class="dbdr-msg">We could not read the contact details right now.</p>';
+		} else {
+			$inner = '';
+			foreach ( db_dr_contact_groups( $wi ) as $g => $fields ) {
+				$inner .= '<fieldset class="dbdr-fs"><legend>' . esc_html( 'Admin' === $g ? 'Administrative' : ( 'Tech' === $g ? 'Technical' : $g ) ) . ' contact</legend><div class="dbdr-grid">';
+				foreach ( $fields as $k => $v ) {
+					$fid    = 'dbdr-c-' . md5( $g . $k );
+					$inner .= '<p class="dbdr-field"><label for="' . esc_attr( $fid ) . '">' . esc_html( str_replace( '_', ' ', $k ) ) . '</label><input id="' . esc_attr( $fid ) . '" name="c[' . esc_attr( $g ) . '][' . esc_attr( $k ) . ']" value="' . esc_attr( $v ) . '" maxlength="200"></p>';
+				}
+				$inner .= '</div></fieldset>';
+			}
+			$inner .= '<label class="dbdr-check"><input type="checkbox" name="ack_lock" value="1"> <span>I understand that changing the registrant name, organisation or e-mail can lock the domain against transfers for 60 days.</span></label><button class="dbdr-btn dbdr-btn--sm">Save contact details</button>';
+			$h     .= $form( 'acct_contacts', $inner );
+		}
+		$h .= '</section>';
+
+		// Transfer lock and code.
+		$lk     = db_dr_call( 'DomainGetLockingStatus', array( 'domainid' => $d['id'] ) );
+		$locked = ! is_wp_error( $lk ) && in_array( strtolower( (string) ( $lk['lockstatus'] ?? '' ) ), array( 'locked', '1' ), true );
+		$h     .= '<section class="dbdr-card" aria-labelledby="dbdr-lh"><h3 id="dbdr-lh">Transfer to another registrar</h3>'
+			. ( is_wp_error( $lk ) ? '<p class="dbdr-msg">We could not read the transfer lock right now.</p>' : '<p>Transfer lock: <strong>' . ( $locked ? 'On' : 'Off' ) . '</strong>. ' . ( $locked ? 'The lock stops anyone moving the domain away.' : 'The domain can be transferred away. Turn the lock back on when you are not transferring.' ) . '</p>'
+			. $form( 'acct_lock', '<input type="hidden" name="lock" value="' . ( $locked ? '0' : '1' ) . '">' . ( $locked ? '<label class="dbdr-check"><input type="checkbox" name="confirm" value="1" required> <span>Yes, unlock ' . esc_html( $d['domain'] ) . ' so it can be transferred.</span></label>' : '' ) . '<button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">' . ( $locked ? 'Unlock' : 'Lock' ) . ' the domain</button>' ) );
+		$block  = db_dr_epp_block_reason( $d, time(), false );
+		if ( '' !== $block ) {
+			$h .= '<p class="dbdr-help">Transfer code: ' . esc_html( $block ) . '</p>';
+		} else {
+			$h .= '<h4>Transfer code</h4><p class="dbdr-help">For your security we e-mail you a 6-digit code first.</p><div class="dbdr-actions">'
+				. $form( 'acct_epp_code', '<button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">E-mail me a code</button>', ' class="dbdr-inline"' )
+				. $form( 'acct_epp', '<label for="dbdr-ec">Code</label> <input id="dbdr-ec" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required class="dbdr-codein"> <button class="dbdr-btn dbdr-btn--sm">Show transfer code</button>', ' class="dbdr-inline"' )
+				. '</div>';
+		}
+		return $h . '</section>';
+	}
+
+	/**
+	 * Invoices.
+	 *
+	 * @param int $cid Client.
+	 * @return string
+	 */
+	function db_dr_view_invoices( $cid ) {
+		$h   = db_dr_account_nav( 'invoices' ) . db_dr_flash_html() . '<h2 class="dbdr-h">Invoices</h2>';
+		$tab = isset( $_GET['status'] ) && in_array( $_GET['status'], array( 'Unpaid', 'Paid' ), true ) ? (string) $_GET['status'] : ''; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		$h  .= '<p class="dbdr-filter">';
+		foreach ( array( '' => 'All', 'Unpaid' => 'Unpaid', 'Paid' => 'Paid' ) as $k => $label ) {
+			$h .= '<a href="' . esc_url( db_dr_url( 'invoices', '' !== $k ? array( 'status' => $k ) : array() ) ) . '"' . ( $k === $tab ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a> ';
+		}
+		$h   .= '</p>';
+		$args = array( 'userid' => $cid, 'limitstart' => 0, 'limitnum' => 50, 'orderby' => 'date', 'order' => 'desc' );
+		if ( '' !== $tab ) {
+			$args['status'] = $tab;
+		}
+		$r = db_dr_call( 'GetInvoices', $args );
+		if ( is_wp_error( $r ) ) {
+			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
+		}
+		$list = array_values( array_filter( db_dr_invoices( $r ), function ( $i ) use ( $cid ) { return $i['userid'] === $cid; } ) );
+		if ( ! $list ) {
+			return $h . '<p>No invoices.</p>';
+		}
+		$h .= '<div class="dbdr-table-wrap"><table class="dbdr-table"><thead><tr><th scope="col">Invoice</th><th scope="col">Date</th><th scope="col">Due</th><th scope="col">Total</th><th scope="col">Status</th><th scope="col"><span class="screen-reader-text">Actions</span></th></tr></thead><tbody>';
+		foreach ( $list as $i ) {
+			$h .= '<tr><th scope="row">#' . (int) $i['id'] . '</th><td>' . esc_html( db_dr_date( $i['date'] ) ) . '</td><td>' . esc_html( db_dr_date( $i['duedate'] ) ) . '</td><td>' . esc_html( db_dr_money( $i['total'] ) ) . '</td>'
+				. '<td><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $i['status'] ) ) ) . '">' . esc_html( $i['status'] ) . '</span></td>'
+				. '<td><a class="dbdr-link" href="' . esc_url( db_dr_url( 'invoice', array( 'id' => $i['id'] ) ) ) . '">' . ( 'Unpaid' === $i['status'] ? 'View and pay' : 'View' ) . '<span class="screen-reader-text"> invoice ' . (int) $i['id'] . '</span></a></td></tr>';
+		}
+		return $h . '</tbody></table></div>';
+	}
+
+	/**
+	 * One invoice.
+	 *
+	 * @param int $cid Client.
+	 * @param int $id  Invoice.
+	 * @return string
+	 */
+	function db_dr_view_invoice( $cid, $id ) {
+		$h   = db_dr_account_nav( 'invoices' ) . db_dr_flash_html();
+		$inv = db_dr_owned_invoice( $id, $cid );
+		if ( is_wp_error( $inv ) ) {
+			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( $inv->get_error_message() ) . '</p>';
+		}
+		$s  = db_dr_settings();
+		$h .= '<p class="dbdr-crumb"><a href="' . esc_url( db_dr_url( 'invoices' ) ) . '">Invoices</a> / #' . (int) $inv['id'] . '</p>'
+			. '<article class="dbdr-invoice"><header class="dbdr-inv-head"><div><h2 class="dbdr-h">Invoice #' . (int) $inv['id'] . '</h2><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $inv['status'] ) ) ) . '">' . esc_html( $inv['status'] ) . '</span></div>'
+			. '<address class="dbdr-seller"><strong>' . esc_html( $s['invoice_name'] ) . '</strong><br>' . nl2br( esc_html( $s['invoice_address'] ) ) . ( '' !== $s['invoice_tax_id'] ? '<br>Tax ID: ' . esc_html( $s['invoice_tax_id'] ) : '' ) . '</address></header>'
+			. '<table class="dbdr-table"><thead><tr><th scope="col">Description</th><th scope="col" class="num">Amount</th></tr></thead><tbody>';
+		foreach ( $inv['items'] as $it ) {
+			$h .= '<tr><td>' . esc_html( db_dr_invoice_line_label( $it['description'] ) ) . '</td><td class="num">' . esc_html( db_dr_money( $it['amount'] ) ) . '</td></tr>';
+		}
+		$h .= '</tbody><tfoot><tr><th scope="row">Subtotal</th><td class="num">' . esc_html( db_dr_money( $inv['subtotal'] ) ) . '</td></tr>'
+			. ( $inv['tax'] > 0 ? '<tr><th scope="row">Tax</th><td class="num">' . esc_html( db_dr_money( $inv['tax'] ) ) . '</td></tr>' : '' )
+			. '<tr><th scope="row">Total (USD)</th><td class="num"><strong>' . esc_html( db_dr_money( $inv['total'] ) ) . '</strong></td></tr>'
+			. ( 'Unpaid' === $inv['status'] ? '<tr><th scope="row">Balance due</th><td class="num"><strong>' . esc_html( db_dr_money( $inv['balance'] ) ) . '</strong></td></tr>' : '' )
+			. '</tfoot></table></article>';
+		if ( 'Unpaid' === $inv['status'] && $inv['balance'] > 0 ) {
+			$h .= '<form method="post" action="' . esc_url( db_dr_url( 'invoice', array( 'id' => $inv['id'] ) ) ) . '">' . db_dr_form_fields( 'acct_pay' ) . '<input type="hidden" name="invoice_id" value="' . (int) $inv['id'] . '"><button class="dbdr-btn">Pay ' . esc_html( db_dr_money( $inv['balance'] ) ) . '</button></form>';
+		}
+		return $h . '<p class="dbdr-help"><button type="button" class="dbdr-link" onclick="window.print()">Print or save as PDF</button></p>';
+	}
+}
+
+/* ---------------------------------------------------------- Account actions */
+
+add_action(
+	'template_redirect',
+	function () {
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || empty( $_POST['dbdr_action'] ) || ! is_singular() ) { // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+			return;
+		}
+		$action = sanitize_key( wp_unslash( $_POST['dbdr_action'] ) );
+		if ( 0 !== strpos( $action, 'acct_' ) ) {
+			return;
+		}
+		$post = get_post();
+		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) ) {
+			return;
+		}
+		if ( ! isset( $_POST['_dbdr'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_dbdr'] ) ), 'dbdr' ) || ( function_exists( 'db_wl_same_origin' ) && ! db_wl_same_origin() ) ) {
+			db_dr_flash( 'That form expired. Please try again.' );
+			wp_safe_redirect( db_dr_url( 'domains' ), 303 );
+			exit;
+		}
+		nocache_headers();
+		$email = db_dr_customer_email();
+		$cid   = db_dr_my_client_id();
+		if ( '' === $email || $cid < 1 ) {
+			wp_safe_redirect( db_dr_url( 'domains' ), 303 );
+			exit;
+		}
+		$in = wp_unslash( $_POST ); // Validated per field below.
+
+		if ( 'acct_pay' === $action ) {
+			$iid = isset( $in['invoice_id'] ) ? absint( $in['invoice_id'] ) : 0;
+			$inv = db_dr_owned_invoice( $iid, $cid );
+			if ( is_wp_error( $inv ) || 'Unpaid' !== $inv['status'] ) {
+				db_dr_flash( is_wp_error( $inv ) ? $inv->get_error_message() : 'This invoice is not open for payment.' );
+				wp_safe_redirect( db_dr_url( 'invoices' ), 303 );
+				exit;
+			}
+			wp_safe_redirect( db_dr_url( 'pay', array( 'checkout' => db_dr_invoice_checkout( $email, $cid, $iid, 'Invoice ' . $iid ) ) ), 303 );
+			exit;
+		}
+
+		if ( 'acct_details' === $action ) {
+			// The sign-in e-mail stays as it is: it links this account to its client.
+			list( $f, $err ) = db_dr_client_fields( array_merge( $in, array( 'email' => $email ) ) );
+			if ( $err ) {
+				db_dr_flash( implode( ' ', $err ) );
+				wp_safe_redirect( db_dr_url( 'account' ), 303 );
+				exit;
+			}
+			$r = db_dr_call( 'UpdateClient', db_dr_update_client_params( $cid, $f ) );
+			if ( is_wp_error( $r ) ) {
+				db_dr_flash( db_dr_customer_wp_error( $r )->get_error_message() );
+			} else {
+				db_dr_flash( 'Your account details are saved.', 'ok' );
+			}
+			wp_safe_redirect( db_dr_url( 'account' ), 303 );
+			exit;
+		}
+
+		$did  = isset( $in['dbdr_domain_id'] ) ? absint( $in['dbdr_domain_id'] ) : 0;
+		$back = db_dr_url( 'domain', array( 'id' => $did ) );
+		$d    = db_dr_owned_domain( $cid, $did );
+		if ( is_wp_error( $d ) ) {
+			db_dr_flash( $d->get_error_message() );
+			wp_safe_redirect( db_dr_url( 'domains' ), 303 );
+			exit;
+		}
+		$ok = function ( $msg ) use ( $back ) {
+			db_dr_flash( $msg, 'ok' );
+			wp_safe_redirect( $back, 303 );
+			exit;
+		};
+		$fail = function ( $msg ) use ( $back ) {
+			db_dr_flash( $msg );
+			wp_safe_redirect( $back, 303 );
+			exit;
+		};
+		$res = function ( $r, $msg ) use ( $ok, $fail ) {
+			if ( is_wp_error( $r ) ) {
+				$fail( db_dr_customer_wp_error( $r, true )->get_error_message() );
+			}
+			$ok( $msg );
+		};
+
+		if ( 'acct_renew' === $action ) {
+			if ( ! in_array( $d['status'], array( 'Active', 'Grace' ), true ) ) {
+				$fail( 'This domain cannot be renewed online. Please contact Domain Brothers support.' );
+			}
+			// A renewal invoice may already exist (WHMCS creates them before expiry): pay that one.
+			$open = db_dr_unpaid_invoices_for( $cid, $d['domain'] );
+			if ( $open ) {
+				wp_safe_redirect( db_dr_url( 'pay', array( 'checkout' => db_dr_invoice_checkout( $email, $cid, $open[0], 'Renewal ' . $d['domain'] ) ) ), 303 );
+				exit;
+			}
+			$years = isset( $in['years'] ) ? max( 1, min( 10, (int) $in['years'] ) ) : 1;
+			$lock  = 'order_' . $email;
+			if ( ! db_dr_lock( $lock ) ) {
+				$fail( 'We are already working on a request. Please wait a moment.' );
+			}
+			try {
+				$r = db_dr_call( 'AddOrder', db_dr_renew_params( $cid, $d['domain'], $years, db_dr_settings()['payment_method'], function_exists( 'db_wl_ip' ) ? db_wl_ip() : '' ) );
+				if ( is_wp_error( $r ) && 'db_dr_unknown_outcome' === $r->get_error_code() ) {
+					db_dr_alert( 'A renewal order for a customer domain has an unknown outcome. Check WHMCS for an unpaid renewal invoice.' );
+					$fail( 'We could not confirm the renewal yet. Please check your invoices in a few minutes before trying again.' );
+				}
+				if ( is_wp_error( $r ) || empty( $r['invoiceid'] ) ) {
+					$fail( is_wp_error( $r ) ? db_dr_customer_wp_error( $r, true )->get_error_message() : 'We could not create the renewal. Please contact Domain Brothers support.' );
+				}
+				$co = db_dr_invoice_checkout( $email, $cid, (int) $r['invoiceid'], 'Renewal ' . $d['domain'] . ', ' . $years . ' yr' );
+				db_dr_update( 'checkouts', array( 'id' => $co ), array( 'order_id' => (int) ( $r['orderid'] ?? 0 ) ) );
+			} finally {
+				db_dr_unlock( $lock );
+			}
+			wp_safe_redirect( db_dr_url( 'pay', array( 'checkout' => $co ) ), 303 );
+			exit;
+		}
+
+		if ( 'Active' !== $d['status'] ) {
+			$fail( 'Changes are available once the domain is active.' );
+		}
+
+		switch ( $action ) {
+			case 'acct_autorenew':
+				$on = ! empty( $in['on'] );
+				$res( db_dr_call( 'UpdateClientDomain', array( 'domainid' => $d['id'], 'donotrenew' => $on ? 0 : 1 ) ), 'Auto-renew is now ' . ( $on ? 'on' : 'off' ) . '.' );
+				break;
+
+			case 'acct_ns':
+				if ( ! empty( $in['use_default'] ) ) {
+					$ns = db_dr_settings()['nameservers'];
+				} else {
+					list( $ns, $err ) = db_dr_parse_nameservers( isset( $in['ns'] ) && is_string( $in['ns'] ) ? $in['ns'] : '' );
+					if ( '' !== $err || count( $ns ) < 2 ) {
+						$fail( '' !== $err ? $err : 'Enter at least two name servers.' );
+					}
+				}
+				$p = array( 'domainid' => $d['id'] );
+				foreach ( array_values( $ns ) as $i => $hn ) {
+					$p[ 'ns' . ( $i + 1 ) ] = $hn;
+				}
+				$res( db_dr_call( 'DomainUpdateNameservers', $p ), 'Name servers saved. Changes can take up to 48 hours to spread.' );
+				break;
+
+			case 'acct_lock':
+				$lock = ! empty( $in['lock'] );
+				if ( ! $lock && empty( $in['confirm'] ) ) {
+					$fail( 'Tick the box to confirm the unlock.' );
+				}
+				$res( db_dr_call( 'DomainUpdateLockingStatus', array( 'domainid' => $d['id'], 'lockstatus' => $lock ? 1 : 0 ) ), 'Transfer lock is now ' . ( $lock ? 'on' : 'off' ) . '.' );
+				break;
+
+			case 'acct_contacts':
+				$wi = db_dr_call( 'DomainGetWhoisInfo', array( 'domainid' => $d['id'] ) );
+				if ( is_wp_error( $wi ) ) {
+					$fail( db_dr_customer_wp_error( $wi, true )->get_error_message() );
+				}
+				$before = db_dr_contact_groups( $wi );
+				$sent   = isset( $in['c'] ) && is_array( $in['c'] ) ? $in['c'] : array();
+				$groups = array();
+				foreach ( $before as $g => $fields ) {
+					foreach ( $fields as $k => $v ) {
+						// Only the registrar's own fields, all of them (guide 11.2).
+						$groups[ $g ][ $k ] = isset( $sent[ $g ][ $k ] ) && is_string( $sent[ $g ][ $k ] ) ? $sent[ $g ][ $k ] : $v;
+					}
+				}
+				if ( isset( $groups['Registrant'] ) && db_dr_contact_change_locks( $before['Registrant'] ?? array(), $groups['Registrant'] ) && empty( $in['ack_lock'] ) ) {
+					$fail( 'This change can lock the domain against transfers for 60 days. Tick the box to confirm.' );
+				}
+				$res( db_dr_call( 'DomainUpdateWhoisInfo', array( 'domainid' => $d['id'], 'xml' => db_dr_contacts_xml( $groups ) ) ), 'Contact details saved.' );
+				break;
+
+			case 'acct_epp_code':
+				if ( '' !== db_dr_epp_block_reason( $d, time(), false ) ) {
+					$fail( db_dr_epp_block_reason( $d, time(), false ) );
+				}
+				if ( ! function_exists( 'db_wl_send_code' ) || ! db_wl_send_code( $email ) ) {
+					$fail( 'We could not send a code right now. Please wait a few minutes and try again.' );
+				}
+				$ok( 'We e-mailed a 6-digit code to ' . $email . '. Enter it below.' );
+				break;
+
+			case 'acct_epp':
+				$code = isset( $in['code'] ) && is_string( $in['code'] ) ? $in['code'] : '';
+				if ( ! function_exists( 'db_wl_check_code' ) || ! db_wl_check_code( $email, $code ) ) {
+					$fail( 'That code did not work. Ask for a new one.' );
+				}
+				$why = db_dr_epp_block_reason( $d, time(), (bool) db_dr_unpaid_invoices_for( $cid, $d['domain'] ) );
+				if ( '' !== $why ) {
+					$fail( $why );
+				}
+				$r = db_dr_call( 'DomainRequestEPP', array( 'domainid' => $d['id'] ) );
+				if ( is_wp_error( $r ) ) {
+					$fail( db_dr_customer_wp_error( $r, true )->get_error_message() );
+				}
+				// Shown once in this same response; never stored, logged or redirected with.
+				global $db_dr_epp_once;
+				$db_dr_epp_once = array(
+					'id'   => $d['id'],
+					'code' => isset( $r['eppcode'] ) ? html_entity_decode( (string) $r['eppcode'], ENT_QUOTES, 'UTF-8' ) : '',
+				);
+				error_log( 'db-domainreg: transfer code requested for domain ' . (int) $d['id'] . ' by its owner' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				$_GET['view'] = 'domain';
+				$_GET['id']   = (string) $d['id'];
+				return; // Let WordPress render the page with the code in it.
+		}
+	},
+	6
+);
+
+/* ------------------------------------------------------------- Styles */
+
+add_action(
+	'wp_head',
+	function () {
+		if ( ! is_singular() ) {
+			return;
+		}
+		$post = get_post();
+		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) ) {
+			return;
+		}
+		echo '<style id="dbdr-account-css">'
+			. '.dbdr-tabs{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 20px;border-bottom:1px solid #e3e6ea}'
+			. '.dbdr-tabs a{padding:10px 2px;text-decoration:none;color:#444;border-bottom:3px solid transparent;font-weight:600}.dbdr-tabs a.is-on{color:#0b1f3a;border-color:#9bd14b}'
+			. '.dbdr-table-wrap{overflow-x:auto}.dbdr-table{width:100%;border-collapse:collapse;font-size:15px}'
+			. '.dbdr-table th,.dbdr-table td{padding:12px 10px;border-bottom:1px solid #e3e6ea;text-align:left;vertical-align:middle}.dbdr-table thead th{font-size:13px;color:#555;font-weight:600}'
+			. '.dbdr-table .num{text-align:right;font-variant-numeric:tabular-nums}.dbdr-table tbody th{font-weight:700}'
+			. '.dbdr-pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:#eef1f4;color:#344054}'
+			. '.dbdr-pill--active,.dbdr-pill--paid{background:#ecfdf3;color:#067647}.dbdr-pill--grace,.dbdr-pill--unpaid{background:#fff7e6;color:#8a5300}'
+			. '.dbdr-pill--redemption,.dbdr-pill--expired,.dbdr-pill--fraud,.dbdr-pill--cancelled{background:#fef3f2;color:#b42318}'
+			. '.dbdr-soon{font-size:12px;font-weight:700;color:#b54708}.dbdr-btn--sm{min-height:38px;padding:0 14px;font-size:14px}'
+			. '.dbdr-crumb{font-size:14px;margin:0 0 6px}.dbdr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 20px}'
+			. '.dbdr-facts div{border:1px solid #e3e6ea;border-radius:10px;padding:12px}.dbdr-facts dt{font-size:13px;color:#555}.dbdr-facts dd{margin:4px 0 0;font-weight:700}'
+			. '.dbdr-card{border:1px solid #e3e6ea;border-radius:12px;padding:18px;margin:0 0 16px;background:#fff}.dbdr-card h3{margin:0 0 8px;font-size:18px}.dbdr-card h4{margin:16px 0 4px}'
+			. '.dbdr-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.dbdr-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}'
+			. '.dbdr-inline select,.dbdr-codein{min-height:38px;border:1px solid #c9ced6;border-radius:8px;padding:0 8px}.dbdr-codein{width:110px;letter-spacing:.2em}'
+			. '.dbdr-epp{border:2px solid #9bd14b;background:#f7fdf0;border-radius:12px;padding:16px;margin:0 0 16px}.dbdr-code{font-size:20px;padding:6px 10px;background:#fff;border-radius:6px;word-break:break-all;user-select:all}'
+			. '.dbdr-filter a{margin-right:12px;font-weight:600}.dbdr-filter a.is-on{text-decoration:none;color:#0b1f3a}'
+			. '.dbdr-inv-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 16px}.dbdr-seller{font-style:normal;font-size:14px;text-align:right}'
+			. '@media print{.dbdr-tabs,.dbdr-crumb,.dbdr-preview,header,footer,nav,form,.dbdr-help{display:none!important}}'
+			. '</style>';
+	},
+	32
+);
