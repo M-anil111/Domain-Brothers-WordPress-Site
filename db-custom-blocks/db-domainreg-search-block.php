@@ -106,7 +106,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 			if ( 'free' === $st ) {
 				$h .= '<div class="dbse-hero dbse-hero--ok"><p class="dbse-k">Exact match &middot; Looks available</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p>'
 					. '<p>Nobody has registered this name yet, so it can be registered now as a new domain. It is not one of our premium listings.</p>'
-					. ( db_dr_is_on() ? '<a class="dbse-btn" href="' . esc_url( db_dr_url( '', array( 'q' => $in['name'] ) ) ) . '">Register ' . esc_html( $in['name'] ) . '</a>' : '<p class="dbse-note">New domain registrations at Domain Brothers are coming soon. Until then, any registrar can register it for you.</p>' )
+					. ( db_dr_is_on() ? '<a class="dbse-btn" href="' . esc_url( db_dr_url( '', array( 'q' => $in['name'] ) ) ) . '">Register ' . esc_html( $in['name'] ) . '</a>' : '<p>Want it? Our team can register it for you now, before someone else does.</p><a class="dbse-btn" href="' . esc_url( $acq( $in['name'] ) ) . '">Ask us to register it</a>' )
 					. '</div>';
 			} elseif ( 'taken' === $st ) {
 				$h .= '<div class="dbse-hero dbse-hero--taken"><p class="dbse-k">Exact match &middot; Taken</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p>'
