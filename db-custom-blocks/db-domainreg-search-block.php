@@ -53,41 +53,60 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 		if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
 			return 'unknown';
 		}
-		$cached = get_transient( 'db_dr_rdap_' . md5( $name ) );
-		if ( ! is_array( $cached ) ) {
-			$n = (int) get_transient( 'db_dr_rdap_budget' );
-			if ( $n >= 120 ) {
-				return 'unknown';
-			}
-			set_transient( 'db_dr_rdap_budget', $n + 1, 10 * MINUTE_IN_SECONDS );
+		// The answer is kept for ten minutes, so a name viewed again costs nothing.
+		$key = 'db_dr_st_' . md5( $name );
+		$hit = get_transient( $key );
+		if ( is_string( $hit ) && '' !== $hit ) {
+			return $hit;
 		}
-		list( $code, ) = db_dr_transfer_rdap( $name, microtime( true ) + 5 );
-		$tld           = strtolower( (string) substr( (string) strrchr( $name, '.' ), 1 ) );
-		if ( 200 === $code ) {
+		// DNS first: it is fast and needs no outside service. A registered, working name
+		// has name servers in its zone. Only trusted when DNS itself answers.
+		$dns = function_exists( 'checkdnsrr' ) && checkdnsrr( 'com.', 'NS' );
+		if ( $dns && checkdnsrr( $name . '.', 'NS' ) ) {
+			set_transient( $key, 'taken', 10 * MINUTE_IN_SECONDS );
 			return 'taken';
 		}
-		if ( 404 === $code && in_array( $tld, array( 'com', 'net', 'org', 'ca', 'io', 'co', 'info', 'biz', 'app', 'dev', 'xyz' ), true ) ) {
-			return 'free';
+		// No name servers: ask the registry, at most 60 times in a ten-minute window
+		// (a fixed window: the old counter pushed its own end out and never reset).
+		$code = null;
+		$b    = get_transient( 'db_dr_rdap_window' );
+		if ( ! is_array( $b ) || empty( $b['t'] ) || time() - (int) $b['t'] >= 10 * MINUTE_IN_SECONDS ) {
+			$b = array( 'n' => 0, 't' => time() );
 		}
-		// Some registries close the connection abruptly on "not found", which the host's
-		// OpenSSL reports as an error. Then DNS decides: a working registered name has
-		// name servers in its zone; a free one has none. Only when DNS itself answers.
-		if ( null === $code && function_exists( 'checkdnsrr' ) && checkdnsrr( 'com.', 'NS' ) ) {
-			return checkdnsrr( $name . '.', 'NS' ) ? 'taken' : 'free';
+		if ( (int) $b['n'] < 60 ) {
+			$b['n'] = (int) $b['n'] + 1;
+			set_transient( 'db_dr_rdap_window', $b, max( 1, 10 * MINUTE_IN_SECONDS - ( time() - (int) $b['t'] ) ) );
+			list( $code, ) = db_dr_transfer_rdap( $name, microtime( true ) + 5 );
 		}
-		return 'unknown';
+		$tld = strtolower( (string) substr( (string) strrchr( $name, '.' ), 1 ) );
+		$st  = 'unknown';
+		if ( 200 === $code ) {
+			$st = 'taken';
+		} elseif ( 404 === $code && in_array( $tld, array( 'com', 'net', 'org', 'ca', 'io', 'co', 'info', 'biz', 'app', 'dev', 'xyz' ), true ) ) {
+			$st = 'free';
+		} elseif ( null === $code && $dns ) {
+			// Some registries close the connection abruptly on "not found" (the host's OpenSSL
+			// reports an error), or the window is used up. No name servers then means it
+			// looks free; the page says "looks available", never "is available".
+			$st = 'free';
+		}
+		if ( 'unknown' !== $st ) {
+			set_transient( $key, $st, 10 * MINUTE_IN_SECONDS );
+		}
+		return $st;
 	}
 
 	/**
 	 * The "no dead end" panel for a search with no results.
 	 *
-	 * @param string $s Search as typed.
+	 * @param string $s      Search as typed.
+	 * @param bool   $inline Inside the registration page: links stay there, no second search box.
 	 * @return string
 	 */
-	function db_dr_search_empty_html( $s ) {
+	function db_dr_search_empty_html( $s, $inline = false ) {
 		$in   = db_dr_search_intent( $s );
-		$sq   = function ( $q ) {
-			return add_query_arg( array( 's' => $q, 'post_type' => 'domain' ), home_url( '/' ) );
+		$sq   = function ( $q ) use ( $inline ) {
+			return $inline ? db_dr_url( '', array( 'q' => $q ) ) : add_query_arg( array( 's' => $q, 'post_type' => 'domain' ), home_url( '/' ) );
 		};
 		$acq  = function ( $d ) {
 			return add_query_arg( 'domain', $d, home_url( '/acquire-premium-domain/' ) );
@@ -95,7 +114,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 		$h    = '<section class="dbse" aria-labelledby="dbse-h">';
 		if ( 'text' === $in['kind'] ) {
 			$h .= '<h1 id="dbse-h">No pages match &ldquo;' . esc_html( $s ) . '&rdquo;</h1><p class="dbse-lead">Try fewer words, or search for a domain name such as yourbrand.com.</p>';
-			return $h . db_dr_search_empty_form( '' ) . db_dr_search_empty_more() . '</section>';
+			return $h . ( $inline ? '' : db_dr_search_empty_form( '' ) . db_dr_search_empty_more() ) . '</section>';
 		}
 		$sld = $in['sld'];
 		$h  .= '<h1 id="dbse-h">' . esc_html( 'domain' === $in['kind'] ? $in['name'] : $sld ) . '</h1>';
@@ -145,7 +164,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 			array_unshift( $ideas, '<a href="' . esc_url( $sq( $sld . '.com' ) ) . '">' . esc_html( $sld . '.com' ) . '</a>', '<a href="' . esc_url( $sq( $sld . '.ca' ) ) . '">' . esc_html( $sld . '.ca' ) . '</a>' );
 		}
 		$h .= '<h2>Similar names to check</h2><p class="dbse-ideas">' . implode( ' ', $ideas ) . '</p>';
-		return $h . db_dr_search_empty_form( 'domain' === $in['kind'] ? $in['name'] : $sld ) . db_dr_search_empty_more() . '</section>';
+		return $h . ( $inline ? '' : db_dr_search_empty_form( 'domain' === $in['kind'] ? $in['name'] : $sld ) . db_dr_search_empty_more() ) . '</section>';
 	}
 
 	/**

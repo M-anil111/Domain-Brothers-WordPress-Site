@@ -499,7 +499,7 @@ add_shortcode(
 			$preview = '<p class="dbdr-preview" role="note"><strong>Test site:</strong> online ordering of new domains opens soon. You can search now, and our team registers a name for you on request.</p>';
 			// The cart and checkout stay closed.
 			if ( in_array( $view_key, array( 'cart', 'checkout', 'hosting' ), true ) ) {
-				return '<section class="dbdr dbdr--checkout">' . $preview . '<div class="dbx"><h2 class="dbdr-h">Ordering opens soon</h2><p class="dbx-lead">Tell us the name you want and our team registers it for you.</p><a class="dbdr-btn" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Search domains</a></div></section>';
+				return '<section class="dbdr dbdr--checkout">' . $preview . '<div class="dbx"><h2 class="dbdr-h">Ordering opens soon</h2><p class="dbx-lead">Tell us the name you want and our team registers it for you.</p><a class="dbdr-btn" style="display:inline-flex;align-items:center;color:#fff;text-decoration:none;margin-right:14px" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Search domains</a></div></section>';
 			}
 		}
 
@@ -532,7 +532,7 @@ add_shortcode(
 			} else {
 				if ( $show && function_exists( 'db_dr_search_empty_html' ) ) {
 					// No price list yet: registry status, our premium matches and ideas (the site-search panel).
-					$html .= str_replace( array( '<h1 ', '</h1>' ), array( '<h2 ', '</h2>' ), db_dr_search_empty_html( $q ) );
+					$html .= str_replace( array( '<h1 ', '</h1>' ), array( '<h2 ', '</h2>' ), db_dr_search_empty_html( $q, true ) );
 				} else {
 					$found = db_dr_search( $q );
 					$html .= db_dr_results_html( $found, $q );
