@@ -626,6 +626,10 @@ if ( ! function_exists( 'db_acct_render' ) ) {
 			$url = 'saved' === $key ? home_url( '/my-wishlist/' ) : add_query_arg( 'tab', $key, home_url( '/my-wishlist/' ) );
 			$h  .= '<a href="' . esc_url( $url ) . '" class="db-ac-tab' . ( $tab === $key ? ' is-on' : '' ) . '"' . ( $tab === $key ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . $extra . '</a>';
 		}
+		// Domains and billing live on the registration page; the tabs link to them (while on sale).
+		if ( function_exists( 'db_dr_scope' ) && db_dr_scope()['register'] && function_exists( 'db_dr_url' ) ) {
+			$h .= '<a href="' . esc_url( db_dr_url( 'domains' ) ) . '" class="db-ac-tab">My domains</a><a href="' . esc_url( db_dr_url( 'invoices' ) ) . '" class="db-ac-tab">Billing</a>';
+		}
 		// Selling lives on its own page (/seller/); the account tabs link to it so it is never hidden.
 		if ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
 			$is_seller = function_exists( 'db_seller_get' ) && db_seller_get( $email );

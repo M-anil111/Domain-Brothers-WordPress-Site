@@ -261,6 +261,16 @@ if ( ! function_exists( 'db_acct_menu_links' ) ) {
 			array( 'Profile', add_query_arg( 'tab', 'profile', $page ), 'user' ),
 		);
 		$links = array_values( array_filter( $links ) );
+		// Domains, hosting and billing first, as on a registrar's account menu (while on sale).
+		$sc = function_exists( 'db_dr_scope' ) ? db_dr_scope() : array( 'register' => false, 'hosting' => false );
+		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
+			$top = array( array( 'My domains', db_dr_url( 'domains' ), 'globe' ) );
+			if ( ! empty( $sc['hosting'] ) ) {
+				$top[] = array( 'My hosting', db_dr_url( 'myhosting' ), 'server' );
+			}
+			$top[] = array( 'Billing and invoices', db_dr_url( 'invoices' ), 'bill' );
+			$links = array_merge( $top, $links );
+		}
 		if ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
 			$email   = function_exists( 'db_wl_email' ) ? db_wl_email() : '';
 			$seller  = '' !== $email && function_exists( 'db_seller_get' ) && db_seller_get( $email );
@@ -318,6 +328,9 @@ if ( ! function_exists( 'db_acct_icon' ) ) {
 			'tag'   => '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.500" cy="7.500" r="1.500"/>',
 			'card'  => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
 			'out'   => '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/>',
+			'globe' => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.700 3.800 5.700 3.800 9s-1.300 6.300-3.800 9c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3z"/>',
+			'server' => '<rect x="4" y="4" width="16" height="7" rx="1.500"/><rect x="4" y="13" width="16" height="7" rx="1.500"/><path d="M8 7.500h.01M8 16.500h.01"/>',
+			'bill' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
 		);
 		return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ( $p[ $key ] ?? '' ) . '</svg>';
 	}

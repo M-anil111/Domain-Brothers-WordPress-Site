@@ -133,7 +133,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		}
 		$tabs['invoices'] = 'Invoices';
 		$tabs['account']  = 'Account details';
-		$h    = '<nav class="dbdr-tabs" aria-label="Your domain account">';
+		$h    = '<nav class="dbdr-tabs" aria-label="Your domain account"><a href="' . esc_url( home_url( '/my-wishlist/' ) ) . '">&larr; My account</a>';
 		foreach ( $tabs as $k => $label ) {
 			$h .= '<a href="' . esc_url( db_dr_url( $k ) ) . '"' . ( $k === $current ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		}
@@ -179,6 +179,12 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			return null;
 		}
 		$gate = db_dr_account_gate();
+		if ( is_string( $gate ) && db_dr_customer_email() !== '' && in_array( $v, array( 'invoices', 'invoice', 'account' ), true ) ) {
+			// Signed in, no order yet: say what will appear here instead of "No domains yet".
+			$gate = 'account' === $v
+				? '<h2 class="dbdr-h">Your details are added with your first order</h2><p>The name, address and phone you enter at checkout are kept here, and you can change them at any time. Your sign-in e-mail and newsletter choices are in <a href="' . esc_url( add_query_arg( 'tab', 'profile', home_url( '/my-wishlist/' ) ) ) . '">your profile</a>.</p>'
+				: '<h2 class="dbdr-h">No invoices yet</h2><p>Every order and renewal invoice appears here, with a receipt you can download.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Find a domain</a>';
+		}
 		if ( is_string( $gate ) ) {
 			return db_dr_account_nav( 'invoice' === $v || 'invoices' === $v ? 'invoices' : ( 'account' === $v ? 'account' : 'domains' ) ) . $gate;
 		}
