@@ -106,12 +106,9 @@ if ( ! function_exists( 'db_dr_client_row' ) ) {
 		$s = db_dr_settings();
 
 		// One worker per e-mail at a time (two tabs, double clicks).
-		$lock = 'db_dr_clock_' . md5( $email );
-		if ( ! add_option( $lock, time(), '', 'no' ) ) {
-			if ( (int) get_option( $lock ) > time() - 120 ) {
-				return new WP_Error( 'db_dr_duplicate', 'We are already setting up your account. Please wait a moment.' );
-			}
-			update_option( $lock, time(), false ); // stale lock from a crashed request
+		$lock = 'client_' . $email;
+		if ( ! db_dr_lock( $lock ) ) {
+			return new WP_Error( 'db_dr_duplicate', 'We are already setting up your account. Please wait a moment.' );
 		}
 		try {
 			for ( $guard = 0; $guard < 6; $guard++ ) {
@@ -183,7 +180,7 @@ if ( ! function_exists( 'db_dr_client_row' ) ) {
 			}
 			return new WP_Error( 'db_dr_api', 'Something went wrong. Please try again, or contact Domain Brothers support.' );
 		} finally {
-			delete_option( $lock );
+			db_dr_unlock( $lock );
 		}
 	}
 
@@ -329,47 +326,124 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 	 */
 	function db_dr_search( $q ) {
 		$s   = db_dr_settings();
-		$out = array( 'error' => '', 'notice' => '', 'sld' => '', 'results' => array() );
+		$out = array( 'error' => '', 'notice' => '', 'reg_error' => '', 'sld' => '', 'results' => array(), 'premium' => array() );
 		$pr  = db_dr_get_pricing();
 		if ( is_wp_error( $pr ) ) {
-			$out['error'] = db_dr_customer_wp_error( $pr )->get_error_message();
-			return $out;
+			// Premium listings still show; standard registration says it is unavailable.
+			$out['reg_error'] = db_dr_customer_wp_error( $pr )->get_error_message();
+			$pr               = array();
 		}
-		// Only extensions with a USD price can be sold.
+		// Only extensions with a USD price can be registered.
 		$sold     = array_values( array_filter( $s['tlds'], function ( $t ) use ( $pr ) { return isset( $pr[ $t ] ); } ) );
 		$promoted = array_values( array_intersect( $s['promoted_tlds'], $sold ) );
-		$p        = db_dr_parse_search( $q, $sold, $promoted, 8 );
+		$p        = db_dr_parse_search( $q, $sold ? $sold : $s['tlds'], $sold ? $promoted : $s['promoted_tlds'], 8 );
 		if ( '' === $p['sld'] ) {
 			$out['error'] = $p['error'];
 			return $out;
 		}
 		$out['sld']    = $p['sld'];
-		$out['notice'] = $p['error'];
+		$out['notice'] = $sold ? $p['error'] : '';
 
-		$todo   = array();
-		$status = array();
+		// Our premium listings: the exact names, and related names containing the search.
+		$exact = array();
 		foreach ( $p['tlds'] as $t ) {
-			$d = $p['sld'] . $t;
-			$c = get_transient( 'db_dr_whois_' . md5( $d ) );
-			if ( is_string( $c ) ) {
-				$status[ $d ] = $c;
-			} else {
-				$todo[ $d ] = array( 'domain' => $d );
-			}
+			$exact[] = $p['sld'] . $t;
 		}
-		if ( $todo ) {
-			foreach ( db_dr_call_parallel( 'DomainWhois', $todo ) as $d => $r ) {
-				$st           = is_wp_error( $r ) ? 'unknown' : db_dr_whois_status( $r );
-				$status[ $d ] = $st;
-				if ( 'unknown' !== $st ) {
-					set_transient( 'db_dr_whois_' . md5( $d ), $st, 2 * MINUTE_IN_SECONDS );
+		$typed_full = '' !== $p['typed_raw'] ? $p['sld'] . $p['typed_raw'] : '';
+		if ( '' !== $typed_full && ! in_array( $typed_full, $exact, true ) ) {
+			array_unshift( $exact, $typed_full );
+		}
+		$prem = db_dr_premium_lookup( $exact, $p['sld'] );
+
+		$status = array();
+		if ( $sold ) {
+			$todo = array();
+			foreach ( $p['tlds'] as $t ) {
+				$d = $p['sld'] . $t;
+				if ( isset( $prem['exact'][ $d ] ) ) {
+					continue; // ours: no registry check needed
+				}
+				$c = get_transient( 'db_dr_whois_' . md5( $d ) );
+				if ( is_string( $c ) ) {
+					$status[ $d ] = $c;
+				} else {
+					$todo[ $d ] = array( 'domain' => $d );
+				}
+			}
+			if ( $todo ) {
+				foreach ( db_dr_call_parallel( 'DomainWhois', $todo ) as $d => $r ) {
+					$st           = is_wp_error( $r ) ? 'unknown' : db_dr_whois_status( $r );
+					$status[ $d ] = $st;
+					if ( 'unknown' !== $st ) {
+						set_transient( 'db_dr_whois_' . md5( $d ), $st, 2 * MINUTE_IN_SECONDS );
+					}
 				}
 			}
 		}
-		foreach ( $p['tlds'] as $t ) {
-			$d                = $p['sld'] . $t;
-			$out['results'][] = db_dr_result_row( $d, $status[ $d ], $pr[ $t ] );
+		$rows = array();
+		if ( '' !== $typed_full && isset( $prem['exact'][ $typed_full ] ) && ! in_array( $p['typed_raw'], $p['tlds'], true ) ) {
+			$rows[] = array( 'domain' => $typed_full, 'status' => 'unknown' ); // replaced by the premium row below
 		}
+		foreach ( $p['tlds'] as $t ) {
+			$d = $p['sld'] . $t;
+			if ( isset( $prem['exact'][ $d ] ) ) {
+				$rows[] = array( 'domain' => $d, 'status' => 'unknown' );
+			} elseif ( $sold && isset( $pr[ $t ] ) ) {
+				$rows[] = db_dr_result_row( $d, isset( $status[ $d ] ) ? $status[ $d ] : 'unknown', $pr[ $t ] );
+			}
+		}
+		$out['results'] = db_dr_merge_premium( $rows, $prem['exact'] );
+		$out['premium'] = $prem['related'];
+		return $out;
+	}
+
+	/**
+	 * Our premium listings for a search.
+	 *
+	 * @param string[] $exact Exact names to look up.
+	 * @param string   $sld   Search without extension (related names contain it).
+	 * @return array{exact:array<string,array<string,mixed>>,related:array<int,array<string,mixed>>}
+	 */
+	function db_dr_premium_lookup( array $exact, $sld ) {
+		global $wpdb;
+		$out = array( 'exact' => array(), 'related' => array() );
+		$exact = array_values( array_unique( array_map( 'strtolower', $exact ) ) );
+		$ids   = array();
+		if ( $exact ) {
+			$ph  = implode( ',', array_fill( 0, count( $exact ), '%s' ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
+			$ids = array_merge( $ids, (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'domain' AND post_status = 'publish' AND post_password = '' AND post_title IN ($ph)", $exact ) ) );
+		}
+		if ( strlen( $sld ) >= 3 ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$ids = array_merge( $ids, (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'domain' AND post_status = 'publish' AND post_password = '' AND post_title LIKE %s ORDER BY CHAR_LENGTH(post_title) ASC LIMIT 40", '%' . $wpdb->esc_like( $sld ) . '%' ) ) );
+		}
+		$related = array();
+		foreach ( array_unique( array_map( 'intval', $ids ) ) as $id ) {
+			$post = get_post( $id );
+			if ( ! $post || ( function_exists( 'db_acct_sellable' ) && ! db_acct_sellable( $post ) ) ) {
+				continue;
+			}
+			$name = strtolower( trim( $post->post_title ) );
+			if ( function_exists( 'db_stripe_domain_taken' ) && db_stripe_domain_taken( $name ) ) {
+				continue; // sold or on an active payment plan
+			}
+			$state = function_exists( 'db_listing_state' ) ? db_listing_state( $post ) : 'offer';
+			$price = 'standard' === $state && function_exists( 'db_dd_price' ) ? (float) db_dd_price( $post->ID ) : 0.0;
+			$item  = array(
+				'domain'    => $name,
+				'price'     => $price > 0 ? $price : 0.0,
+				'state'     => $price > 0 ? 'standard' : 'offer',
+				'url'       => get_permalink( $post ),
+				'offer_url' => function_exists( 'db_op_url' ) ? db_op_url( $name ) : add_query_arg( 'd', $name, home_url( '/make-an-offer/' ) ),
+			);
+			if ( in_array( $name, $exact, true ) ) {
+				$out['exact'][ $name ] = $item;
+			} else {
+				$related[] = $item;
+			}
+		}
+		$out['related'] = db_dr_rank_premium( $related, $sld, array_keys( $out['exact'] ), 6 );
 		return $out;
 	}
 
@@ -388,82 +462,159 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 add_shortcode(
 	'db_domain_register',
 	function () {
-		if ( ! db_dr_can_search() ) {
+		$view_key = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		// The order's own pages stay reachable for its owner even while the search is off
+		// (a payment taken just before switching off must still show its confirmation).
+		if ( ! db_dr_can_search() && ! in_array( $view_key, array( 'pay', 'done' ), true ) ) {
 			return '';
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true );
 		}
-		$q    = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_GET['q'] ) ), 0, 120 ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$html = '<section class="dbdr" aria-labelledby="dbdr-h">';
-		if ( ! db_dr_is_on() ) {
-			$html .= '<p class="dbdr-preview" role="note"><strong>Preview:</strong> only administrators see this page. Domain registration is switched off.</p>';
+		$preview = db_dr_is_on() || ! current_user_can( 'manage_options' ) ? '' : '<p class="dbdr-preview" role="note"><strong>Preview:</strong> only administrators see this page. Domain registration is switched off.</p>';
+
+		// Checkout steps (cart, details, payment, confirmation).
+		if ( function_exists( 'db_dr_view' ) ) {
+			$view = db_dr_view();
+			if ( null !== $view ) {
+				return '<section class="dbdr dbdr--checkout">' . $preview . $view . '</section>';
+			}
 		}
-		$html .= '<h2 id="dbdr-h" class="dbdr-h">Register a new domain</h2>'
+
+		$q    = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_GET['q'] ) ), 0, 120 ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$html = '<section class="dbdr" aria-labelledby="dbdr-h">' . $preview
+			. '<h2 id="dbdr-h" class="dbdr-h">Find your perfect domain</h2>'
 			. '<form class="dbdr-form" method="get" action="' . esc_url( get_permalink() ) . '" role="search">'
-			. '<label class="dbdr-label" for="dbdr-q">Find your domain</label>'
+			. '<label class="dbdr-label" for="dbdr-q">Type the name you want</label>'
 			. '<div class="dbdr-row"><input id="dbdr-q" name="q" type="search" value="' . esc_attr( $q ) . '" placeholder="yourbrand or yourbrand.com" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required>'
-			. '<button type="submit" class="dbdr-btn">Search</button></div></form>';
+			. '<button type="submit" class="dbdr-btn">Search domains</button></div></form>';
+		if ( function_exists( 'db_dr_flash_html' ) ) {
+			$html .= db_dr_flash_html();
+		}
 
 		if ( '' !== $q ) {
 			$ip = function_exists( 'db_wl_ip' ) ? db_wl_ip() : '';
 			if ( function_exists( 'db_wl_allow' ) && ! db_wl_allow( 'dbdr_search_' . $ip, 30, MINUTE_IN_SECONDS ) ) {
 				$html .= '<p class="dbdr-msg" role="alert">Too many searches in a minute. Please wait a moment and try again.</p>';
 			} else {
-				$r = db_dr_search( $q );
-				$html .= db_dr_results_html( $r );
+				$html .= db_dr_results_html( db_dr_search( $q ), $q );
 			}
 		}
-		$html .= '<p class="dbdr-note">Prices are in US dollars per year, before any applicable tax. Renewal prices are shown before you buy. '
-			. 'Looking for a name someone already owns? <a href="' . esc_url( home_url( '/acquire-premium-domain/' ) ) . '">Our brokers can approach the owner</a>, or browse <a href="' . esc_url( home_url( '/all-domains/' ) ) . '">premium domains for sale</a>.</p>';
+		$html .= db_dr_cart_bar_html();
+		$html .= '<p class="dbdr-note">Prices are in US dollars, before any applicable tax. The renewal price is shown before you buy. '
+			. 'Want a name someone already owns? <a href="' . esc_url( home_url( '/acquire-premium-domain/' ) ) . '">Our brokers can approach the owner</a>, or browse <a href="' . esc_url( home_url( '/all-domains/' ) ) . '">premium domains for sale</a>.</p>';
 		return $html . '</section>';
 	}
 );
 
 if ( ! function_exists( 'db_dr_results_html' ) ) {
 	/**
-	 * Results list.
+	 * Results: the exact match first as a large card, then more options.
 	 *
 	 * @param array<string,mixed> $r From db_dr_search().
+	 * @param string              $q The search, to come back to after adding to the cart.
 	 * @return string
 	 */
-	function db_dr_results_html( array $r ) {
+	function db_dr_results_html( array $r, $q = '' ) {
 		if ( '' !== $r['error'] ) {
 			return '<p class="dbdr-msg" role="alert">' . esc_html( $r['error'] ) . '</p>';
 		}
+		$in_cart = function_exists( 'db_dr_cart' ) ? wp_list_pluck( db_dr_cart(), 'd' ) : array();
+		$added   = isset( $_GET['added'] ) ? strtolower( sanitize_text_field( wp_unslash( $_GET['added'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$button  = function ( $row, $big = false ) use ( $in_cart, $q ) {
+			if ( in_array( $row['domain'], $in_cart, true ) ) {
+				return '<a class="dbdr-btn dbdr-btn--in' . ( $big ? ' dbdr-btn--lg' : '' ) . '" href="' . esc_url( db_dr_url( 'cart' ) ) . '"><span aria-hidden="true">&#10003;</span> In cart</a>';
+			}
+			return '<form method="post" action="' . esc_url( db_dr_url() ) . '" class="dbdr-addf">' . db_dr_form_fields( 'add' )
+				. '<input type="hidden" name="dbdr_domain" value="' . esc_attr( $row['domain'] ) . '"><input type="hidden" name="back" value="' . esc_attr( $q ) . '">'
+				. '<button type="submit" class="dbdr-btn' . ( $big ? ' dbdr-btn--lg' : '' ) . '">Add to cart<span class="screen-reader-text"> ' . esc_html( $row['domain'] ) . '</span></button></form>';
+		};
+		$price = function ( $row ) {
+			$per = 1 === (int) $row['price_years'] ? '/yr' : ' for ' . (int) $row['price_years'] . ' years';
+			return '<span class="dbdr-price">' . esc_html( db_dr_money( $row['price'] ) ) . '<small>' . esc_html( $per ) . '</small></span>'
+				. ( null !== $row['renew'] ? '<span class="dbdr-renew">Renews at ' . esc_html( db_dr_money( $row['renew'] ) ) . '/yr</span>' : '' );
+		};
+
+		$prem_buy = function ( $row, $big = false ) {
+			$lg = $big ? ' dbdr-btn--lg' : '';
+			if ( 'standard' === $row['state'] ) {
+				return '<span class="dbdr-price">' . esc_html( db_dr_money( $row['price'] ) ) . '</span><a class="dbdr-btn' . $lg . '" href="' . esc_url( $row['url'] ) . '">Buy now<span class="screen-reader-text"> ' . esc_html( $row['domain'] ) . '</span></a>'
+					. '<a class="dbdr-link" href="' . esc_url( $row['offer_url'] ) . '">Make an offer</a>';
+			}
+			return '<span class="dbdr-price dbdr-price--offer">Open to offers</span><a class="dbdr-btn' . $lg . '" href="' . esc_url( $row['offer_url'] ) . '">Make an offer<span class="screen-reader-text"> on ' . esc_html( $row['domain'] ) . '</span></a>'
+				. '<a class="dbdr-link" href="' . esc_url( $row['url'] ) . '">Details</a>';
+		};
 		$h = '<div class="dbdr-results" aria-live="polite">';
+		if ( '' !== $added && in_array( $added, $in_cart, true ) ) {
+			$h .= '<p class="dbdr-flash dbdr-flash--ok" role="status">' . esc_html( $added ) . ' is in your cart.</p>';
+		}
 		if ( '' !== $r['notice'] ) {
 			$h .= '<p class="dbdr-msg">' . esc_html( $r['notice'] ) . '</p>';
 		}
-		$h      .= '<ul class="dbdr-list">';
-		$any_off = false;
-		foreach ( $r['results'] as $row ) {
-			$d  = esc_html( $row['domain'] );
-			$h .= '<li class="dbdr-item dbdr-' . esc_attr( $row['status'] ) . '"><span class="dbdr-name">' . $d . '</span>';
-			if ( 'available' === $row['status'] ) {
-				$per = 1 === (int) $row['price_years'] ? '/yr' : ' for ' . (int) $row['price_years'] . ' years';
-				$h  .= '<span class="dbdr-state">Available</span><span class="dbdr-price">' . esc_html( db_dr_money( $row['price'] ) . $per ) . '</span>';
-				if ( null !== $row['renew'] ) {
-					$h .= '<span class="dbdr-renew">Renews at ' . esc_html( db_dr_money( $row['renew'] ) ) . '/yr</span>';
-				}
-				$h .= '<button type="button" class="dbdr-btn dbdr-add" disabled aria-describedby="dbdr-soon">Add to cart</button>';
-			} elseif ( 'unavailable' === $row['status'] ) {
-				$any_off = true;
-				$h      .= '<span class="dbdr-state">Taken</span><a class="dbdr-link" href="' . esc_url( add_query_arg( 'domain', $row['domain'], home_url( '/acquire-premium-domain/' ) ) ) . '">Ask us to acquire it</a>';
+		$rows  = $r['results'];
+		$first = array_shift( $rows );
+		if ( $first ) {
+			$d = esc_html( $first['domain'] );
+			if ( 'premium' === $first['status'] ) {
+				$h .= '<div class="dbdr-hero dbdr-hero--prem"><p class="dbdr-hero-k"><span class="dbdr-badge">Premium</span> Exact match · Available from Domain Brothers</p><p class="dbdr-hero-name">' . $d . '</p>'
+					. '<p class="dbdr-hero-sub">An established name sold by Domain Brothers, with a secure transfer' . ( 'standard' === $first['state'] ? ' and payment plans' : '' ) . '.</p><div class="dbdr-hero-buy">' . $prem_buy( $first, true ) . '</div></div>';
+			} elseif ( 'available' === $first['status'] ) {
+				$h .= '<div class="dbdr-hero dbdr-hero--ok"><p class="dbdr-hero-k">Exact match · Available</p><p class="dbdr-hero-name">' . $d . '</p><div class="dbdr-hero-buy">' . $price( $first ) . $button( $first, true ) . '</div></div>';
+			} elseif ( 'unavailable' === $first['status'] ) {
+				$h .= '<div class="dbdr-hero dbdr-hero--taken"><p class="dbdr-hero-k">Exact match · Taken</p><p class="dbdr-hero-name">' . $d . '</p><p>Someone already owns this name. Our brokers can contact the owner for you, confidentially.</p>'
+					. '<a class="dbdr-btn dbdr-btn--ghost" href="' . esc_url( add_query_arg( 'domain', $first['domain'], home_url( '/acquire-premium-domain/' ) ) ) . '">Ask us to acquire it</a></div>';
 			} else {
-				$h .= '<span class="dbdr-state">Could not check right now</span>';
+				$h .= '<div class="dbdr-hero"><p class="dbdr-hero-name">' . $d . '</p><p>We could not check this name right now. Please try again in a minute.</p></div>';
 			}
-			$h .= '</li>';
 		}
-		$h .= '</ul><p id="dbdr-soon" class="dbdr-note">Checkout opens soon.</p>';
-		if ( $any_off && '' !== $r['sld'] ) {
+		if ( $rows ) {
+			$h .= '<h3 class="dbdr-sub">More options</h3><ul class="dbdr-list">';
+			foreach ( $rows as $row ) {
+				$h .= '<li class="dbdr-item dbdr-' . esc_attr( $row['status'] ) . '"><span class="dbdr-name">' . esc_html( $row['domain'] ) . '</span>';
+				if ( 'premium' === $row['status'] ) {
+					$h .= '<span class="dbdr-badge">Premium</span>' . $prem_buy( $row );
+				} elseif ( 'available' === $row['status'] ) {
+					$h .= $price( $row ) . $button( $row );
+				} elseif ( 'unavailable' === $row['status'] ) {
+					$h .= '<span class="dbdr-state">Taken</span><a class="dbdr-link" href="' . esc_url( add_query_arg( 'domain', $row['domain'], home_url( '/acquire-premium-domain/' ) ) ) . '">Ask us to acquire it</a>';
+				} else {
+					$h .= '<span class="dbdr-state">Could not check right now</span>';
+				}
+				$h .= '</li>';
+			}
+			$h .= '</ul>';
+		}
+		if ( '' !== $r['reg_error'] ) {
+			$h .= '<p class="dbdr-msg">New registrations are unavailable right now. ' . esc_html( $r['reg_error'] ) . '</p>';
+		}
+		if ( ! empty( $r['premium'] ) ) {
+			$h .= '<h3 class="dbdr-sub">Premium domains for &ldquo;' . esc_html( $r['sld'] ) . '&rdquo;</h3><p class="dbdr-help">Established names from our marketplace. Bought with Buy now or an offer, then transferred to you.</p><ul class="dbdr-list dbdr-list--prem">';
+			foreach ( $r['premium'] as $row ) {
+				$h .= '<li class="dbdr-item dbdr-premium"><span class="dbdr-name">' . esc_html( $row['domain'] ) . '</span><span class="dbdr-badge">Premium</span>' . $prem_buy( $row ) . '</li>';
+			}
+			$h .= '</ul><p class="dbdr-more"><a href="' . esc_url( home_url( '/all-domains/' ) ) . '">See all premium domains</a></p>';
+		}
+		if ( '' !== $r['sld'] ) {
 			$links = array();
 			foreach ( db_dr_suggestions( $r['sld'] ) as $n ) {
-				$links[] = '<a href="' . esc_url( add_query_arg( 'q', $n, get_permalink() ) ) . '">' . esc_html( $n ) . '</a>';
+				$links[] = '<a href="' . esc_url( add_query_arg( 'q', $n, db_dr_url() ) ) . '">' . esc_html( $n ) . '</a>';
 			}
-			$h .= '<p class="dbdr-sugg">Other ideas: ' . implode( ', ', $links ) . '</p>';
+			$h .= '<p class="dbdr-sugg">Try also: ' . implode( ' · ', $links ) . '</p>';
 		}
 		return $h . '</div>';
+	}
+
+	/**
+	 * Bar under the results while the cart has names.
+	 *
+	 * @return string
+	 */
+	function db_dr_cart_bar_html() {
+		$n = function_exists( 'db_dr_cart' ) ? count( db_dr_cart() ) : 0;
+		if ( ! $n ) {
+			return '';
+		}
+		return '<div class="dbdr-bar" role="region" aria-label="Cart"><span>' . (int) $n . ' domain' . ( 1 === $n ? '' : 's' ) . ' in your cart</span><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Continue to cart</a></div>';
 	}
 }
 
@@ -495,7 +646,18 @@ add_action(
 			. '.dbdr-state{font-size:14px;font-weight:600}'
 			. '.dbdr-available .dbdr-state{color:#067647}.dbdr-unavailable .dbdr-state{color:#6b7280}'
 			. '.dbdr-price{font-weight:700;font-variant-numeric:tabular-nums}.dbdr-renew{font-size:13px;color:#555}'
-			. '.dbdr-msg{margin:16px 0 0}.dbdr-note,.dbdr-sugg{font-size:14px;color:#444;margin:12px 0 0}'
+			. '.dbdr-msg{margin:16px 0 0}'
+			. '.dbdr-hero{margin:24px 0 8px;padding:24px;border-radius:14px;border:2px solid #e3e6ea;background:#fff}.dbdr-hero--ok{border-color:#9bd14b;background:#f7fdf0}'
+			. '.dbdr-hero-k{margin:0;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#067647}.dbdr-hero--taken .dbdr-hero-k{color:#6b7280}'
+			. '.dbdr-hero-name{margin:4px 0 12px;font-size:clamp(24px,4vw,36px);font-weight:800;word-break:break-all}'
+			. '.dbdr-hero-buy{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}.dbdr-hero .dbdr-price{font-size:24px}'
+			. '.dbdr-price small{font-size:.6em;font-weight:600;color:#555}.dbdr-btn--lg{min-height:52px;padding:0 28px;font-size:17px}'
+			. '.dbdr-btn--in{background:#067647}'
+			. '.dbdr-hero--prem{border-color:#c9a227;background:#fffbea}.dbdr-hero--prem .dbdr-hero-k{color:#8a6d00}.dbdr-hero-sub{margin:0 0 12px;color:#444}'
+			. '.dbdr-badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#c9a227;color:#1f1600;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:none;margin-right:6px}'
+			. '.dbdr-price--offer{font-weight:600;color:#444}.dbdr-help{font-size:14px;color:#555;margin:4px 0 0}.dbdr-addf{margin:0}.dbdr-sub{font-size:18px;margin:24px 0 0}'
+			. '.dbdr-bar{position:sticky;bottom:12px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 0;padding:12px 16px;border-radius:12px;background:#0b1f3a;color:#fff;box-shadow:0 8px 24px rgba(11,31,58,.25)}'
+			. '.dbdr-bar .dbdr-btn{background:#9bd14b;color:#0b1f3a}.dbdr-note,.dbdr-sugg{font-size:14px;color:#444;margin:12px 0 0}'
 			. '</style>';
 	},
 	30
