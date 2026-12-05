@@ -211,7 +211,7 @@ if ( ! function_exists( 'db_acct_meta_changed' ) ) {
 		$was_off = in_array( (string) $old, array( 'sold', 'not_for_sale' ), true ) || 'sold' === strtolower( (string) $old );
 		$is_sold = 'sold' === strtolower( trim( (string) $new ) );
 		if ( $is_sold && ! $was_off ) {
-			db_acct_notify( $post_id, 'sold', $name . ' has been sold.' );
+			db_acct_notify( $post_id, 'sold', (string) apply_filters( 'db_acct_sold_message', $name . ' has been sold.', $name ) );
 		} elseif ( 'db_listing_state' === $key && 'not_for_sale' === $new && 'not_for_sale' !== (string) $old ) {
 			db_acct_notify( $post_id, 'status', $name . ' is no longer for sale.' );
 		} elseif ( $was_off && ! $is_sold && 'not_for_sale' !== $new ) {

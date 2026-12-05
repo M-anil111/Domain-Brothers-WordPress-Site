@@ -444,8 +444,11 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 		if ( is_wp_error( $d ) ) {
 			return;
 		}
-		$nt = $wpdb->prefix . 'db_dr_notices';
-		foreach ( db_dr_domains( $d ) as $dom ) {
+		$nt   = $wpdb->prefix . 'db_dr_notices';
+		$doms = db_dr_domains( $d );
+		/** Expired-name notes and the monthly list (db-domainreg-salesmail-block.php). */
+		do_action( 'db_dr_client_domains', $c, $doms, $now, $tz );
+		foreach ( $doms as $dom ) {
 			$exp = db_dr_whmcs_ts( $dom['expirydate'], $tz );
 			if ( $dom['userid'] !== $cid || 'Active' !== $dom['status'] || $dom['autorenew'] || ! $exp || $exp < $now - 5 * DAY_IN_SECONDS ) {
 				continue;

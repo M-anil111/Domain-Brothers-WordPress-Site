@@ -414,6 +414,8 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 		}
 		$out['results'] = db_dr_merge_premium( $rows, $prem['exact'] );
 		$out['premium'] = $prem['related'];
+		/** A finished search (the follow-up e-mail remembers a signed-in customer's free name). */
+		do_action( 'db_dr_search_done', $out );
 		return $out;
 	}
 

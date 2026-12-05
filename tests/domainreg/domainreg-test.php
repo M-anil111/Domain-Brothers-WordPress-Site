@@ -545,5 +545,33 @@ check( 'move request: cleaned fields', array() === $me && 'acme.com' === $mf['Do
 check( 'move request: domain and a choice are required', 2 === count( db_dr_migrate_fields( array( 'site' => 'not a name' ) )[1] ) );
 check( 'move request: passwords are refused', 1 === count( db_dr_migrate_fields( array( 'site' => 'acme.com', 'what' => array( 'website' ), 'notes' => 'cPanel password: hunter2' ) )[1] ) );
 
+// ---- Sales e-mails: expired names, monthly list, search follow-up, sellers.
+$D = 86400;
+check( 'expired: nothing on the day, then notes after 1, 7 and 20 days', 0 === db_dr_expired_stage( 1000000, 0, 1000000 + 3600 ) && 1 === db_dr_expired_stage( 1000000, 0, 1000000 + $D ) && 2 === db_dr_expired_stage( 1000000, 1, 1000000 + 8 * $D ) && 3 === db_dr_expired_stage( 1000000, 0, 1000000 + 21 * $D ) );
+check( 'expired: a note is not repeated, none after 30 days or without a date', 0 === db_dr_expired_stage( 1000000, 1, 1000000 + 3 * $D ) && 0 === db_dr_expired_stage( 1000000, 0, 1000000 + 31 * $D ) && 0 === db_dr_expired_stage( 0, 0, 1000000 ) );
+$xc = db_dr_expired_copy( 1, 'acme.com', '3 May 2027' );
+$xr = db_dr_expired_copy( 2, 'acme.com', '3 May 2027', 'Redemption' );
+check( 'expired copy: names the domain and date, no prices or day counts promised', false !== strpos( $xc[0], 'acme.com' ) && false !== strpos( $xc[1], '3 May 2027' ) && ! preg_match( '/\$|\d+ days/', $xc[1] . db_dr_expired_copy( 3, 'a.com', 'x' )[1] ) );
+check( 'expired copy: redemption says a restore fee applies and asks to reply', false !== strpos( $xr[1], 'restore fee' ) && false !== strpos( $xr[1], 'Reply' ) );
+$soon = db_dr_expiring_soon(
+	array(
+		array( 'domain' => 'late.com', 'exp' => 5000000 + 80 * $D, 'autorenew' => true, 'status' => 'Active' ),
+		array( 'domain' => 'soon.com', 'exp' => 5000000 + 10 * $D, 'autorenew' => false, 'status' => 'Active' ),
+		array( 'domain' => 'far.com', 'exp' => 5000000 + 100 * $D, 'autorenew' => true, 'status' => 'Active' ),
+		array( 'domain' => 'gone.com', 'exp' => 5000000 - $D, 'autorenew' => true, 'status' => 'Active' ),
+		array( 'domain' => 'pending.com', 'exp' => 5000000 + 5 * $D, 'autorenew' => true, 'status' => 'Pending' ),
+	),
+	5000000
+);
+check( 'expiring soon: active names inside 90 days, soonest first', array( 'soon.com', 'late.com' ) === array_column( $soon, 'domain' ) );
+$dg = db_dr_expiring_digest( $soon, 'https://x.test/my' );
+check( 'monthly list: counts, auto-renew state per name, link', 0 === strpos( $dg[0], '2 of your domains' ) && false !== strpos( $dg[1], 'soon.com' ) && false !== strpos( $dg[1], '(auto-renew is off)' ) && false !== strpos( $dg[1], '(renews automatically)' ) && false !== strpos( $dg[1], '1 of them will not renew by itself' ) && false !== strpos( $dg[1], 'https://x.test/my' ) );
+check( 'monthly list: not for a single name', array( '', '' ) === db_dr_expiring_digest( array_slice( $soon, 0, 1 ), 'u' ) );
+check( 'search follow-up: a day after the search, within three days', ! db_dr_search_followup_due( 1000, 0, 1000 + 3600 ) && db_dr_search_followup_due( 1000, 0, 1000 + $D ) && ! db_dr_search_followup_due( 1000, 0, 1000 + 4 * $D ) );
+check( 'search follow-up: once per search, at most one in 14 days', ! db_dr_search_followup_due( 1000, 1000 + $D, 1000 + 2 * $D ) && ! db_dr_search_followup_due( 1000 + 5 * $D, 1000 + $D, 1000 + 6 * $D ) && db_dr_search_followup_due( 1000 + 20 * $D, 1000 + $D, 1000 + 21 * $D ) );
+check( 'search follow-up: first free name, never a premium or taken one', 'acme.ca' === db_dr_search_first_free( array( 'results' => array( array( 'domain' => 'acme.com', 'status' => 'premium' ), array( 'domain' => 'acme.net', 'status' => 'taken' ), array( 'domain' => 'Acme.ca', 'status' => 'available' ) ) ) ) && '' === db_dr_search_first_free( array() ) );
+$so = db_dr_seller_offer_copy( 1, 'https://x.test/t', 'https://x.test/r' );
+check( 'seller note: singular count, both links, no supplier name', false !== strpos( $so[1], 'You list 1 domain name for sale' ) && false !== strpos( $so[1], 'https://x.test/t' ) && false !== strpos( $so[1], 'https://x.test/r' ) && '' === db_dr_brand_leak( $so[1] ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

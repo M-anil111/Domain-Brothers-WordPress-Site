@@ -3163,4 +3163,157 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		return array( 'title' => '', 'description' => '' );
 	}
+
+	/* ------------------------------------------------ Sales e-mails: expired names, digest, search follow-up, sellers */
+
+	/**
+	 * Which "your name has expired" note is due (1, 2 or 3), or 0.
+	 * Notes go out 1, 7 and 20 days after the expiry date and stop after 30 days.
+	 *
+	 * @param int $expired Expiry time.
+	 * @param int $sent    Notes already sent for this expiry.
+	 * @param int $now     Current time.
+	 * @return int
+	 */
+	function db_dr_expired_stage( $expired, $sent, $now ) {
+		$age = (int) $now - (int) $expired;
+		if ( (int) $expired <= 0 || $age < 86400 || $age > 30 * 86400 ) {
+			return 0;
+		}
+		$passed = 0;
+		foreach ( array( 1, 7, 20 ) as $d ) {
+			if ( $age >= $d * 86400 ) {
+				$passed++;
+			}
+		}
+		return $passed > (int) $sent ? $passed : 0;
+	}
+
+	/**
+	 * Subject and text for an expired-name note. No promise about prices or
+	 * deadlines: those differ per extension and are set by the registry.
+	 *
+	 * @param int    $stage  1 to 3.
+	 * @param string $name   Domain.
+	 * @param string $date   Expiry date for display.
+	 * @param string $status WHMCS status ('Expired', 'Grace', 'Redemption').
+	 * @return array{0:string,1:string}
+	 */
+	function db_dr_expired_copy( $stage, $name, $date, $status = 'Expired' ) {
+		$name = (string) $name;
+		if ( 'redemption' === strtolower( (string) $status ) ) {
+			return array(
+				$name . ' can still be restored',
+				$name . ' expired on ' . $date . ' and is now in the registry\'s redemption period. It can still be restored, but the registry adds a restore fee on top of the renewal. Reply to this e-mail and we will tell you the exact cost before you decide.',
+			);
+		}
+		$lead = $name . ' expired on ' . $date . ', so the website and e-mail on it have stopped working. You can still renew it and keep the name.';
+		switch ( (int) $stage ) {
+			case 1:
+				return array( $name . ' has expired: renew it to bring it back', $lead );
+			case 2:
+				return array( $name . ' is still waiting for you', $lead . ' The sooner the better: after the renewal window the registry adds a restore fee, and later it releases the name to the public.' );
+			default:
+				return array( 'Last note about ' . $name, $lead . ' This is our last note about it. If the name is released, anyone can register it and we cannot get it back for you.' );
+		}
+	}
+
+	/**
+	 * Names that expire within the coming days, soonest first.
+	 *
+	 * @param array<int,array<string,mixed>> $rows Rows with domain, exp (time), autorenew, status.
+	 * @param int                            $now  Current time.
+	 * @param int                            $days Window.
+	 * @return array<int,array{domain:string,exp:int,autorenew:bool}>
+	 */
+	function db_dr_expiring_soon( array $rows, $now, $days = 90 ) {
+		$out = array();
+		foreach ( $rows as $r ) {
+			$exp = isset( $r['exp'] ) ? (int) $r['exp'] : 0;
+			if ( ! is_array( $r ) || empty( $r['domain'] ) || 'Active' !== ( $r['status'] ?? '' ) || $exp < (int) $now || $exp > (int) $now + (int) $days * 86400 ) {
+				continue;
+			}
+			$out[] = array( 'domain' => (string) $r['domain'], 'exp' => $exp, 'autorenew' => ! empty( $r['autorenew'] ) );
+		}
+		usort(
+			$out,
+			function ( $a, $b ) {
+				return $a['exp'] === $b['exp'] ? strcmp( $a['domain'], $b['domain'] ) : $a['exp'] - $b['exp'];
+			}
+		);
+		return $out;
+	}
+
+	/**
+	 * Subject and text of the monthly "expiring soon" list. Empty for fewer than
+	 * two names: one name already gets its own reminders.
+	 *
+	 * @param array<int,array{domain:string,exp:int,autorenew:bool}> $soon From db_dr_expiring_soon().
+	 * @param string                                                  $url  My domains.
+	 * @return array{0:string,1:string}
+	 */
+	function db_dr_expiring_digest( array $soon, $url ) {
+		if ( count( $soon ) < 2 ) {
+			return array( '', '' );
+		}
+		$manual = 0;
+		$lines  = array();
+		foreach ( array_slice( $soon, 0, 25 ) as $s ) {
+			$manual += $s['autorenew'] ? 0 : 1;
+			$lines[] = '- ' . $s['domain'] . ': ' . gmdate( 'j F Y', $s['exp'] ) . ( $s['autorenew'] ? ' (renews automatically)' : ' (auto-renew is off)' );
+		}
+		$more = count( $soon ) > 25 ? "\n- and " . ( count( $soon ) - 25 ) . ' more in My domains' : '';
+		$body = count( $soon ) . " of your domain names expire in the next 90 days:\n\n" . implode( "\n", $lines ) . $more
+			. "\n\n" . ( $manual ? $manual . ' of them will not renew by ' . ( 1 === $manual ? 'itself' : 'themselves' ) . '. Renew or turn auto-renew on:' : 'They all renew automatically. Check the details any time:' )
+			. "\n" . $url;
+		return array( count( $soon ) . ' of your domains expire in the next 90 days', $body );
+	}
+
+	/**
+	 * Whether a remembered search is due for its one follow-up: a day after the
+	 * search, not after three days, and at most one follow-up in 14 days.
+	 *
+	 * @param int $searched  Time of the search.
+	 * @param int $last_sent Time of the last follow-up to this customer (0 for none).
+	 * @param int $now       Current time.
+	 * @return bool
+	 */
+	function db_dr_search_followup_due( $searched, $last_sent, $now ) {
+		$age = (int) $now - (int) $searched;
+		return (int) $searched > (int) $last_sent && $age >= 86400 && $age <= 3 * 86400 && ( ! $last_sent || (int) $now - (int) $last_sent >= 14 * 86400 );
+	}
+
+	/**
+	 * First name in a search result that can be registered ('' for none).
+	 *
+	 * @param array<string,mixed> $result Search result (results rows with domain, status).
+	 * @return string
+	 */
+	function db_dr_search_first_free( array $result ) {
+		foreach ( (array) ( $result['results'] ?? array() ) as $r ) {
+			if ( is_array( $r ) && 'available' === ( $r['status'] ?? '' ) && ! empty( $r['domain'] ) && empty( $r['premium'] ) ) {
+				return strtolower( (string) $r['domain'] );
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Subject and text of the one-time note to sellers about holding their names with us.
+	 *
+	 * @param int    $count    Verified names the seller lists with us.
+	 * @param string $transfer Transfer page.
+	 * @param string $register Search page.
+	 * @return array{0:string,1:string}
+	 */
+	function db_dr_seller_offer_copy( $count, $transfer, $register ) {
+		$count = max( 1, (int) $count );
+		return array(
+			'Keep the names you sell with us in one place',
+			'You list ' . $count . ' domain name' . ( 1 === $count ? '' : 's' ) . " for sale with Domain Brothers. You can now hold them here as well: register, renew and transfer names in the same account you sell from.\n\n"
+				. "- One account for selling, renewals and DNS\n- Renewal reminders before a listed name expires\n- A faster handover to the buyer when a name sells, because the name is already here\n\n"
+				. "Transfer names in (most transfers add a year to the name):\n" . $transfer . "\n\nRegister a new name:\n" . $register
+				. "\n\nNothing changes for your listings if you leave your names where they are.",
+		);
+	}
 }
