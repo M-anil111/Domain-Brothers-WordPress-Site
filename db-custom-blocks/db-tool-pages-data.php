@@ -93,6 +93,42 @@ return array(
 		'related'  => array( 'domain-age-checker', 'domain-expiry-checker', 'domain-extension-checker' ),
 	),
 
+	'whois-lookup' => array(
+		'name'     => 'WHOIS Lookup',
+		'title'    => 'WHOIS Lookup: Who Owns a Domain? Free Check',
+		'meta'     => 'Free WHOIS lookup for any domain: registrar, registration and expiry dates, status and name servers from the official registry record.',
+		'kw'       => 'whois lookup',
+		'lead'     => 'Look up any domain\'s WHOIS record: the registrar, when it was registered, when it expires, its status and its name servers.',
+		'parts'    => array( 'registry' ),
+		'show'     => array( 'Registry record', 'Age and expiry' ),
+		'button'   => 'Look up WHOIS',
+		'steps'    => array(
+			array( 'Enter a domain', 'Type the full name, for example yourbrand.com.' ),
+			array( 'See the WHOIS record', 'Registrar, dates, status and name servers come from the registry itself.' ),
+			array( 'Decide what to do next', 'Free? Register it. Taken? Our brokers can contact the owner for you.' ),
+		),
+		'sections' => array(
+			array( 'What a WHOIS lookup shows', array(
+				'A WHOIS record is the public registration data for a domain name: which registrar it is registered with, when it was created, when it expires, its status codes and the name servers it uses. Registries now publish this data through RDAP, the modern replacement for WHOIS, and this page reads it directly from the registry.',
+			) ),
+			array( 'Can WHOIS tell me who owns a domain?', array(
+				'Usually not by name. Since privacy rules such as the GDPR, registrars hide the owner\'s name, e-mail and address from the public record. The record still shows the registrar and the dates, which tell you whether a name is in use and when it could next change hands.',
+				'If you want to buy a domain someone already owns, you do not need their details. Domain Brothers\' brokers contact the owner for you, keep your identity private and negotiate the price.',
+			) ),
+			array( 'What if the domain is not registered?', array(
+				'If the registry has no record, nobody owns the name and it can be registered as a new domain. Search for it to see the price and the other extensions that are free.',
+			) ),
+		),
+		'faqs'     => array(
+			array( 'Is a WHOIS lookup free?', 'Yes. The registration record of a domain is public, and this lookup is free with no sign-up.' ),
+			array( 'Why is the owner\'s name hidden in the WHOIS record?', 'Registrars redact personal details to protect privacy, as data protection laws require. The registrar, dates and status remain public.' ),
+			array( 'What is the difference between WHOIS and RDAP?', 'WHOIS is the original text service; RDAP is its structured replacement that registries now run. They show the same kind of registration data.' ),
+			array( 'How do I contact the owner of a domain?', 'Most records hide the owner\'s contact details. A broker can reach the owner through the registrar and other channels; Domain Brothers does this for you, confidentially.' ),
+			array( 'What do the status codes mean?', '"client transfer prohibited" means the registrar has locked the name against transfers, a normal protection. "pending delete" means the name is about to be released.' ),
+		),
+		'related'  => array( 'domain-registration-lookup', 'domain-expiry-checker', 'domain-age-checker' ),
+	),
+
 	'domain-expiry-checker' => array(
 		'name'     => 'Domain Expiry Date Checker',
 		'title'    => 'Check Domain Name Expiry Date (Free)',

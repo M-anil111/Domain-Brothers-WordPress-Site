@@ -73,6 +73,25 @@ add_filter(
 	26
 );
 
+/* ------------------------------------------------------- Short addresses */
+
+// Registrar-style short addresses (/whois/, ...). Only when nothing else lives there.
+add_action(
+	'template_redirect',
+	function () {
+		if ( ! is_404() ) {
+			return;
+		}
+		$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$map  = apply_filters( 'db_dr_short_paths', array( 'whois' => function_exists( 'db_tp_url' ) ? db_tp_url( 'whois-lookup' ) : '' ) );
+		if ( isset( $map[ $path ] ) && '' !== $map[ $path ] ) {
+			wp_safe_redirect( $map[ $path ], 301 );
+			exit;
+		}
+	},
+	1
+);
+
 /* ---------------------------------------------------- Header and drawer */
 
 add_filter(
@@ -119,6 +138,28 @@ add_filter(
 		}
 		return $panels;
 	}
+);
+
+// Tools that work for everyone, registrations on or off: WHOIS in the Domains panel.
+add_filter(
+	'db_header_panels',
+	function ( $panels ) {
+		if ( ! is_array( $panels ) || ! function_exists( 'db_tp_url' ) ) {
+			return $panels;
+		}
+		foreach ( $panels as $i => $p ) {
+			if ( isset( $p['label'], $p['cols'] ) && 'Domains' === $p['label'] && is_array( $p['cols'] ) ) {
+				foreach ( $p['cols'] as $j => $col ) {
+					if ( is_array( $col ) && isset( $col[0], $col[1] ) && 'Find and follow' === $col[0] && is_array( $col[1] ) ) {
+						array_splice( $panels[ $i ]['cols'][ $j ][1], 1, 0, array( array( 'WHOIS lookup', db_tp_url( 'whois-lookup' ), 'Registrar, dates and status of any domain' ) ) );
+					}
+				}
+				break;
+			}
+		}
+		return $panels;
+	},
+	9
 );
 
 /* --------------------------------------------------------------- llms.txt */
