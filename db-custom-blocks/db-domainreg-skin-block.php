@@ -97,7 +97,7 @@ if ( ! function_exists( 'db_dr_view_customize' ) ) {
 			return '<p class="dbdr-help">Nothing to customize.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Go to your cart</a>';
 		}
 		$h = db_dr_flash_html() . '<p class="dbcz-added"><span aria-hidden="true">&#10003;</span> Added to cart</p><p class="dbcz-kind">Domain registration</p>'
-			. '<h2 class="dbdr-h dbcz-h">Customize ' . esc_html( 1 === count( $reg ) ? $reg[0]['d'] : 'your ' . count( $reg ) . ' domains' ) . '</h2>'
+			. '<h2 class="dbdr-h dbcz-h">' . esc_html( 1 === count( $reg ) ? $reg[0]['d'] : count( $reg ) . ' domains' ) . '</h2>'
 			. '<form class="dbcz" method="post" action="' . esc_url( db_dr_url( 'cart' ) ) . '">' . db_dr_form_fields( 'update' ) . '<input type="hidden" name="privacy_sent" value="1">';
 		foreach ( $reg as $l ) {
 			$d   = $l['d'];
