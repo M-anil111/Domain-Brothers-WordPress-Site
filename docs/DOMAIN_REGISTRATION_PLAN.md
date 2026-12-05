@@ -37,8 +37,8 @@ Rules carried over unchanged:
 | 3 | **Search and pricing**: `/register-a-domain/` page, `DomainWhois` for the promoted extensions, prices from `GetTLDPricing` (cached 1 hour), per-IP rate limit | **Built (3.150.65)**: shortcode `[db_domain_register]` on the private page `/register-a-domain/` (administrators only until switched on); parallel `DomainWhois`; prices cached 30 min, answers 2 min; 30 searches a minute per IP. Needs the staging API to test | Prices match the WHMCS admin; 8 extensions checked in under 3 s |
 | 4 | **Cart and checkout**: cart in our table, contact details and .ca fields, `AddOrder` once per checkout (lock + stored order ID), `GetInvoice` for the real total | **Built (3.150.69)**: `db-domainreg-checkout-block.php` | One order and one invoice per checkout, even with double clicks and timeouts |
 | 5 | **Payments**: Stripe PaymentIntent for the invoice total; the webhook records `AddInvoicePayment` exactly once; reconcile job for missed webhooks | **Built (3.150.69)** | Invoice Paid exactly once; a closed browser is still recorded by the webhook |
-| 6 | **My domains**: list, name servers, WHOIS contacts, lock, EPP code, auto-renew (`UpdateClientDomain`), renewals as invoices | | Every action works on a test domain; ownership tests pass |
-| 7 | **Billing**: invoice list and PDF with our seller block | | PDF totals match WHMCS; no Host IT Smart text |
+| 6 | **My domains**: list, name servers, WHOIS contacts, lock, EPP code, auto-renew (`UpdateClientDomain`), renewals as invoices | **Built (3.150.72)**: `db-domainreg-account-block.php` | Every action works on a test domain; ownership tests pass |
+| 7 | **Billing**: invoice list and PDF with our seller block | **Built (3.150.72)**: invoice list, detail with our seller block, print to PDF | PDF totals match WHMCS; no Host IT Smart text |
 | 8 | **E-mails and sync**: our templates (order received, registered, renewal due, expiry); hourly sync of domain and invoice status | | Each template fires once; zero WHMCS e-mails in the test inbox |
 | 9 | **Hardening**: guide section 15 checklist, section 16 review, section 17.4 test scenarios, launch on staging WHMCS first | | All scenarios pass on the staging WHMCS |
 
@@ -162,6 +162,9 @@ payment form needs a script.
   A payment already taken is still recorded if registration is switched off afterwards.
 - **Admin:** an Orders table (with Resolve, optionally linking the real WHMCS order) and a
   Payments table.
+
+Sales features (bundles, saved carts, abandoned-cart e-mails, automatic renewals and more) are
+planned in `docs/DOMAIN_REVENUE_PLAN.md`.
 
 ## Open risks
 
