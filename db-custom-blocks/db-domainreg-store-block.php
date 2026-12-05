@@ -465,7 +465,7 @@ add_shortcode(
 		$view_key = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		// The order's own pages stay reachable for its owner even while the search is off
 		// (a payment taken just before switching off must still show its confirmation).
-		if ( ! db_dr_can_search() && ! in_array( $view_key, array( 'pay', 'done' ), true ) ) {
+		if ( ! db_dr_can_search() && ! in_array( $view_key, array( 'pay', 'done', 'domains', 'domain', 'invoices', 'invoice' ), true ) ) {
 			return '';
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {

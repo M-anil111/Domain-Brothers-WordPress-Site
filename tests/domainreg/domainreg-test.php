@@ -239,5 +239,36 @@ check( 'typed extension kept for premium lookup even if not sold', '.xyz' === db
 
 check( 'payment date does not defeat the duplicate-payment lock', db_dr_write_lock_key( 'AddInvoicePayment', array( 'invoiceid' => 80, 'transid' => 'pi_1', 'date' => '2026-12-05 10:00:00' ) ) === db_dr_write_lock_key( 'AddInvoicePayment', array( 'invoiceid' => 80, 'transid' => 'pi_1', 'date' => '2026-12-05 10:00:07' ) ) );
 
+// ---- Stage 6: my domains.
+$gd = array( 'domains' => array( 'domain' => array(
+	array( 'id' => '2210', 'userid' => '1042', 'domainname' => 'Acme.com', 'status' => 'Active', 'regdate' => '2026-01-10', 'expirydate' => '2027-01-10', 'donotrenew' => 0, 'idprotection' => 1, 'regperiod' => '1', 'recurringamount' => '14.99' ),
+	array( 'id' => '2211', 'userid' => '1042', 'domainname' => 'acme.ca', 'status' => 'Pending Registration', 'regdate' => '2026-12-01', 'donotrenew' => '1' ),
+	array( 'userid' => '1042' ),
+) ) );
+$dl = db_dr_domains( $gd );
+check( 'domains read, malformed rows dropped', 2 === count( $dl ) && 2210 === $dl[0]['id'] && 'acme.com' === $dl[0]['domain'] && 1042 === $dl[0]['userid'] && 14.99 === $dl[0]['renewal'] );
+check( 'auto-renew is the opposite of donotrenew', true === $dl[0]['autorenew'] && false === $dl[1]['autorenew'] );
+check( 'status labels are ours', 'Being registered' === db_dr_domain_status_label( 'Pending Registration' ) && 'Expired: renew now' === db_dr_domain_status_label( 'Grace' ) && 'Contact us' === db_dr_domain_status_label( 'Weird' ) );
+$now = strtotime( '2026-12-05 00:00:00 UTC' );
+check( 'transfer code: active and older than 60 days', '' === db_dr_epp_block_reason( $dl[0], $now, false ) );
+check( 'transfer code: refused inside 60 days', '' !== db_dr_epp_block_reason( array_merge( $dl[0], array( 'regdate' => '2026-11-01' ) ), $now, false ) );
+check( 'transfer code: refused when not active or with an open invoice', '' !== db_dr_epp_block_reason( $dl[1], $now, false ) && '' !== db_dr_epp_block_reason( $dl[0], $now, true ) );
+$iv = array( 'items' => array( array( 'description' => 'Domain Renewal - acme.com - 1 Year/s', 'amount' => 14.99 ) ) );
+check( 'invoice mentions the exact name only', db_dr_invoice_mentions( $iv, 'acme.com' ) && ! db_dr_invoice_mentions( $iv, 'me.com' ) && ! db_dr_invoice_mentions( $iv, 'acme.co' ) );
+$cg = db_dr_contact_groups( array( 'result' => 'success', 'Registrant' => array( 'Full Name' => 'Ada L', 'Email' => 'a@b.co', '<bad>' => 'x', 'Nested' => array( 1 ) ), 'Admin' => array( 'Full Name' => 'Ada L' ), 'Other' => array( 'x' => 'y' ) ) );
+check( 'contact groups: known groups, safe keys, scalar values', array( 'Registrant', 'Admin' ) === array_keys( $cg ) && array( 'Full Name', 'Email' ) === array_keys( $cg['Registrant'] ) );
+$xml = db_dr_contacts_xml( array( 'Registrant' => array( 'Full Name' => 'A & B <Co>', 'Email' => 'a@b.co', 'bad key!' => 'x' ), 'Hacker' => array( 'x' => 'y' ) ) );
+check( 'contacts XML: escaped, spaces to underscores, unknown groups and bad keys dropped', '<contactdetails><Registrant><Full_Name>A &amp; B &lt;Co&gt;</Full_Name><Email>a@b.co</Email></Registrant></contactdetails>' === $xml );
+check( 'contacts XML parses', false !== simplexml_load_string( $xml ) );
+check( 'registrant name or e-mail change can lock', db_dr_contact_change_locks( array( 'Full Name' => 'A', 'City' => 'X' ), array( 'Full Name' => 'B', 'City' => 'X' ) ) && db_dr_contact_change_locks( array( 'Email' => 'a@b.co' ), array( 'Email' => 'c@d.co' ) ) );
+check( 'address change does not lock', ! db_dr_contact_change_locks( array( 'Full Name' => 'A', 'City' => 'X' ), array( 'Full Name' => 'A', 'City' => 'Y' ) ) );
+$rp = db_dr_renew_params( 1042, 'acme.com', 3, 'mailin', '203.0.113.9' );
+check( 'renewal order: keyed by name, no new-domain lines, no e-mails', 3 === $rp['domainrenewals[acme.com]'] && ! isset( $rp['domain[0]'] ) && 1 === $rp['noemail'] && 1 === $rp['noinvoiceemail'] );
+check( 'renewal years clamped', 10 === db_dr_renew_params( 1, 'a.com', 99, 'm', '' )['domainrenewals[a.com]'] && 1 === db_dr_renew_params( 1, 'a.com', 0, 'm', '' )['domainrenewals[a.com]'] );
+
+// ---- Stage 7: billing.
+$il = db_dr_invoices( array( 'invoices' => array( 'invoice' => array( array( 'id' => '80', 'userid' => '1042', 'date' => '2026-12-05', 'duedate' => '2026-12-05', 'total' => '40.65', 'status' => 'Unpaid' ), array( 'userid' => '1' ) ) ) ) );
+check( 'invoices read', 1 === count( $il ) && 80 === $il[0]['id'] && 1042 === $il[0]['userid'] && 40.65 === $il[0]['total'] && 'Unpaid' === $il[0]['status'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

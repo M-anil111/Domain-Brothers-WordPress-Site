@@ -27,6 +27,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-store-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-checkout-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-checkout-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-account-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-account-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 

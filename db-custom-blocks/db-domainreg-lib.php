@@ -1389,4 +1389,210 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		);
 		return array_slice( $items, 0, max( 0, (int) $max ) );
 	}
+
+	/* ------------------------------------------------ Stage 6: my domains */
+
+	/**
+	 * Domains from a GetClientsDomains response.
+	 *
+	 * @param array<string,mixed> $data Response.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_domains( array $data ) {
+		$out  = array();
+		$list = isset( $data['domains']['domain'] ) && is_array( $data['domains']['domain'] ) ? $data['domains']['domain'] : array();
+		foreach ( $list as $d ) {
+			if ( ! is_array( $d ) || empty( $d['id'] ) || empty( $d['domainname'] ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'          => (int) $d['id'],
+				'userid'      => (int) ( $d['userid'] ?? 0 ),
+				'domain'      => strtolower( (string) $d['domainname'] ),
+				'status'      => (string) ( $d['status'] ?? '' ),
+				'regdate'     => (string) ( $d['regdate'] ?? '' ),
+				'expirydate'  => (string) ( $d['expirydate'] ?? '' ),
+				'nextduedate' => (string) ( $d['nextduedate'] ?? '' ),
+				'autorenew'   => empty( $d['donotrenew'] ),
+				'idprotection' => ! empty( $d['idprotection'] ),
+				'regperiod'   => (int) ( $d['regperiod'] ?? 1 ),
+				'renewal'     => round( (float) ( $d['recurringamount'] ?? 0 ), 2 ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Customer-facing status label.
+	 *
+	 * @param string $status WHMCS domain status.
+	 * @return string
+	 */
+	function db_dr_domain_status_label( $status ) {
+		$map = array(
+			'Active'               => 'Active',
+			'Pending'              => 'Being registered',
+			'Pending Registration' => 'Being registered',
+			'Pending Transfer'     => 'Transfer in progress',
+			'Grace'                => 'Expired: renew now',
+			'Redemption'           => 'Expired: contact us to recover',
+			'Expired'              => 'Expired',
+			'Transferred Away'     => 'Transferred away',
+			'Cancelled'            => 'Cancelled',
+			'Fraud'                => 'On hold: contact us',
+		);
+		return isset( $map[ $status ] ) ? $map[ $status ] : 'Contact us';
+	}
+
+	/**
+	 * Why the transfer code cannot be given out now (guide 11.3), or ''.
+	 *
+	 * @param array<string,mixed> $d          Domain from db_dr_domains().
+	 * @param int                 $now        Unix time.
+	 * @param bool                $has_unpaid An unpaid invoice mentions this domain.
+	 * @return string
+	 */
+	function db_dr_epp_block_reason( array $d, $now, $has_unpaid ) {
+		if ( 'Active' !== $d['status'] ) {
+			return 'Transfer codes are only available for active domains.';
+		}
+		$reg = strtotime( (string) $d['regdate'] . ' 00:00:00 UTC' );
+		if ( ! $reg || $now - $reg < 60 * 86400 ) {
+			return 'Registries do not allow a transfer in the first 60 days after registration or a transfer.';
+		}
+		if ( $has_unpaid ) {
+			return 'Pay the open invoice for this domain first.';
+		}
+		return '';
+	}
+
+	/**
+	 * Whether an invoice includes this domain (description match, whole name).
+	 *
+	 * @param array<string,mixed> $inv    db_dr_invoice() result.
+	 * @param string              $domain Name.
+	 * @return bool
+	 */
+	function db_dr_invoice_mentions( array $inv, $domain ) {
+		$re = '/(^|[^a-z0-9.\-])' . preg_quote( strtolower( (string) $domain ), '/' ) . '($|[^a-z0-9\-])/';
+		foreach ( $inv['items'] as $it ) {
+			if ( preg_match( $re, strtolower( (string) $it['description'] ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Contact groups from DomainGetWhoisInfo, keeping the registrar's own keys.
+	 *
+	 * @param array<string,mixed> $data Response.
+	 * @return array<string,array<string,string>>
+	 */
+	function db_dr_contact_groups( array $data ) {
+		$out = array();
+		foreach ( array( 'Registrant', 'Admin', 'Tech', 'Billing' ) as $g ) {
+			if ( empty( $data[ $g ] ) || ! is_array( $data[ $g ] ) ) {
+				continue;
+			}
+			foreach ( $data[ $g ] as $k => $v ) {
+				if ( is_string( $k ) && is_scalar( $v ) && preg_match( '/^[A-Za-z][A-Za-z0-9 _\-]{0,40}$/', $k ) ) {
+					$out[ $g ][ $k ] = (string) $v;
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * DomainUpdateWhoisInfo XML (guide 11.2). Every field of each group is sent;
+	 * element names are the registrar's keys with spaces as underscores.
+	 *
+	 * @param array<string,array<string,string>> $groups Group => key => value.
+	 * @return string
+	 */
+	function db_dr_contacts_xml( array $groups ) {
+		$x = '<contactdetails>';
+		foreach ( $groups as $g => $fields ) {
+			if ( ! in_array( $g, array( 'Registrant', 'Admin', 'Tech', 'Billing' ), true ) ) {
+				continue;
+			}
+			$x .= '<' . $g . '>';
+			foreach ( $fields as $k => $v ) {
+				$el = str_replace( array( ' ', '-' ), '_', (string) $k );
+				if ( ! preg_match( '/^[A-Za-z][A-Za-z0-9_]{0,40}$/', $el ) ) {
+					continue;
+				}
+				$v  = preg_replace( '/[^\P{C}]+/u', '', (string) $v );
+				$x .= '<' . $el . '>' . htmlspecialchars( mb_substr( trim( $v ), 0, 200 ), ENT_XML1 | ENT_QUOTES, 'UTF-8' ) . '</' . $el . '>';
+			}
+			$x .= '</' . $g . '>';
+		}
+		return $x . '</contactdetails>';
+	}
+
+	/**
+	 * Whether a contact change touches the fields that can start a 60-day transfer
+	 * lock for .com/.net (registrant name, organisation or e-mail).
+	 *
+	 * @param array<string,string> $before Registrant before.
+	 * @param array<string,string> $after  Registrant after.
+	 * @return bool
+	 */
+	function db_dr_contact_change_locks( array $before, array $after ) {
+		foreach ( $after as $k => $v ) {
+			if ( preg_match( '/name|organi[sz]ation|company|e-?mail/i', $k ) && trim( (string) ( $before[ $k ] ?? '' ) ) !== trim( (string) $v ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * AddOrder parameters for renewing one domain (guide 9.3; VERIFY on a test domain).
+	 *
+	 * @param int    $client_id Client.
+	 * @param string $domain    Name.
+	 * @param int    $years     Years.
+	 * @param string $method    Payment method system name.
+	 * @param string $ip        Customer IP.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_renew_params( $client_id, $domain, $years, $method, $ip ) {
+		return array(
+			'clientid'                         => (int) $client_id,
+			'paymentmethod'                    => (string) $method,
+			'domainrenewals[' . $domain . ']' => max( 1, min( 10, (int) $years ) ),
+			'clientip'                         => (string) $ip,
+			'noemail'                          => 1,
+			'noinvoiceemail'                   => 1,
+		);
+	}
+
+	/* ------------------------------------------------ Stage 7: billing */
+
+	/**
+	 * Invoices from a GetInvoices response.
+	 *
+	 * @param array<string,mixed> $data Response.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_invoices( array $data ) {
+		$out  = array();
+		$list = isset( $data['invoices']['invoice'] ) && is_array( $data['invoices']['invoice'] ) ? $data['invoices']['invoice'] : array();
+		foreach ( $list as $i ) {
+			if ( is_array( $i ) && ! empty( $i['id'] ) ) {
+				$out[] = array(
+					'id'       => (int) $i['id'],
+					'userid'   => (int) ( $i['userid'] ?? 0 ),
+					'date'     => (string) ( $i['date'] ?? '' ),
+					'duedate'  => (string) ( $i['duedate'] ?? '' ),
+					'datepaid' => (string) ( $i['datepaid'] ?? '' ),
+					'total'    => round( (float) ( $i['total'] ?? 0 ), 2 ),
+					'status'   => (string) ( $i['status'] ?? '' ),
+				);
+			}
+		}
+		return $out;
+	}
 }

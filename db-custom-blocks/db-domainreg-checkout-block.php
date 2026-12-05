@@ -801,7 +801,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			case 'done':
 				return db_dr_view_done();
 		}
-		return null;
+		return function_exists( 'db_dr_account_view' ) ? db_dr_account_view( $v ) : null;
 	}
 
 	/**
@@ -971,7 +971,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$email = db_dr_customer_email();
 		$id    = isset( $_GET['checkout'] ) ? sanitize_text_field( wp_unslash( $_GET['checkout'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( '' === $email ) {
-			return '<p>Sign in to see your order.</p><a class="dbdr-btn" href="' . esc_url( add_query_arg( array( 'auth' => 'signin', 'next' => rawurlencode( add_query_arg( array() ) ) ), home_url( '/my-wishlist/' ) ) ) . '">Sign in</a>';
+			return '<p>Sign in to see your order.</p><a class="dbdr-btn" href="' . esc_url( add_query_arg( array( 'auth' => 'signin', 'next' => rawurlencode( db_dr_url( isset( $_GET['view'] ) && 'pay' === $_GET['view'] ? 'pay' : 'done', preg_match( '/^[0-9a-f\-]{36}$/', $id ) ? array( 'checkout' => $id ) : array() ) ) ), home_url( '/my-wishlist/' ) ) ) . '">Sign in</a>';
 		}
 		$co = preg_match( '/^[0-9a-f\-]{36}$/', $id ) ? db_dr_row( 'checkouts', 'id', $id ) : null;
 		if ( ! $co || 0 !== strcasecmp( $co['email'], $email ) ) {
@@ -1163,15 +1163,17 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		}
 		$cart  = json_decode( (string) $co['cart'], true );
 		$names = is_array( $cart ) && isset( $cart['lines'] ) ? wp_list_pluck( $cart['lines'], 'd' ) : array();
+		$what  = is_array( $cart ) && ! empty( $cart['what'] ) ? (string) $cart['what'] : '';
 		$list  = '<ul class="dbdr-done-list">';
-		foreach ( $names as $n ) {
-			$list .= '<li>' . esc_html( $n ) . '</li>';
+		foreach ( $names ? $names : array( $what ) as $n ) {
+			$list .= '' !== $n ? '<li>' . esc_html( $n ) . '</li>' : '';
 		}
 		$list .= '</ul>';
+		$ref   = (int) $co['order_id'] ? 'Order ' . (int) $co['order_id'] : 'Invoice ' . (int) $co['invoice_id'];
 		if ( 'recorded' === $state ) {
-			return db_dr_steps_html( 'done' ) . '<div class="dbdr-done"><h2 class="dbdr-h">Thank you, your order is complete</h2><p>Order ' . (int) $co['order_id'] . '. We are registering:</p>' . $list
-				. '<p>Registration usually completes within a few minutes. A receipt is on its way to ' . esc_html( $co['email'] ) . '.</p>'
-				. '<p class="dbdr-next"><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Register another domain</a> <a class="dbdr-link" href="' . esc_url( home_url( '/my-wishlist/' ) ) . '">Go to your account</a></p></div>';
+			return db_dr_steps_html( 'done' ) . '<div class="dbdr-done"><h2 class="dbdr-h">Thank you, your payment is complete</h2><p>' . esc_html( $ref ) . ( $names ? '. We are registering:' : ':' ) . '</p>' . $list
+				. '<p>' . ( $names ? 'Registration usually completes within a few minutes. ' : '' ) . 'A receipt is on its way to ' . esc_html( $co['email'] ) . '.</p>'
+				. '<p class="dbdr-next"><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'domains' ) ) . '">Go to my domains</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Register another domain</a></p></div>';
 		}
 		if ( in_array( $state, array( 'captured', 'needs_review' ), true ) ) {
 			return db_dr_steps_html( 'done' ) . '<div class="dbdr-done"><h2 class="dbdr-h">Payment received</h2><p>We are confirming order ' . (int) $co['order_id'] . ' for:</p>' . $list . '<p>You do not need to do anything. We will e-mail ' . esc_html( $co['email'] ) . ' as soon as it is confirmed.</p></div>';
