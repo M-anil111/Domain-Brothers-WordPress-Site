@@ -595,6 +595,18 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			} else {
 				$h .= '<div class="dbdr-hero"><p class="dbdr-hero-name">' . $d . '</p><p>We could not check this name right now. Please try again in a minute.</p></div>';
 			}
+			// "Get them all": the exact name and its other available extensions in one click.
+			$all = in_array( $first['status'], array( 'available', 'premium' ), true ) ? db_dr_results_bundle( $r['results'], $in_cart ) : array( 'names' => array() );
+			if ( $all['names'] ) {
+				$n     = count( $all['names'] );
+				$lead  = 'premium' === $first['status'] ? 'Protect the name on other extensions' : 'Get the name on every extension';
+				$h    .= '<form class="dbdr-all" method="post" action="' . esc_url( db_dr_url( 'cart' ) ) . '">' . db_dr_form_fields( 'growth_add_many' )
+					. '<p class="dbdr-all-t"><strong>' . esc_html( $lead ) . '</strong> <span>' . esc_html( implode( ', ', $all['names'] ) ) . '</span></p>';
+				foreach ( $all['names'] as $nm ) {
+					$h .= '<input type="hidden" name="names[]" value="' . esc_attr( $nm ) . '">';
+				}
+				$h .= '<button type="submit" class="dbdr-btn">Add all ' . (int) $n . ' for ' . esc_html( db_dr_money( $all['total'] ) ) . '<small>/yr</small></button></form>';
+			}
 		}
 		if ( $rows ) {
 			$h .= '<h3 class="dbdr-sub">More options</h3><ul class="dbdr-list">';
@@ -686,6 +698,7 @@ add_action(
 			. '.dbdr-badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#c9a227;color:#1f1600;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:none;margin-right:6px}'
 			. '.dbdr-price--offer{font-weight:600;color:#444}.dbdr-help{font-size:14px;color:#555;margin:4px 0 0}.dbdr-addf{margin:0}.dbdr-sub{font-size:18px;margin:24px 0 0}'
 			. '.dbdr-bar{position:sticky;bottom:12px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:20px 0 0;padding:12px 16px;border-radius:12px;background:#0b1f3a;color:#fff;box-shadow:0 8px 24px rgba(11,31,58,.25)}'
+			. '.dbdr-all{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:0 0 8px;padding:14px 16px;border:1px dashed #9bd14b;border-radius:10px;background:#fff}.dbdr-all-t{margin:0;flex:1 1 260px}.dbdr-all-t span{display:block;font-size:14px;color:#444;word-break:break-word}.dbdr-all .dbdr-btn small{font-size:.8em;font-weight:600;margin-left:2px}'
 			. '.dbdr-bar .dbdr-btn{background:#9bd14b;color:#0b1f3a}.dbdr-note,.dbdr-sugg{font-size:14px;color:#444;margin:12px 0 0}'
 			. '</style>';
 	},

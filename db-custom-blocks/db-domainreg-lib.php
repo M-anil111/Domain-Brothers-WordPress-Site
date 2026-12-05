@@ -1692,6 +1692,46 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * "Get them all" offer on the search results' exact-match card: the exact name
+	 * (when it can be registered) plus every other available extension of the same
+	 * name in the results, minus names already in the cart. Premium listings are
+	 * never included (they are bought on their own page).
+	 *
+	 * @param array<int,array<string,mixed>> $results Search rows (domain, status, price).
+	 * @param string[]                       $in_cart Names already in the cart.
+	 * @param int                            $max     Most names in the offer.
+	 * @return array{names:string[],total:float} Empty names when fewer than 2 qualify.
+	 */
+	function db_dr_results_bundle( array $results, array $in_cart, $max = 6 ) {
+		$out = array( 'names' => array(), 'total' => 0.0 );
+		if ( ! $results || empty( $results[0]['domain'] ) ) {
+			return $out;
+		}
+		$first = strtolower( (string) $results[0]['domain'] );
+		$dot   = strpos( $first, '.' );
+		if ( false === $dot || $dot < 1 ) {
+			return $out;
+		}
+		$sld = substr( $first, 0, $dot + 1 );
+		foreach ( $results as $r ) {
+			$d = strtolower( (string) ( $r['domain'] ?? '' ) );
+			if ( 0 !== strpos( $d, $sld ) || 'available' !== ( $r['status'] ?? '' ) || in_array( $d, $in_cart, true ) || in_array( $d, $out['names'], true ) || ! isset( $r['price'] ) ) {
+				continue;
+			}
+			if ( count( $out['names'] ) >= max( 0, (int) $max ) ) {
+				break;
+			}
+			$out['names'][] = $d;
+			$out['total']  += (float) $r['price'];
+		}
+		if ( count( $out['names'] ) < 2 ) {
+			return array( 'names' => array(), 'total' => 0.0 );
+		}
+		$out['total'] = round( $out['total'], 2 );
+		return $out;
+	}
+
+	/**
 	 * Which abandoned-cart reminder is due: 1 after an hour, 2 after a day,
 	 * 3 after three days; nothing after a week or once three were sent.
 	 *

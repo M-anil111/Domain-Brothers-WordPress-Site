@@ -397,5 +397,23 @@ check( 'registration on: title names new and premium domains, not hosting', fals
 check( 'hosting on: title and description name hosting', false !== stripos( $h2['title'], 'Hosting' ) && false !== stripos( $h2['description'], 'hosting' ) );
 check( 'home titles fit search results (60-70 chars) and descriptions (<= 160)', strlen( $h1['title'] ) <= 70 && strlen( $h2['title'] ) <= 70 && strlen( $h1['description'] ) <= 160 && strlen( $h2['description'] ) <= 160 );
 
+// ---- "Get them all" on the exact-match card.
+$rr = array(
+	array( 'domain' => 'acme.com', 'status' => 'available', 'price' => 12.99 ),
+	array( 'domain' => 'acme.net', 'status' => 'available', 'price' => 14.5 ),
+	array( 'domain' => 'acme.io', 'status' => 'unavailable', 'price' => 40 ),
+	array( 'domain' => 'acme.org', 'status' => 'premium', 'price' => 900 ),
+	array( 'domain' => 'acme.ca', 'status' => 'available', 'price' => 11 ),
+	array( 'domain' => 'acmehq.com', 'status' => 'available', 'price' => 12.99 ),
+);
+$rb = db_dr_results_bundle( $rr, array() );
+check( 'bundle: exact plus other available extensions, no taken, premium or other names', array( 'acme.com', 'acme.net', 'acme.ca' ) === $rb['names'] && 38.49 === $rb['total'] );
+check( 'bundle: names in the cart are left out', array( 'acme.net', 'acme.ca' ) === db_dr_results_bundle( $rr, array( 'acme.com' ) )['names'] );
+check( 'bundle: cap respected', 2 === count( db_dr_results_bundle( $rr, array(), 2 )['names'] ) );
+check( 'bundle: one name is not a bundle', array() === db_dr_results_bundle( $rr, array( 'acme.com', 'acme.net' ) )['names'] && array() === db_dr_results_bundle( array(), array() )['names'] );
+$rp = $rr;
+$rp[0]['status'] = 'premium';
+check( 'bundle: premium exact match offers the other extensions only', array( 'acme.net', 'acme.ca' ) === db_dr_results_bundle( $rp, array() )['names'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
