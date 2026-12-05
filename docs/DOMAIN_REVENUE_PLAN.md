@@ -29,18 +29,19 @@ Rules that apply to all of it:
 | Saved carts | table `wp_db_dr_carts` | The cart of a signed-in customer is kept on the server |
 | Abandoned-cart e-mails | `db_dr_abandoned_run()` (hourly) | Three reminders (1 hour, 1 day, 3 days), consent checked, unsubscribe link, link that restores the cart; never sent twice |
 | Renew now | My domains | Pays an existing renewal invoice or creates one |
+| Automatic renewal payments | `db-domainreg-renewals-block.php` | Opt-in (unticked box at checkout, or My domains). The next payment saves the card (cards only). For each pure renewal invoice: notice e-mail, charge no sooner than a day later, recorded through the normal recorder. A real card decline gets a pay link and one retry after 3 days. Never charged: invoices with any non-renewal line, invoices more than 30 days overdue, names no longer active, an amount different from the notice (a new notice is sent first). A "charging" marker and a Stripe lookup stop a repeat charge after an interruption |
+| Renewal reminders | same, hourly | Unpaid renewal invoices: 14 and 3 days before the due date, on it, 3 days after. Names with auto-renew off: 30 and 7 days before expiry, and on the day. Each sent once |
+| Home and landing sections | `db-domainreg-landing-block.php` | Search band with real "from" prices, extension price cards, why buy here, premium names, how it works, FAQ. On the home page only while registration is on; administrators preview at `/?db_home_preview=1` |
 | Auto-renew switch | My domains | Explains exactly what it does |
 
 ## 2. Next, in order of revenue
 
 | # | Feature | How |
 |---|---|---|
-| 1 | **Automatic renewal payments** | At checkout: "Save this card and renew my domains automatically" (unticked by default). Stripe customer and saved card per client. An hourly job finds unpaid renewal invoices of customers who opted in, e-mails "we will charge your card on <date>", charges off-session, records with `AddInvoicePayment`. Failed charge: e-mail with a pay link, retry after 3 days |
-| 2 | **Renewal reminder e-mails** | 60, 30, 14 and 3 days before expiry, the day after expiry, and before the redemption period; each with one Pay button. Service messages, so no marketing consent needed |
 | 3 | **Transfer your domain to Domain Brothers** | `AddOrder` with `domaintype=transfer` and the EPP code; a transfer adds one year. Search box gets a "Transfer" tab; pre-checks from guide 9.5 (unlocked, older than 60 days, code ready) |
 | 4 | **Premium buyers keep the name with us** | After a premium purchase: "Hold this name in your Domain Brothers account" (transfer in, item 3) and "Renew for up to 10 years now" (the registry maximum), plus the bundle of other extensions. Shown on the premium thank-you page and in the sale e-mail |
 | 5 | **Bundle on search results** | "Add all 4 available extensions for $X" on the exact-match card |
-| 6 | **Home page and site pages** | Home: one search box for both kinds of name, and a "New domains from $X/yr" strip. Header: "Register a domain", "Transfer", "My domains". Services, FAQ, payment terms, site map, llms.txt and the Explore block gain registration entries. Terms of use and refund policy gain registration and renewal sections (draft for legal review). All gated by the switch |
+| 6 | **Rest of the site pages** | Header: "Register a domain", "Transfer", "My domains". Services, FAQ, payment terms, site map, llms.txt and the Explore block gain registration entries. Terms of use and refund policy gain registration and renewal sections (draft for legal review). All gated by the switch |
 | 7 | **Win-back and expiry recovery** | E-mails for names in the grace period ("renew at the normal price until <date>"), and a monthly "names expiring in the next 90 days" digest per customer |
 | 8 | **Search-to-account capture** | Signed-in customers who search a name without buying get one "still available" e-mail after 2 days (consent checked) |
 | 9 | **Price alerts become registration prompts** | A wishlist name that sells: "the .net and .ca of this name are still available" |
