@@ -462,7 +462,12 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 			db_dr_flash( 'Domain registration is switched off, so orders cannot be placed yet (preview).' );
 			return db_dr_url( 'checkout' );
 		}
-		$pricing = db_dr_get_pricing();
+		if ( function_exists( 'db_dr_whmcs_down' ) && db_dr_whmcs_down() ) {
+			db_dr_flash( 'Domain services are temporarily unavailable. Your cart is saved; please try again in a few minutes.' );
+			return db_dr_url( 'checkout' );
+		}
+		// Prices straight from WHMCS for the order itself, never an older cached list.
+		$pricing = db_dr_get_pricing( true );
 		if ( is_wp_error( $pricing ) ) {
 			db_dr_flash( db_dr_customer_wp_error( $pricing )->get_error_message() );
 			return db_dr_url( 'checkout' );
@@ -549,7 +554,7 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 					'id'         => $id,
 					'email'      => $email,
 					'client_id'  => (int) $client,
-					'cart'       => wp_json_encode( array( 'lines' => $lines, 'ns' => $ns ) ),
+					'cart'       => wp_json_encode( array( 'lines' => $lines, 'ns' => $ns, 'sub' => db_dr_cart_subtotal( $lines ) ) ),
 					'status'     => 'creating',
 					'created_at' => $now,
 					'updated_at' => $now,
@@ -599,6 +604,13 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 			$inv = db_dr_owned_invoice( (int) $r['invoiceid'], (int) $client );
 			if ( ! is_wp_error( $inv ) ) {
 				db_dr_update( 'checkouts', array( 'id' => $id ), array( 'total' => $inv['total'], 'balance' => $inv['balance'] ) );
+				// WHMCS is the price authority. If its invoice differs from what the cart showed,
+				// our cached price list is stale: refresh it, tell the customer and log it.
+				if ( abs( $inv['subtotal'] - db_dr_cart_subtotal( $lines ) ) > 0.004 ) {
+					db_dr_get_pricing( true );
+					db_dr_flash( 'Prices were updated since you opened your cart. The amounts below are the current prices.', 'ok' );
+					error_log( 'db-domainreg: invoice ' . (int) $r['invoiceid'] . ' subtotal ' . $inv['subtotal'] . ' differs from cart subtotal ' . db_dr_cart_subtotal( $lines ) . '; price list refreshed' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+				}
 			}
 			db_dr_cart_save( array() );
 			return db_dr_url( 'pay', array( 'checkout' => $id ) );
@@ -713,7 +725,7 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 	function db_dr_payment_mark_recorded( array $row ) {
 		db_dr_update( 'payments', array( 'id' => $row['id'] ), array( 'status' => 'recorded', 'recorded_at' => current_time( 'mysql', true ), 'last_error' => '' ) );
 		$co = db_dr_row( 'checkouts', 'id', $row['checkout_id'] );
-		if ( $co && 'paid' !== $co['status'] ) {
+		if ( $co && ! db_dr_paid_status( $co['status'] ) ) {
 			db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'paid', 'balance' => 0 ) );
 			$cart  = json_decode( (string) $co['cart'], true );
 			$names = is_array( $cart ) && ! empty( $cart['lines'] ) ? wp_list_pluck( $cart['lines'], 'd' ) : array();
@@ -1020,7 +1032,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		if ( is_string( $co ) ) {
 			return $h . $co;
 		}
-		if ( 'paid' === $co['status'] ) {
+		if ( db_dr_paid_status( $co['status'] ) ) {
 			return $h . '<p>This order is paid. <a href="' . esc_url( db_dr_url( 'done', array( 'checkout' => $co['id'] ) ) ) . '">See your order</a>.</p>';
 		}
 		$inv = db_dr_owned_invoice( (int) $co['invoice_id'], (int) $co['client_id'] );
@@ -1186,7 +1198,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			return db_dr_steps_html( 'done' ) . $co;
 		}
 		$pi_id = isset( $_GET['payment_intent'] ) ? sanitize_text_field( wp_unslash( $_GET['payment_intent'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$state = 'paid' === $co['status'] ? 'recorded' : '';
+		$state = db_dr_paid_status( $co['status'] ) ? 'recorded' : '';
 		if ( '' === $state && preg_match( '/^pi_[A-Za-z0-9]{8,60}$/', $pi_id ) ) {
 			$row = db_dr_row( 'payments', 'pi_id', $pi_id );
 			if ( $row && $row['checkout_id'] === $co['id'] ) {

@@ -257,6 +257,16 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 			return new WP_Error( 'db_dr_config', 'Currency ' . (int) $s['currency_id'] . ' is ' . strtoupper( (string) $r['currency']['code'] ) . ', not USD.' );
 		}
 		$p = array_intersect_key( db_dr_pricing( $r ), array_flip( $s['tlds'] ) );
+		// Keep the last list we got from WHMCS (not autoloaded) to log every price change.
+		$last = get_option( 'db_dr_prices_last', array() );
+		$prev = is_array( $last ) && isset( $last['prices'] ) && is_array( $last['prices'] ) ? $last['prices'] : null;
+		if ( null !== $prev && function_exists( 'db_dr_sync_note' ) ) {
+			$changes = db_dr_price_changes( $prev, $p );
+			if ( $changes ) {
+				db_dr_sync_note( 'prices', count( $changes ) . ' price change' . ( 1 === count( $changes ) ? '' : 's' ) . ': ' . implode( '; ', array_slice( $changes, 0, 6 ) ) . ( count( $changes ) > 6 ? '; …' : '' ) );
+			}
+		}
+		update_option( 'db_dr_prices_last', array( 't' => time(), 'env' => $s['env'], 'prices' => $p ), false );
 		set_transient( $key, $p, 30 * MINUTE_IN_SECONDS );
 		return $p;
 	}

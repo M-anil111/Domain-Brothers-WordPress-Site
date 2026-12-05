@@ -98,7 +98,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		global $wpdb;
 		db_dr_ensure_tables();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$id = (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}db_dr_checkouts WHERE email = %s AND invoice_id = %d AND status IN ('awaiting_payment','paid') ORDER BY created_at DESC LIMIT 1", $email, (int) $invoice ) );
+		$id = (string) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}db_dr_checkouts WHERE email = %s AND invoice_id = %d AND status IN ('awaiting_payment','paid','active','paid_issue') ORDER BY created_at DESC LIMIT 1", $email, (int) $invoice ) );
 		if ( '' !== $id ) {
 			return $id;
 		}

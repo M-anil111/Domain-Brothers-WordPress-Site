@@ -323,5 +323,18 @@ $pl = array( 'data' => array(
 ) );
 check( 'interrupted charge is found by invoice, automatic flag and outcome', 'pi_d' === db_dr_find_auto_charge( $pl, 80 )['id'] && null === db_dr_find_auto_charge( $pl, 82 ) && null === db_dr_find_auto_charge( array(), 80 ) );
 
+// ---- Sync with WHMCS.
+$doms = array( array( 'domain' => 'a.com', 'status' => 'Active' ), array( 'domain' => 'b.ca', 'status' => 'Pending Registration' ), array( 'domain' => 'c.io', 'status' => 'Cancelled' ) );
+check( 'order watch: all active', 'active' === db_dr_order_watch( array( 'A.com' ), $doms )['state'] );
+check( 'order watch: still waiting (pending or not listed yet)', 'waiting' === db_dr_order_watch( array( 'a.com', 'b.ca' ), $doms )['state'] && 'waiting' === db_dr_order_watch( array( 'new.com' ), $doms )['state'] && array( 'b.ca' ) === db_dr_order_watch( array( 'a.com', 'b.ca' ), $doms )['waiting'] );
+check( 'order watch: a cancelled name is a problem', 'problem' === db_dr_order_watch( array( 'a.com', 'c.io' ), $doms )['state'] && array( 'c.io' ) === db_dr_order_watch( array( 'a.com', 'c.io' ), $doms )['problem'] );
+check( 'order watch: no names is never "active"', 'waiting' === db_dr_order_watch( array(), $doms )['state'] );
+$po = array( '.com' => array( 'register' => array( 1 => 12.99 ), 'renew' => array( 1 => 14.99 ), 'transfer' => array() ), '.io' => array( 'register' => array( 1 => 39.99 ), 'renew' => array(), 'transfer' => array() ) );
+$pn = array( '.com' => array( 'register' => array( 1 => 13.99, 2 => 27.98 ), 'renew' => array( 1 => 14.99 ), 'transfer' => array() ), '.ca' => array( 'register' => array( 1 => 11.99 ), 'renew' => array(), 'transfer' => array() ) );
+$pc = db_dr_price_changes( $po, $pn );
+check( 'price changes listed', in_array( '.com register 1 yr: $12.99 to $13.99', $pc, true ) && in_array( '.com register 2 yr: none to $27.98', $pc, true ) && in_array( '.io is no longer priced (cannot be sold)', $pc, true ) && in_array( '.ca is now priced', $pc, true ) && 4 === count( $pc ) );
+check( 'identical lists have no changes', array() === db_dr_price_changes( $po, $po ) );
+check( 'paid states', db_dr_paid_status( 'paid' ) && db_dr_paid_status( 'active' ) && db_dr_paid_status( 'paid_issue' ) && ! db_dr_paid_status( 'awaiting_payment' ) && ! db_dr_paid_status( 'expired' ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

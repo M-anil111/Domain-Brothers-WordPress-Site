@@ -1904,4 +1904,83 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		return null;
 	}
+
+	/* ------------------------------------------------ Sync with WHMCS (guide section 14) */
+
+	/**
+	 * Where a paid order stands, from the customer's domains in WHMCS.
+	 *
+	 * @param string[]                       $names   Names in the order.
+	 * @param array<int,array<string,mixed>> $domains From db_dr_domains().
+	 * @return array{state:string,active:string[],waiting:string[],problem:string[]}
+	 *   state: active (all registered) | waiting | problem (one was cancelled or flagged)
+	 */
+	function db_dr_order_watch( array $names, array $domains ) {
+		$by = array();
+		foreach ( $domains as $d ) {
+			$by[ $d['domain'] ] = $d['status'];
+		}
+		$out = array( 'state' => 'waiting', 'active' => array(), 'waiting' => array(), 'problem' => array() );
+		foreach ( $names as $n ) {
+			$n  = strtolower( (string) $n );
+			$st = isset( $by[ $n ] ) ? $by[ $n ] : '';
+			if ( 'Active' === $st ) {
+				$out['active'][] = $n;
+			} elseif ( in_array( $st, array( 'Cancelled', 'Fraud', 'Expired', 'Transferred Away' ), true ) ) {
+				$out['problem'][] = $n;
+			} else {
+				$out['waiting'][] = $n;
+			}
+		}
+		if ( $out['problem'] ) {
+			$out['state'] = 'problem';
+		} elseif ( $names && ! $out['waiting'] ) {
+			$out['state'] = 'active';
+		}
+		return $out;
+	}
+
+	/**
+	 * Differences between two price lists from WHMCS, as readable lines
+	 * (".com register 1 yr: $12.99 to $13.99"). WHMCS always wins; this is the log.
+	 *
+	 * @param array<string,array> $old Previous list.
+	 * @param array<string,array> $new New list.
+	 * @return string[]
+	 */
+	function db_dr_price_changes( array $old, array $new ) {
+		$out = array();
+		foreach ( array_unique( array_merge( array_keys( $old ), array_keys( $new ) ) ) as $t ) {
+			if ( ! isset( $new[ $t ] ) ) {
+				$out[] = $t . ' is no longer priced (cannot be sold)';
+				continue;
+			}
+			if ( ! isset( $old[ $t ] ) ) {
+				$out[] = $t . ' is now priced';
+				continue;
+			}
+			foreach ( array( 'register', 'renew', 'transfer' ) as $k ) {
+				$a = isset( $old[ $t ][ $k ] ) && is_array( $old[ $t ][ $k ] ) ? $old[ $t ][ $k ] : array();
+				$b = isset( $new[ $t ][ $k ] ) && is_array( $new[ $t ][ $k ] ) ? $new[ $t ][ $k ] : array();
+				foreach ( array_unique( array_merge( array_keys( $a ), array_keys( $b ) ) ) as $y ) {
+					$x = isset( $a[ $y ] ) ? (float) $a[ $y ] : null;
+					$z = isset( $b[ $y ] ) ? (float) $b[ $y ] : null;
+					if ( $x !== $z ) {
+						$out[] = $t . ' ' . $k . ' ' . (int) $y . ' yr: ' . ( null === $x ? 'none' : db_dr_money( $x ) ) . ' to ' . ( null === $z ? 'none' : db_dr_money( $z ) );
+					}
+				}
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether a checkout has been paid (any of the paid states).
+	 *
+	 * @param string $status Checkout status.
+	 * @return bool
+	 */
+	function db_dr_paid_status( $status ) {
+		return in_array( (string) $status, array( 'paid', 'active', 'paid_issue' ), true );
+	}
 }
