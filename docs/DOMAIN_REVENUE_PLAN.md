@@ -57,3 +57,39 @@ Rules that apply to all of it:
 | How many days before expiry WHMCS creates the renewal invoice | Timing of items 1 and 2 |
 | A server cron every minute | Reminders, automatic charges and payment retries (the site sets `DISABLE_WP_CRON`) |
 | Legal review of the registration terms, auto-renewal consent wording and refund policy | Item 6 and item 1 |
+
+## 4. Hosting plans and moving from GoDaddy (planned, needs Host IT Smart)
+
+### 4.1 Selling hosting
+
+Host IT Smart's public range (global.hostitsmart.com, read 2026-12-05): shared hosting, website
+builder, VPS, dedicated servers, SSL certificates and Google Workspace. The same WHMCS can sell
+these to our clients, but the API role agreed for domains does not cover them.
+
+| Needed | Why |
+|---|---|
+| API role additions: `GetProducts`, `GetClientsProducts`, `UpgradeProduct`, and whether `ModuleChangePassword` / single sign-on to the control panel is allowed | Listing plans and prices from WHMCS, showing a customer's services, upgrades, opening cPanel |
+| Product group for Domain Brothers with USD prices and billing cycles | Prices must come from WHMCS, as for domains |
+| How the customer reaches the control panel without seeing Host IT Smart (white-label cPanel/Plesk URL, branded name servers) | White-label rule |
+| Welcome e-mail content (server, user name, name servers) delivered to us, not sent by WHMCS | We send our own e-mail |
+| Support path for hosting problems, and its response times | We are the customer's only contact |
+| Reseller price or margin per plan, and refund terms | Our pricing |
+
+Build once those are agreed: hosting plans page (`/hosting/`) with plan cards from WHMCS; a
+plan in the same cart as domains (`AddOrder` with `pid`, `billingcycle`, `domain`); "My hosting"
+beside My domains; renewals through the same invoice, reminder and automatic-payment flow that
+is already built. About 2 to 3 weeks.
+
+### 4.2 Moving from GoDaddy
+
+Three things move, in this order, so the site never goes down:
+
+| Step | What we build | Depends on |
+|---|---|---|
+| 1. Domains | "Transfer to Domain Brothers" page with a GoDaddy walk-through (unlock, get the authorisation code, approve the transfer e-mail), one box to paste many names and codes, a check of each name first (registered, older than 60 days, unlocked), `AddOrder` with `domaintype=transfer`, and a status tracker per name. A transfer adds a year and keeps the name servers, so nothing stops working | Transfer prices in USD |
+| 2. DNS records | Before the transfer we read the name's live DNS records (the lookup tool already does this) and keep a copy the customer can download, so nothing is lost if they later change name servers | Whether Host IT Smart offers DNS hosting through the API (not in the current 24 commands) |
+| 3. Website and e-mail | "Move my website" request form: the customer gives the site address and, in a secure form, the access needed; Host IT Smart's team copies the site and mailboxes to the new plan, we check it on a temporary address, then switch the name servers | Hosting being sold (4.1); whether Host IT Smart migrates for free and how long it takes |
+
+Honest limits to state on the page: a domain cannot be transferred in its first 60 days or
+within 60 days of a previous transfer; a transfer takes 5 to 7 days unless the customer approves
+it at GoDaddy; we never ask for a GoDaddy password by e-mail or chat.
