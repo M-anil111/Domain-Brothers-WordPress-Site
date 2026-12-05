@@ -633,7 +633,25 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			}
 		}
 		if ( $rows ) {
-			$h .= '<h3 class="dbdr-sub">More options</h3><ul class="dbdr-list">';
+			$h .= '<h3 class="dbdr-sub">More options</h3>';
+			// Filter chips by extension and availability, in the browser (no extra requests).
+			$exts = array();
+			foreach ( $rows as $row ) {
+				$e = (string) strstr( $row['domain'], '.' );
+				if ( '' !== $e && ! in_array( $e, $exts, true ) ) {
+					$exts[] = $e;
+				}
+			}
+			if ( count( $rows ) > 3 ) {
+				$h .= '<div class="dbsr-filt" role="group" aria-label="Show"><button type="button" class="is-on" aria-pressed="true" data-x="">All</button><button type="button" aria-pressed="false" data-x="avail">Available</button>';
+				foreach ( array_slice( $exts, 0, 8 ) as $e ) {
+					$h .= '<button type="button" aria-pressed="false" data-x="' . esc_attr( $e ) . '">' . esc_html( $e ) . '</button>';
+				}
+				$h .= '</div><script>(function(){var g=document.querySelector(".dbsr-filt");if(!g){return;}var items=[].slice.call(document.querySelectorAll(".dbdr-results .dbdr-list:not(.dbdr-list--prem) .dbdr-item"));'
+					. '[].forEach.call(g.querySelectorAll("button"),function(b){b.addEventListener("click",function(){var x=b.dataset.x;[].forEach.call(g.querySelectorAll("button"),function(o){o.classList.toggle("is-on",o===b);o.setAttribute("aria-pressed",o===b?"true":"false");});'
+					. 'items.forEach(function(it){var n=(it.querySelector(".dbdr-name")||{}).textContent||"";it.hidden=!(x===""||(x==="avail"?it.classList.contains("dbdr-available")||it.classList.contains("dbdr-premium"):n.slice(-x.length)===x));});});});})();</script>';
+			}
+			$h .= '<ul class="dbdr-list">';
 			foreach ( $rows as $row ) {
 				$h .= '<li class="dbdr-item dbdr-' . esc_attr( $row['status'] ) . '"><span class="dbdr-name">' . esc_html( $row['domain'] ) . '</span>';
 				if ( 'premium' === $row['status'] ) {
