@@ -498,7 +498,7 @@ add_shortcode(
 		if ( $show ) {
 			$preview = '<p class="dbdr-preview" role="note"><strong>Test site:</strong> online ordering of new domains opens soon. You can search now, and our team registers a name for you on request.</p>';
 			// The cart and checkout stay closed.
-			if ( in_array( $view_key, array( 'cart', 'checkout', 'hosting' ), true ) ) {
+			if ( in_array( $view_key, array( 'cart', 'customize', 'checkout', 'hosting' ), true ) ) {
 				return '<section class="dbdr dbdr--checkout">' . $preview . '<div class="dbx"><h2 class="dbdr-h">Ordering opens soon</h2><p class="dbx-lead">Tell us the name you want and our team registers it for you.</p><a class="dbdr-btn" style="display:inline-flex;align-items:center;color:#fff;text-decoration:none;margin-right:14px" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Search domains</a></div></section>';
 			}
 		}
@@ -590,7 +590,7 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 		$button = function ( $row, $big = false ) use ( $in_cart, $q, $cart_i ) {
 			if ( in_array( $row['domain'], $in_cart, true ) ) {
 				return $big
-					? '<a class="dbdr-btn dbdr-btn--in dbdr-btn--lg" href="' . esc_url( db_dr_url( 'cart' ) ) . '"><span aria-hidden="true">&#10003;</span> In cart</a>'
+					? '<a class="dbdr-btn dbdr-btn--in dbdr-btn--lg" href="' . esc_url( db_dr_url( 'customize' ) ) . '"><span aria-hidden="true">&#10003;</span> Continue<span class="screen-reader-text">: ' . esc_html( $row['domain'] ) . ' is in your cart</span></a>'
 					: '<a class="dbrw-cart is-in" href="' . esc_url( db_dr_url( 'cart' ) ) . '" aria-label="' . esc_attr( $row['domain'] . ' is in your cart. View cart' ) . '"><span aria-hidden="true">&#10003;</span></a>';
 			}
 			return '<form method="post" action="' . esc_url( db_dr_url() ) . '" class="dbdr-addf">' . db_dr_form_fields( 'add' )
@@ -733,7 +733,7 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 		if ( ! $n ) {
 			return '';
 		}
-		return '<div class="dbdr-bar" role="region" aria-label="Cart"><span>' . (int) $n . ' domain' . ( 1 === $n ? '' : 's' ) . ' in your cart</span><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Continue to cart</a></div>';
+		return '<div class="dbdr-bar" role="region" aria-label="Cart"><a class="dbdr-btn dbdr-bar-go" href="' . esc_url( db_dr_url( 'customize' ) ) . '">Continue to cart <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2l2.200 9.500h10.300L19.500 9H8"/><circle cx="9.500" cy="19" r="1.200"/><circle cx="16.500" cy="19" r="1.200"/></svg> <b>' . (int) $n . '</b><span class="screen-reader-text"> item' . ( 1 === $n ? '' : 's' ) . ' in your cart</span></a></div>';
 	}
 }
 

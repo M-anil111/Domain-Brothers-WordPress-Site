@@ -1029,6 +1029,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 	 */
 	function db_dr_view_cart() {
 		$h       = db_dr_steps_html( 'cart' ) . db_dr_flash_html() . '<h2 class="dbdr-h">Your cart</h2>';
+		$trash   = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 		$pricing = db_dr_get_pricing();
 		if ( is_wp_error( $pricing ) ) {
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $pricing )->get_error_message() ) . '</p>';
@@ -1049,7 +1050,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			foreach ( $hl['cycles'] as $c => $p ) {
 				$h .= '<option value="' . esc_attr( $c ) . '"' . selected( $c, $hl['c'], false ) . '>' . esc_html( db_dr_cycles()[ $c ][0] . ' — ' . db_dr_money( $p ) . ( db_dr_cycles()[ $c ][1] > 1 ? ' (' . db_dr_money( $p / db_dr_cycles()[ $c ][1] ) . '/mo)' : '' ) ) . '</option>';
 			}
-			$h .= '</select><span class="dbdr-renew">Renews at the same price</span><button type="submit" class="dbdr-link" name="remove_h" value="' . (int) $hl['i'] . '">Remove<span class="screen-reader-text"> ' . esc_html( $hl['name'] ) . '</span></button></div></li>';
+			$h .= '</select><span class="dbdr-renew">Renews at the same price</span><button type="submit" class="dbck-rm" name="remove_h" value="' . (int) $hl['i'] . '">' . $trash . '<span class="screen-reader-text">Remove ' . esc_html( $hl['name'] ) . '</span></button></div></li>';
 		}
 		foreach ( $lines as $l ) {
 			$d = $l['d'];
@@ -1057,7 +1058,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 				$h .= '<li class="dbdr-line dbdr-line--t"><div class="dbdr-line-top"><span class="dbdr-name">' . esc_html( $d ) . ' <small>transfer</small></span><span class="dbdr-price">' . esc_html( db_dr_money( $l['price'] ) ) . '</span></div>'
 					. '<div class="dbdr-line-opts"><span class="dbdr-renew">Adds 1 year to the expiry date' . ( null !== $l['renew'] ? '. Renews at ' . esc_html( db_dr_money( $l['renew'] ) ) . '/yr' : '' ) . '</span>'
 					. '<span class="dbdr-nudge">You will enter the authorisation code at checkout.</span>'
-					. '<button type="submit" class="dbdr-link" name="remove" value="' . esc_attr( $d ) . '">Remove<span class="screen-reader-text"> ' . esc_html( $d ) . '</span></button></div></li>';
+					. '<button type="submit" class="dbck-rm" name="remove" value="' . esc_attr( $d ) . '">' . $trash . '<span class="screen-reader-text">Remove ' . esc_html( $d ) . '</span></button></div></li>';
 				continue;
 			}
 			$sid = 'dbdr-y-' . md5( $d );
@@ -1075,9 +1076,9 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			if ( $maxy > (int) $l['y'] ) {
 				$h .= '<span class="dbdr-nudge">Register for ' . $maxy . ' years and you will not need to renew until ' . (int) ( gmdate( 'Y' ) + $maxy ) . '.</span>';
 			}
-			$h .= '<button type="submit" class="dbdr-link" name="remove" value="' . esc_attr( $d ) . '">Remove<span class="screen-reader-text"> ' . esc_html( $d ) . '</span></button></div>';
+			$h .= '<button type="submit" class="dbck-rm" name="remove" value="' . esc_attr( $d ) . '">' . $trash . '<span class="screen-reader-text">Remove ' . esc_html( $d ) . '</span></button></div>';
 			if ( $l['privacy_ok'] ) {
-				$h .= '<label class="dbdr-addon"><input type="checkbox" name="privacy[' . esc_attr( $d ) . ']" value="1"' . checked( 1, (int) $l['p'], false ) . ' onchange="this.form.submit()"> <span><strong>Privacy protection</strong> Keep your name, address, e-mail and phone out of the public WHOIS directory. Any charge is shown on the review step before you pay.</span></label>';
+				$h .= '<label class="dbdr-addon"><input type="checkbox" name="privacy[' . esc_attr( $d ) . ']" value="1"' . checked( 1, (int) $l['p'], false ) . ' onchange="this.form.submit()"> <span><strong>Privacy protection</strong><ul><li><b>Keeps your name, address, e-mail and phone</b> out of the public WHOIS directory.</li><li><b>Cuts spam and sales calls</b> that follow a new registration.</li></ul><small>Any charge is shown on the review step before you pay.</small></span></label>';
 			}
 			$h .= '</li>';
 		}
@@ -1095,6 +1096,10 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$email = db_dr_customer_email();
 		$btn   = '<a class="dbdr-btn dbdr-btn--full" href="' . esc_url( '' !== $email ? db_dr_url( 'checkout' ) : db_dr_signin_url( 'checkout' ) ) . '">' . ( '' !== $email ? 'Continue to checkout' : 'Sign in to check out' ) . '</a>';
 		$h    .= db_dr_summary_html( $rows, db_dr_money( $sub ), $btn, '' !== $email ? '' : 'New here? Signing in creates your free account with a 6-digit e-mail code. No password.' ) . '</div>';
+		// Phones: the total and the way forward stay in reach at the bottom of the screen.
+		$h    .= '<p class="dbck-tax">Subtotal in US dollars. It does not include applicable taxes.</p>'
+			. '<div class="dbck-help"><span class="dbck-help-i" aria-hidden="true">&#10003;</span><div><strong>Questions before you pay?</strong><p>Reply to any e-mail from us or use the contact page, and a person answers. <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a></p></div></div>'
+			. '<div class="dbck-bar"><a class="dbdr-btn" href="' . esc_url( '' !== $email ? db_dr_url( 'checkout' ) : db_dr_signin_url( 'checkout' ) ) . '">Ready for checkout ' . esc_html( db_dr_money( $sub ) ) . '</a></div>';
 		if ( function_exists( 'db_dr_cart_remember' ) ) {
 			db_dr_cart_remember( db_dr_cart() );
 		}

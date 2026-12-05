@@ -2845,6 +2845,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$brand = ' | Domain Brothers';
 		$map   = array(
 			'cart'      => 'Your cart',
+			'customize' => 'Customize your domain',
 			'checkout'  => 'Checkout',
 			'pay'       => 'Payment',
 			'done'      => 'Order confirmation',
@@ -3431,6 +3432,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	function db_dr_view_heading( $view, $q = '' ) {
 		$map = array(
 			'cart'       => 'Your cart',
+			'customize'  => 'Customize your domain',
 			'checkout'   => 'Checkout',
 			'pay'        => 'Payment',
 			'done'       => 'Order complete',

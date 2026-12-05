@@ -45,7 +45,7 @@ if ( ! function_exists( 'db_dr_cart_side_html' ) ) {
 				$h .= '<li><span>and ' . ( count( $lines ) - 8 ) . ' more</span></li>';
 			}
 			$h .= '</ul><p class="dbsr-sub"><span>Subtotal</span><b>' . esc_html( db_dr_money( db_dr_cart_subtotal( $lines ) ) ) . '</b></p>'
-				. '<a class="dbdr-btn dbdr-btn--go dbdr-btn--full" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Continue to cart</a>';
+				. '<a class="dbdr-btn dbdr-btn--go dbdr-btn--full" href="' . esc_url( db_dr_url( 'customize' ) ) . '">Continue to cart</a>';
 		}
 		$h .= '</div>';
 		// Facts that hold for every order.
@@ -71,6 +71,58 @@ if ( ! function_exists( 'db_dr_cart_side_html' ) ) {
 			. '</ul>';
 	}
 }
+
+if ( ! function_exists( 'db_dr_view_customize' ) ) {
+	/**
+	 * "Customize your domain": the step between the results and the cart. The term
+	 * and privacy protection for each new name, hosting when it is on sale, then
+	 * Continue to cart. The form uses the cart's own update action.
+	 *
+	 * @param string|null $html Earlier answer.
+	 * @param string      $v    View.
+	 * @return string|null
+	 */
+	function db_dr_view_customize( $html, $v ) {
+		if ( null !== $html || 'customize' !== $v ) {
+			return $html;
+		}
+		$pricing = db_dr_get_pricing();
+		$lines   = array();
+		if ( ! is_wp_error( $pricing ) ) {
+			list( $lines, ) = db_dr_cart_validate( db_dr_cart(), $pricing );
+		}
+		$reg = array_values( array_filter( $lines, function ( $l ) { return empty( $l['k'] ); } ) );
+		if ( ! $reg ) {
+			// Nothing to choose (empty cart, or transfers and hosting only): straight to the cart.
+			return '<p class="dbdr-help">Nothing to customize.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Go to your cart</a>';
+		}
+		$h = db_dr_flash_html() . '<p class="dbcz-added"><span aria-hidden="true">&#10003;</span> Added to cart</p><p class="dbcz-kind">Domain registration</p>'
+			. '<h2 class="dbdr-h dbcz-h">Customize ' . esc_html( 1 === count( $reg ) ? $reg[0]['d'] : 'your ' . count( $reg ) . ' domains' ) . '</h2>'
+			. '<form class="dbcz" method="post" action="' . esc_url( db_dr_url( 'cart' ) ) . '">' . db_dr_form_fields( 'update' ) . '<input type="hidden" name="privacy_sent" value="1">';
+		foreach ( $reg as $l ) {
+			$d   = $l['d'];
+			$sid = 'dbcz-y-' . md5( $d );
+			$h  .= '<section class="dbcz-card" aria-label="' . esc_attr( $d ) . '">' . ( count( $reg ) > 1 ? '<h3 class="dbcz-name">' . esc_html( $d ) . '</h3>' : '' )
+				. '<p class="dbcz-row"><label for="' . esc_attr( $sid ) . '">Registration term</label><select id="' . esc_attr( $sid ) . '" name="years[' . esc_attr( $d ) . ']">';
+			foreach ( $l['prices'] as $y => $p ) {
+				$h .= '<option value="' . (int) $y . '"' . selected( (int) $y, (int) $l['y'], false ) . '>' . (int) $y . ' year' . ( 1 === (int) $y ? '' : 's' ) . ' — ' . esc_html( db_dr_money( $p ) ) . '</option>';
+			}
+			$h .= '</select></p>' . ( null !== $l['renew'] ? '<p class="dbdr-help">Renews at ' . esc_html( db_dr_money( $l['renew'] ) ) . '/yr. You can turn auto-renew off at any time.</p>' : '' );
+			if ( $l['privacy_ok'] ) {
+				$h .= '<label class="dbdr-addon dbcz-addon"><input type="checkbox" name="privacy[' . esc_attr( $d ) . ']" value="1"' . checked( 1, (int) $l['p'], false ) . '> <span><strong>Privacy protection</strong> <em class="dbcz-rec">Recommended</em>'
+					. '<ul><li><b>Keeps your name, address, e-mail and phone</b> out of the public WHOIS directory.</li><li><b>Cuts spam and sales calls</b> that follow a new registration.</li></ul><small>Any charge is shown on the review step before you pay.</small></span></label>';
+			}
+			$h .= '</section>';
+		}
+		$h .= '<div class="dbcz-inc"><strong>Included with every domain</strong><ul><li>Name server and contact management in My domains</li><li>Transfer lock against unwanted transfers</li><li>Renewal reminders by e-mail before the name expires</li></ul></div>'
+			. '<button type="submit" class="dbdr-btn dbcz-go">Continue to cart</button></form>';
+		if ( function_exists( 'db_dr_hosting_upsell_html' ) ) {
+			$h .= db_dr_hosting_upsell_html( $reg[0]['d'] );
+		}
+		return $h;
+	}
+}
+add_filter( 'db_dr_view_html', 'db_dr_view_customize', 10, 2 );
 
 if ( ! function_exists( 'db_dr_results_faq_html' ) ) {
 	/**
@@ -186,6 +238,7 @@ add_action(
 			. '.dbsr-why strong{display:block;color:var(--dk)}.dbsr-why span{color:var(--mute)}'
 			. '@media(max-width:960px){.dbsr{grid-template-columns:1fr}.dbsr-side{position:static}}'
 			. '@media(min-width:961px){.dbdr--wide .dbdr-bar{display:none}}'
+			. '@media(prefers-reduced-motion:reduce){.dbdr .dbdr-addon input[type=checkbox],.dbdr .dbdr-addon input[type=checkbox]:before{transition:none}}'
 			// Exact match: name on the left, price and button on the right.
 			. '.dbdr .dbdr-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;align-items:center;margin:20px 0 12px;padding:28px;border-radius:18px;box-shadow:0 12px 34px rgba(11,31,58,.07)}'
 			. '.dbdr .dbdr-hero > *{grid-column:1}'
@@ -256,6 +309,35 @@ add_action(
 			. '.dbdr--wide .dbdr-form .dbdr-row{flex-wrap:nowrap}'
 			. '.dbdr.dbdr--wide .dbdr-form .dbdr-btn{flex:none;width:54px;min-width:54px;padding:0;font-size:0;background:var(--lime) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%230b1f3a%27 stroke-width=%272.4%27 stroke-linecap=%27round%27%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%277%27/%3E%3Cpath d=%27M20 20l-3.500-3.500%27/%3E%3C/svg%3E") center/24px no-repeat!important}'
 			. 'body:has(.dbdr--wide) .entry-header,body:has(.dbdr--wide) .page-header{margin-bottom:8px}'
+			// Cart bar on the results: one full-width button with the count.
+			. '.dbdr .dbdr-bar{background:transparent;box-shadow:none;padding:0;bottom:14px}'
+			. '.dbdr .dbdr-bar a.dbdr-bar-go{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;border-radius:12px;background:var(--dk)!important;color:#fff!important;font-size:19px;font-weight:800;text-decoration:none!important;box-shadow:0 12px 30px rgba(11,31,58,.3)}'
+			. '.dbdr-bar-go b{font-size:19px}'
+			// Customize step.
+			. '.dbcz-added{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:6px;background:#c9f3e4;color:#064e3b;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:14px}'
+			. '.dbcz-kind{margin:8px 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line);font-weight:700;color:var(--dk)}'
+			. '.dbdr .dbcz-h{font-size:clamp(28px,4.500vw,40px);letter-spacing:-.02em;overflow-wrap:anywhere}'
+			. '.dbcz-card{padding:20px 0;border-bottom:1px solid var(--line)}.dbdr .dbcz-name{margin:0 0 10px;font-size:22px}'
+			. '.dbcz-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 6px}.dbcz-row label{font-weight:700}'
+			. '.dbdr .dbcz-row select{min-height:48px;padding:0 14px;border:2px solid var(--dk);border-radius:8px;font-size:16px;background:#fff}'
+			. '.dbcz-rec{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:4px;background:#c9f3e4;color:#064e3b;font-style:normal;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}'
+			. '.dbcz-inc{margin:22px 0;padding:20px;border-radius:14px;background:#f4f6f8}.dbcz-inc ul{margin:8px 0 0;padding-left:20px;color:var(--mute)}'
+			. '.dbdr .dbcz-go{display:block;width:100%;min-height:58px;font-size:19px;border-radius:10px;background:var(--dk);color:#fff}'
+			// Add-on as a switch with its points (cart and customize).
+			. '.dbdr .dbdr-addon{gap:14px;padding:16px;border-radius:12px;font-size:15px;line-height:1.5}'
+			. '.dbdr .dbdr-addon input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:52px;height:30px;margin:2px 0 0;border:2px solid #667085;border-radius:999px;background:#fff;cursor:pointer;transition:background .15s ease,border-color .15s ease}'
+			. '.dbdr .dbdr-addon input[type=checkbox]:before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#667085;transition:transform .15s ease,background .15s ease}'
+			. '.dbdr .dbdr-addon input[type=checkbox]:checked{background:#12b886;border-color:#12b886}.dbdr .dbdr-addon input[type=checkbox]:checked:before{transform:translateX(22px);background:#fff}'
+			. '.dbdr .dbdr-addon input[type=checkbox]:focus-visible{outline:3px solid var(--lime);outline-offset:3px}'
+			. '.dbdr-addon strong{font-size:17px;color:var(--dk)}.dbdr-addon ul{margin:8px 0 6px;padding-left:18px}.dbdr-addon li{margin:0 0 2px}.dbdr-addon small{color:var(--mute)}'
+			// Cart: remove icon, tax note, help box, bottom bar on phones.
+			. '.dbdr .dbck-rm{display:inline-grid;place-items:center;width:44px;height:44px;margin-left:auto;border:0;border-radius:10px;background:transparent;color:var(--dk);cursor:pointer}.dbdr .dbck-rm:hover{background:#f1f3f6;color:#b42318}'
+			. '.dbdr .dbdr-line-opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}'
+			. '.dbck-tax{margin:16px 0 0;font-size:14px;color:var(--mute)}'
+			. '.dbck-help{display:flex;gap:16px;align-items:center;margin:16px 0 0;padding:18px;border:1px solid var(--line);border-radius:12px;background:#fff}.dbck-help p{margin:2px 0 0;color:var(--mute);font-size:15px}'
+			. '.dbck-help-i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#12b886;color:#fff;font-size:22px;font-weight:800}'
+			. '.dbck-bar{display:none}'
+			. '@media(max-width:860px){.dbck-bar{display:block;position:sticky;bottom:0;z-index:6;margin:18px -15px 0;padding:14px 15px;background:#fff;box-shadow:0 -8px 24px rgba(11,31,58,.12)}.dbdr .dbck-bar a.dbdr-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:10px;background:var(--dk)!important;color:#fff!important;font-size:18px;font-weight:800;text-decoration:none!important}}'
 			// Results in rows: name, price, term note, "More like this", square cart button.
 			. '.dbrw-list{list-style:none;margin:8px 0 0;padding:0}'
 			. '.dbrw{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:22px 0;border-bottom:1px solid var(--line)}.dbrw[hidden]{display:none}'
