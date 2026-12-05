@@ -471,5 +471,24 @@ check( 'supplier control panel address refused', 1 === count( db_dr_validate_set
 $bp = db_dr_products( array( 'products' => array( 'product' => array( array( 'pid' => 3, 'gid' => 5, 'name' => 'Host IT Smart Starter', 'description' => 'Powered by Host IT Smart<br>Free SSL', 'pricing' => array( 'USD' => array( 'monthly' => '3.99', 'msetupfee' => '0.00', 'annually' => '-1.00', 'asetupfee' => '0.00' ) ) ) ) ) ), array( 5 ) );
 check( 'plan names and features from WHMCS never show the supplier', isset( $bp[3] ) && '' === db_dr_brand_leak( $bp[3]['name'] . ' ' . implode( ' ', $bp[3]['features'] ) ) );
 
+// ---- Following a paid order: our own e-mails, each once.
+$dm = array( array( 'domain' => 'new.com', 'status' => 'Active' ), array( 'domain' => 'moved.com', 'status' => 'Pending Transfer' ) );
+$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), array(), $dm, array(), 3600, array() );
+check( 'order: registration done while the transfer runs', array( 'registered' => array( 'new.com' ) ) === $op['send'] && 'paid' === $op['status'] );
+$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), array(), $dm, array(), 3 * 86400, array( 'registered' ) );
+check( 'order: a transfer is not late after 3 days, and nothing is sent twice', array() === $op['send'] && 'paid' === $op['status'] );
+$dm[1]['status'] = 'Active';
+$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), array(), $dm, array(), 5 * 86400, array( 'registered' ) );
+check( 'order: transfer completed closes the order', array( 'transferred' => array( 'moved.com' ) ) === $op['send'] && 'active' === $op['status'] );
+$dm[1]['status'] = 'Cancelled';
+$op = db_dr_order_progress( array(), array( 'moved.com' ), array(), $dm, array(), 4 * 86400, array() );
+check( 'order: failed transfer e-mailed and flagged', array( 'xfer_failed' => array( 'moved.com' ) ) === $op['send'] && 'paid_issue' === $op['status'] && false !== strpos( $op['problem'], 'moved.com' ) );
+$op = db_dr_order_progress( array( 'slow.com' ), array(), array(), array(), array(), 3 * 86400, array() );
+check( 'order: registration still waiting after 48 hours', isset( $op['send']['reg_slow'] ) && 'paid_issue' === $op['status'] );
+$op = db_dr_order_progress( array(), array(), array( 'site.com' ), array(), array( array( 'domain' => 'site.com', 'status' => 'Active' ) ), 600, array() );
+check( 'order: hosting ready', array( 'hosting_ready' => array( 'site.com' ) ) === $op['send'] && 'active' === $op['status'] );
+$op = db_dr_order_progress( array(), array(), array( 'site.com' ), array(), array(), 600, array() );
+check( 'order: hosting status unknown yet keeps following', array() === $op['send'] && 'paid' === $op['status'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

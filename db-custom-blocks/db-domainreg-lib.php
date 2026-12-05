@@ -2373,6 +2373,102 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * What to do next for a paid order: registrations, transfers and hosting plans
+	 * are followed until each is active or needs a person. Each customer e-mail is
+	 * sent once (keys in $sent). WHMCS e-mails are off, so these are the only ones.
+	 *
+	 * @param string[]                       $reg      Names registered.
+	 * @param string[]                       $xfer     Names transferred in.
+	 * @param string[]                       $hdomains Domains of the hosting plans ordered.
+	 * @param array<int,array<string,mixed>> $domains  Client's domains (domain, status).
+	 * @param array<int,array<string,mixed>> $services Client's hosting (domain, status); empty when unknown.
+	 * @param int                            $age      Seconds since payment.
+	 * @param string[]                       $sent     E-mail keys already sent.
+	 * @return array{send:array<string,string[]>,status:string,problem:string}
+	 *   send keys: registered | reg_problem | reg_slow | transferred | xfer_failed | xfer_slow | hosting_ready | hosting_slow
+	 *   status: paid (keep following) | active | paid_issue
+	 */
+	function db_dr_order_progress( array $reg, array $xfer, array $hdomains, array $domains, array $services, $age, array $sent ) {
+		$by = array();
+		foreach ( $domains as $d ) {
+			$by[ strtolower( (string) $d['domain'] ) ] = (string) $d['status'];
+		}
+		$bad    = array( 'Cancelled', 'Fraud', 'Expired', 'Transferred Away' );
+		$send   = array();
+		$open   = false;
+		$issues = array();
+		$group  = function ( array $names, $ok_key, $bad_key, $slow_key, $limit ) use ( $by, $bad, $age, $sent, &$send, &$open, &$issues ) {
+			if ( ! $names ) {
+				return;
+			}
+			$ok = array();
+			$no = array();
+			$wait = array();
+			foreach ( $names as $n ) {
+				$st = $by[ strtolower( $n ) ] ?? '';
+				if ( 'Active' === $st ) {
+					$ok[] = $n;
+				} elseif ( in_array( $st, $bad, true ) ) {
+					$no[] = $n;
+				} else {
+					$wait[] = $n;
+				}
+			}
+			if ( $no ) {
+				$issues[] = $bad_key . ': ' . implode( ', ', $no );
+				if ( ! in_array( $bad_key, $sent, true ) ) {
+					$send[ $bad_key ] = $no;
+				}
+			}
+			if ( $wait ) {
+				if ( (int) $age > $limit ) {
+					$issues[] = $slow_key . ': ' . implode( ', ', $wait );
+					if ( ! in_array( $slow_key, $sent, true ) ) {
+						$send[ $slow_key ] = $wait;
+					}
+				} else {
+					$open = true;
+				}
+			} elseif ( $ok && ! in_array( $ok_key, $sent, true ) ) {
+				$send[ $ok_key ] = $ok;
+			}
+		};
+		$group( $reg, 'registered', 'reg_problem', 'reg_slow', 2 * 86400 );
+		$group( $xfer, 'transferred', 'xfer_failed', 'xfer_slow', 9 * 86400 );
+		if ( $hdomains ) {
+			if ( ! $services ) {
+				$open = $open || (int) $age <= 2 * 86400;
+			} else {
+				$hs = array();
+				foreach ( $services as $sv ) {
+					$hs[ strtolower( (string) $sv['domain'] ) ] = (string) $sv['status'];
+				}
+				$ready = array();
+				$wait  = array();
+				foreach ( $hdomains as $hd ) {
+					if ( 'Active' === ( $hs[ strtolower( $hd ) ] ?? '' ) ) {
+						$ready[] = $hd;
+					} else {
+						$wait[] = $hd;
+					}
+				}
+				if ( $wait && (int) $age > 2 * 86400 ) {
+					$issues[] = 'hosting_slow: ' . implode( ', ', $wait );
+					if ( ! in_array( 'hosting_slow', $sent, true ) ) {
+						$send['hosting_slow'] = $wait;
+					}
+				} elseif ( $wait ) {
+					$open = true;
+				} elseif ( ! in_array( 'hosting_ready', $sent, true ) ) {
+					$send['hosting_ready'] = $ready;
+				}
+			}
+		}
+		$status = $open ? 'paid' : ( $issues ? 'paid_issue' : 'active' );
+		return array( 'send' => $send, 'status' => $status, 'problem' => implode( '; ', $issues ) );
+	}
+
+	/**
 	 * Differences between two price lists from WHMCS, as readable lines
 	 * (".com register 1 yr: $12.99 to $13.99"). WHMCS always wins; this is the log.
 	 *
