@@ -3774,7 +3774,7 @@ add_action( 'wp_footer', function () {
 			var seen = 0, dupForms = [];
 			document.querySelectorAll('form').forEach(function (f) {
 				var inp = f.querySelector('input[type="text"], input[type="search"]');
-				if (!inp) { return; }
+				if (!inp || f.hasAttribute('data-db-keep')) { return; }
 				var ph = (inp.getAttribute('placeholder') || '').toLowerCase();
 				if (ph.indexOf('search') === -1) { return; }
 				seen++;
