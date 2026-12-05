@@ -238,6 +238,11 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 	 * @return array<string,array<string,mixed>>|WP_Error
 	 */
 	function db_dr_get_pricing( $fresh = false ) {
+		/** Sample prices for the administrators' design preview (db-domainreg-demo-block.php). */
+		$ov = apply_filters( 'db_dr_pricing_override', null );
+		if ( is_array( $ov ) ) {
+			return $ov;
+		}
 		$s   = db_dr_settings();
 		$key = 'db_dr_pricing_' . $s['env'] . '_' . (int) $s['currency_id'];
 		if ( ! $fresh ) {
@@ -390,6 +395,12 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 					$todo[ $d ] = array( 'domain' => $d );
 				}
 			}
+			/** Availability from public registry data in the design preview. */
+			$ov = $todo ? apply_filters( 'db_dr_status_override', null, array_keys( $todo ) ) : null;
+			if ( is_array( $ov ) ) {
+				$status = array_merge( $status, $ov );
+				$todo   = array();
+			}
 			if ( $todo ) {
 				foreach ( db_dr_call_parallel( 'DomainWhois', $todo ) as $d => $r ) {
 					$st           = is_wp_error( $r ) ? 'unknown' : db_dr_whois_status( $r );
@@ -495,6 +506,10 @@ add_shortcode(
 		}
 		$preview = db_dr_is_on() || ! current_user_can( 'manage_options' ) ? '' : '<p class="dbdr-preview" role="note"><strong>Preview:</strong> ' . ( db_dr_showcase() ? 'visitors to this test site see these pages, but only administrators can use the cart.' : 'only administrators see this page.' ) . ' Domain registration is switched off.</p>';
 		$show    = db_dr_showcase() && ! db_dr_can_order();
+		$demo    = (string) apply_filters( 'db_dr_preview_note', '' );
+		if ( '' !== $demo ) {
+			$preview = $demo;
+		}
 		if ( $show ) {
 			$preview = '<p class="dbdr-preview" role="note"><strong>Test site:</strong> online ordering of new domains opens soon. You can search now, and our team registers a name for you on request.</p>';
 			// The cart and checkout stay closed.

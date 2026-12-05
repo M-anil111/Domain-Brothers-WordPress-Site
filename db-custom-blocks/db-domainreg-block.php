@@ -54,6 +54,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-transfer-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-pages-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-pages-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-demo-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-demo-block.php';
+}
 if ( is_readable( __DIR__ . '/db-domainreg-typeahead-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-typeahead-block.php';
 }
