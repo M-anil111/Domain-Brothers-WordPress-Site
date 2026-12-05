@@ -1595,4 +1595,103 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		return $out;
 	}
+
+	/* ------------------------------------------------ Growth: bundles, saved carts */
+
+	/**
+	 * Other extensions worth offering for the names already in the cart
+	 * ("protect your brand"): promoted extensions first, never one already in the cart.
+	 *
+	 * @param array<int,array<string,mixed>> $lines    Validated cart lines (d, tld).
+	 * @param string[]                       $sold     Extensions with a price.
+	 * @param string[]                       $promoted Promoted extensions.
+	 * @param int                            $max      Most suggestions per name.
+	 * @return array<string,string[]> name without extension => full names to check
+	 */
+	function db_dr_bundle_candidates( array $lines, array $sold, array $promoted, $max = 4 ) {
+		$in_cart = array();
+		$slds    = array();
+		foreach ( $lines as $l ) {
+			$in_cart[]                                                 = $l['d'];
+			$slds[ substr( $l['d'], 0, -strlen( (string) $l['tld'] ) ) ] = true;
+		}
+		$order = array_values( array_unique( array_merge( array_intersect( $promoted, $sold ), $sold ) ) );
+		$out   = array();
+		foreach ( array_keys( $slds ) as $sld ) {
+			$list = array();
+			foreach ( $order as $t ) {
+				$d = $sld . $t;
+				if ( ! in_array( $d, $in_cart, true ) && count( $list ) < max( 0, (int) $max ) ) {
+					$list[] = $d;
+				}
+			}
+			if ( $list ) {
+				$out[ (string) $sld ] = $list;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Which abandoned-cart reminder is due: 1 after an hour, 2 after a day,
+	 * 3 after three days; nothing after a week or once three were sent.
+	 *
+	 * @param int $updated  When the cart last changed (Unix time).
+	 * @param int $reminded Reminders already sent.
+	 * @param int $now      Now.
+	 * @return int 0 when none is due.
+	 */
+	function db_dr_abandon_stage( $updated, $reminded, $now ) {
+		$age = (int) $now - (int) $updated;
+		if ( $age > 7 * 86400 || (int) $reminded >= 3 ) {
+			return 0;
+		}
+		$due = array( 1 => 3600, 2 => 86400, 3 => 3 * 86400 );
+		$n   = (int) $reminded + 1;
+		return $age >= $due[ $n ] ? $n : 0;
+	}
+
+	/**
+	 * Signed token for the "return to your cart" link in a reminder.
+	 *
+	 * @param int    $id      Saved cart row.
+	 * @param int    $updated Row's updated time (the link dies when the cart changes).
+	 * @param string $key     Signing key.
+	 * @return string
+	 */
+	function db_dr_restore_token( $id, $updated, $key ) {
+		return (int) $id . '.' . substr( hash_hmac( 'sha256', (int) $id . '|' . (int) $updated, (string) $key ), 0, 32 );
+	}
+
+	/**
+	 * Row ID from a restore token, if the signature matches.
+	 *
+	 * @param string $token   Token.
+	 * @param int    $updated Row's updated time.
+	 * @param string $key     Signing key.
+	 * @return bool
+	 */
+	function db_dr_restore_token_ok( $token, $updated, $key ) {
+		return (bool) preg_match( '/^(\d{1,12})\.[0-9a-f]{32}$/', (string) $token, $m ) && hash_equals( db_dr_restore_token( (int) $m[1], $updated, $key ), (string) $token );
+	}
+
+	/**
+	 * Subject and opening line for each abandoned-cart reminder.
+	 *
+	 * @param int      $stage 1, 2 or 3.
+	 * @param string[] $names Names in the cart.
+	 * @return array{0:string,1:string}
+	 */
+	function db_dr_abandon_copy( $stage, array $names ) {
+		$first = $names ? $names[0] : 'your domain';
+		$more  = count( $names ) > 1 ? ' and ' . ( count( $names ) - 1 ) . ' more' : '';
+		switch ( (int) $stage ) {
+			case 1:
+				return array( $first . ' is still in your cart', 'You left ' . $first . $more . ' in your cart. It is not registered yet, so anyone can still take it.' );
+			case 2:
+				return array( 'Still thinking about ' . $first . '?', 'Good names get registered every day. ' . $first . $more . ' was still available when we last checked.' );
+			default:
+				return array( 'Last reminder: ' . $first, 'This is our last note about ' . $first . $more . '. We will keep your cart for a few more days.' );
+		}
+	}
 }

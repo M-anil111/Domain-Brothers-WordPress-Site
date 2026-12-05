@@ -204,6 +204,9 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 			'samesite' => 'Lax',
 		);
 		setcookie( 'db_dr_cart', $lines ? db_dr_cart_encode( $lines, db_dr_cart_key() ) : '', $opts );
+		if ( function_exists( 'db_dr_cart_remember' ) ) {
+			db_dr_cart_remember( $lines ); // saved cart for signed-in customers (reminders)
+		}
 	}
 
 	/**
@@ -867,6 +870,10 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			if ( null !== $l['renew'] ) {
 				$h .= '<span class="dbdr-renew">Renews at ' . esc_html( db_dr_money( $l['renew'] ) ) . '/yr</span>';
 			}
+			$maxy = (int) max( $l['years'] );
+			if ( $maxy > (int) $l['y'] ) {
+				$h .= '<span class="dbdr-nudge">Register for ' . $maxy . ' years and you will not need to renew until ' . (int) ( gmdate( 'Y' ) + $maxy ) . '.</span>';
+			}
 			$h .= '<button type="submit" class="dbdr-link" name="remove" value="' . esc_attr( $d ) . '">Remove<span class="screen-reader-text"> ' . esc_html( $d ) . '</span></button></div>';
 			if ( $l['privacy_ok'] ) {
 				$h .= '<label class="dbdr-addon"><input type="checkbox" name="privacy[' . esc_attr( $d ) . ']" value="1"' . checked( 1, (int) $l['p'], false ) . ' onchange="this.form.submit()"> <span><strong>Privacy protection</strong> Keep your name, address, e-mail and phone out of the public WHOIS directory. Any charge is shown on the review step before you pay.</span></label>';
@@ -880,6 +887,12 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$email = db_dr_customer_email();
 		$btn   = '<a class="dbdr-btn dbdr-btn--full" href="' . esc_url( '' !== $email ? db_dr_url( 'checkout' ) : db_dr_signin_url( 'checkout' ) ) . '">' . ( '' !== $email ? 'Continue to checkout' : 'Sign in to check out' ) . '</a>';
 		$h    .= db_dr_summary_html( $rows, db_dr_money( $sub ), $btn, '' !== $email ? '' : 'New here? Signing in creates your free account with a 6-digit e-mail code. No password.' ) . '</div>';
+		if ( function_exists( 'db_dr_cart_remember' ) ) {
+			db_dr_cart_remember( $lines );
+		}
+		if ( function_exists( 'db_dr_bundle_html' ) ) {
+			$h .= db_dr_bundle_html( $lines, $pricing );
+		}
 		return $h;
 	}
 

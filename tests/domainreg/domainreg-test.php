@@ -270,5 +270,20 @@ check( 'renewal years clamped', 10 === db_dr_renew_params( 1, 'a.com', 99, 'm', 
 $il = db_dr_invoices( array( 'invoices' => array( 'invoice' => array( array( 'id' => '80', 'userid' => '1042', 'date' => '2026-12-05', 'duedate' => '2026-12-05', 'total' => '40.65', 'status' => 'Unpaid' ), array( 'userid' => '1' ) ) ) ) );
 check( 'invoices read', 1 === count( $il ) && 80 === $il[0]['id'] && 1042 === $il[0]['userid'] && 40.65 === $il[0]['total'] && 'Unpaid' === $il[0]['status'] );
 
+// ---- Growth: bundles and abandoned carts.
+$bl = array( array( 'd' => 'acme.com', 'tld' => '.com' ), array( 'd' => 'zeta.io', 'tld' => '.io' ) );
+$bc = db_dr_bundle_candidates( $bl, array( '.com', '.net', '.io', '.ca', '.org' ), array( '.ca', '.com' ), 3 );
+check( 'bundle: promoted first, cart names skipped, capped', array( 'acme.ca', 'acme.net', 'acme.io' ) === $bc['acme'] && array( 'zeta.ca', 'zeta.com', 'zeta.net' ) === $bc['zeta'] );
+check( 'bundle: nothing left to offer', array() === db_dr_bundle_candidates( array( array( 'd' => 'a.com', 'tld' => '.com' ) ), array( '.com' ), array(), 4 ) );
+$t0 = 1000000;
+check( 'reminder 1 after an hour, not before', 0 === db_dr_abandon_stage( $t0, 0, $t0 + 3000 ) && 1 === db_dr_abandon_stage( $t0, 0, $t0 + 3700 ) );
+check( 'reminder 2 after a day, 3 after three days', 0 === db_dr_abandon_stage( $t0, 1, $t0 + 7200 ) && 2 === db_dr_abandon_stage( $t0, 1, $t0 + 90000 ) && 3 === db_dr_abandon_stage( $t0, 2, $t0 + 3 * 86400 + 1 ) );
+check( 'no more than three, nothing after a week', 0 === db_dr_abandon_stage( $t0, 3, $t0 + 4 * 86400 ) && 0 === db_dr_abandon_stage( $t0, 0, $t0 + 8 * 86400 ) );
+$tk = db_dr_restore_token( 12, $t0, 'k' );
+check( 'restore link verifies', db_dr_restore_token_ok( $tk, $t0, 'k' ) );
+check( 'restore link dies when the cart changes or is forged', ! db_dr_restore_token_ok( $tk, $t0 + 1, 'k' ) && ! db_dr_restore_token_ok( $tk, $t0, 'other' ) && ! db_dr_restore_token_ok( '13.' . substr( $tk, 3 ), $t0, 'k' ) && ! db_dr_restore_token_ok( 'junk', $t0, 'k' ) );
+list( $sj, $ld ) = db_dr_abandon_copy( 1, array( 'acme.com', 'acme.ca' ) );
+check( 'reminder copy names the domain and makes no false claim', false !== strpos( $sj, 'acme.com' ) && false !== strpos( $ld, 'and 1 more' ) && false === stripos( $ld, 'discount' ) && false === stripos( $ld, 'reserved' ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

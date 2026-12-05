@@ -30,6 +30,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-checkout-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-account-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-account-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-growth-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-growth-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 
@@ -581,6 +584,8 @@ add_action(
 			$err[]        = 'Domain registration stays off until the ' . $s['env'] . ' API identifier and secret are saved.';
 		}
 		update_option( 'db_dr_settings', $s, false );
+		// Autoloaded yes/no for pages that only need to know whether registration is live.
+		update_option( 'db_dr_on_flag', db_dr_is_on() ? '1' : '0', true );
 		foreach ( $err as $e ) {
 			db_dr_notice( 'error', $e );
 		}
