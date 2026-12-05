@@ -74,7 +74,35 @@ in section 4.1 of that guide, changed where our set-up differs, plus the items i
   registrar.
 - Set the ResellerClub reseller branding to **Domain Brothers**, so registrar e-mails
   (verification, expiry) carry our name.
-- If you would rather we use your own name servers at the start, tell us their host names.
+- Your own name servers cannot be used: customers see them. Our site refuses name servers or
+  addresses that carry another company's name.
+
+**8a. White label: customers only ever see Domain Brothers**
+
+Our customers must never see the name Host IT Smart, a Host IT Smart address or a WHMCS screen.
+They sign in only on domainbrothers.com, and every page, price, invoice, renewal and e-mail they
+get comes from us. Please confirm each point:
+
+- **No WHMCS client area and no logins.** Our customers never get a WHMCS or panel login from
+  you. We create their records through the API with e-mails suppressed and every WHMCS e-mail
+  type switched off per client. Please do not re-enable any of them.
+- **No e-mails from WHMCS or from you.** No welcome, order, invoice, payment, renewal reminder,
+  domain registration, transfer, suspension, ticket or marketing e-mail to clients in the
+  "Domain Brothers" group, including e-mails sent by staff by hand. We send all of these
+  ourselves. Notices that WHMCS must send go only to our notices contact (item 6).
+- **Registrar e-mails** (registrant verification, transfer approval, expiry notices): sent with
+  the Domain Brothers reseller branding of item 8, with no Host IT Smart name, logo, link or
+  reply address. Please send us a copy of each template as the customer will receive it.
+- **WHOIS and RDAP:** the reseller name and reseller URL in public records for our customers'
+  names show Domain Brothers and https://www.domainbrothers.com, not Host IT Smart.
+- **Hosting (when added):** the control panel opens at an address on our domain (for example
+  `https://panel.domainbrothers.com`) with a valid certificate for that address; the panel shows
+  Domain Brothers branding; server host names, name servers and shared IP reverse-DNS names
+  customers can see use our domain; no Host IT Smart welcome or password e-mail is sent. Tell us
+  how the customer's first log-in details reach us so we can send them in our own e-mail.
+- **Product and price names:** plan names, plan feature text, product groups and invoice line
+  text for our group carry no Host IT Smart name (customers see them on our site).
+- **Support:** questions from our customers come to us; you never reply to them directly.
 
 ---
 
@@ -142,6 +170,7 @@ in section 4.1 of that guide, changed where our set-up differs, plus the items i
 | 4 | Owner user ID (or permission for us to create it) | Owning our clients |
 | 5 | Payment method system name | Recording our Stripe payments |
 | 8 | DNS server IPs for our glue records; branding confirmed | Our name servers and registrar e-mails |
+| 8a | Written confirmation of every white-label point, and copies of the registrar e-mail templates | Customers only ever see Domain Brothers |
 | 9 | USD currency ID; USD prices entered | Prices and invoices |
 | 10 | Extensions confirmed, with their extra fields | Search and checkout |
 | 11 | Staging API address, identifier and secret | Testing without real registrations |

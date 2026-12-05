@@ -344,6 +344,9 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			list( $ns, $e ) = db_dr_parse_nameservers( $in['nameservers'] );
 			if ( '' !== $e ) {
 				$err[] = $e;
+			} elseif ( '' !== db_dr_brand_leak( implode( ' ', $ns ) ) ) {
+				// Customers see their name servers: they must be white-label (e.g. ns1.domainbrothers.com).
+				$err[] = 'Name servers must be white-label addresses on our own domain (for example ns1.domainbrothers.com). Customers see them, so the supplier\'s name servers cannot be used.';
 			} else {
 				$s['nameservers'] = $ns;
 			}
@@ -402,7 +405,9 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		if ( array_key_exists( 'hosting_panel', $in ) ) {
 			$v = trim( (string) $in['hosting_panel'] );
-			if ( '' === $v || ( 0 === strpos( $v, 'https://' ) && false !== filter_var( $v, FILTER_VALIDATE_URL ) ) ) {
+			if ( '' !== db_dr_brand_leak( $v ) ) {
+				$err[] = 'The control panel address must be on our own domain (for example https://panel.domainbrothers.com). Customers open it, so the supplier\'s address cannot be used.';
+			} elseif ( '' === $v || ( 0 === strpos( $v, 'https://' ) && false !== filter_var( $v, FILTER_VALIDATE_URL ) ) ) {
 				$s['hosting_panel'] = $v;
 			} else {
 				$err[] = 'The control panel address must start with https://.';
@@ -975,6 +980,35 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * White label: the supplier behind our domains and hosting is never shown to
+	 * customers. Returns the supplier word found in a customer-facing value, or ''.
+	 *
+	 * @param string $text Text, URL or host name.
+	 * @return string
+	 */
+	function db_dr_brand_leak( $text ) {
+		$t = strtolower( (string) $text );
+		foreach ( array( 'hostitsmart', 'host it smart', 'host-it-smart', 'host_it_smart', 'resellerclub', 'whmcs' ) as $w ) {
+			if ( false !== strpos( $t, $w ) ) {
+				return $w;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Customer-facing text from WHMCS (plan names, features) with any supplier
+	 * name replaced by ours.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	function db_dr_brand_scrub( $text ) {
+		$out = preg_replace( '/host[\s\-_]*it[\s\-_]*smart|resellerclub/i', 'Domain Brothers', (string) $text );
+		return (string) preg_replace( '/\bwhmcs\b/i', 'account', (string) $out );
 	}
 
 	/**
@@ -2570,13 +2604,13 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			foreach ( preg_split( '/<br\s*\/?>|\r?\n|<\/li>/i', (string) ( $p['description'] ?? '' ) ) as $line ) {
 				$line = trim( html_entity_decode( strip_tags( $line ), ENT_QUOTES, 'UTF-8' ) );
 				if ( '' !== $line && count( $features ) < 12 ) {
-					$features[] = mb_substr( $line, 0, 120 );
+					$features[] = mb_substr( db_dr_brand_scrub( $line ), 0, 120 );
 				}
 			}
 			$out[ (int) $p['pid'] ] = array(
 				'pid'      => (int) $p['pid'],
 				'gid'      => (int) ( $p['gid'] ?? 0 ),
-				'name'     => trim( strip_tags( (string) $p['name'] ) ),
+				'name'     => trim( db_dr_brand_scrub( strip_tags( (string) $p['name'] ) ) ),
 				'features' => $features,
 				'cycles'   => $cycles,
 			);

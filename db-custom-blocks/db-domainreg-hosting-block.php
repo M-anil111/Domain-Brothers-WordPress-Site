@@ -188,7 +188,7 @@ if ( ! function_exists( 'db_dr_hosting_on' ) ) {
 					. '<td>' . esc_html( function_exists( 'db_dr_date' ) ? db_dr_date( $x['nextdue'] ) : $x['nextdue'] ) . '</td><td class="num">' . esc_html( db_dr_money( $x['amount'] ) . $cyc ) . '</td>'
 					. '<td>' . ( 'Active' === $x['status'] && '' !== $panel ? '<a class="dbdr-btn dbdr-btn--sm" href="' . esc_url( $panel ) . '" target="_blank" rel="noopener">Control panel</a>' : '' ) . '</td></tr>';
 			}
-			$h .= '</tbody></table></div><p class="dbdr-help">Hosting renews by invoice before the next payment date. With automatic renewal payments on (in My domains), we charge your saved card after e-mailing you; otherwise we send reminders. Your control panel log-in details were sent when the plan was set up.</p>';
+			$h .= '</tbody></table></div><p class="dbdr-help">Hosting renews by invoice before the next payment date. With automatic renewal payments on (in My domains), we charge your saved card after e-mailing you; otherwise we send reminders. We e-mail your control panel details when the plan is ready.</p>';
 			return $h;
 		}
 		return null;

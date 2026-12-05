@@ -463,5 +463,13 @@ check( 'search intent: two-level extension', '.co.uk' === db_dr_search_intent( '
 check( 'search intent: words joined into a name', array( 'kind' => 'word', 'sld' => 'triviamins', 'name' => '', 'tld' => '' ) === db_dr_search_intent( 'trivia mins' ) );
 check( 'search intent: a question stays text', 'text' === db_dr_search_intent( 'how do i transfer my domain from godaddy' )['kind'] && 'text' === db_dr_search_intent( '???' )['kind'] );
 
+// ---- White label: the supplier is never shown to customers.
+check( 'brand guard finds the supplier in addresses and text', 'hostitsmart' === db_dr_brand_leak( 'ns1.HostItSmart.com' ) && 'host it smart' === db_dr_brand_leak( 'Host IT Smart Starter' ) && '' === db_dr_brand_leak( 'ns1.domainbrothers.com' ) );
+check( 'brand scrub replaces the supplier name', 'Domain Brothers Starter' === db_dr_brand_scrub( 'Host IT Smart Starter' ) && 'Free SSL' === db_dr_brand_scrub( 'Free SSL' ) );
+check( 'supplier name servers refused, ours accepted', 1 === count( db_dr_validate_settings( array( 'nameservers' => "ns1.hostitsmart.com\nns2.hostitsmart.com" ), array() )[1] ) && array( 'ns1.domainbrothers.com', 'ns2.domainbrothers.com' ) === db_dr_validate_settings( array( 'nameservers' => "ns1.domainbrothers.com\nns2.domainbrothers.com" ), array() )[0]['nameservers'] );
+check( 'supplier control panel address refused', 1 === count( db_dr_validate_settings( array( 'hosting_panel' => 'https://cp.hostitsmart.com:2083' ), array() )[1] ) );
+$bp = db_dr_products( array( 'products' => array( 'product' => array( array( 'pid' => 3, 'gid' => 5, 'name' => 'Host IT Smart Starter', 'description' => 'Powered by Host IT Smart<br>Free SSL', 'pricing' => array( 'USD' => array( 'monthly' => '3.99', 'msetupfee' => '0.00', 'annually' => '-1.00', 'asetupfee' => '0.00' ) ) ) ) ) ), array( 5 ) );
+check( 'plan names and features from WHMCS never show the supplier', isset( $bp[3] ) && '' === db_dr_brand_leak( $bp[3]['name'] . ' ' . implode( ' ', $bp[3]['features'] ) ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
