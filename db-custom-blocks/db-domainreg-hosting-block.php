@@ -159,6 +159,7 @@ if ( ! function_exists( 'db_dr_hosting_on' ) ) {
 				}
 			}
 			$h .= db_dr_plan_cards_html( $products, $first ) . db_dr_cart_bar_html();
+			$h .= '<p class="dbdr-upsell dbdr-upsell--h"><strong>Already have a website somewhere else?</strong> Our team moves your website and e-mail for you, with nothing going offline. <a href="' . esc_url( db_dr_url( 'migrate' ) ) . '">Request a move</a></p>';
 			$h .= '<section class="dbh-faq" aria-labelledby="dbh-fq"><h3 id="dbh-fq">Hosting questions</h3>';
 			foreach ( db_dr_hosting_faq() as $f ) {
 				$h .= '<details class="dbl-faq"><summary>' . esc_html( $f[0] ) . '</summary><p>' . esc_html( $f[1] ) . '</p></details>';

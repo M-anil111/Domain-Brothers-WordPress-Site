@@ -1386,6 +1386,46 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * A "move my website and e-mail" request, validated. No passwords are ever asked
+	 * for here; text that looks like one is refused so it is not stored or e-mailed.
+	 *
+	 * @param array<string,mixed> $in Form input.
+	 * @return array{0:array<string,string>,1:string[]} [fields, errors]
+	 */
+	function db_dr_migrate_fields( array $in ) {
+		$text = function ( $k, $max ) use ( $in ) {
+			$v = isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? (string) $in[ $k ] : '';
+			$v = preg_replace( '/[^\P{C}\n]+/u', '', $v );
+			return mb_substr( trim( (string) $v ), 0, $max );
+		};
+		$dom  = db_dr_parse_name_list( $text( 'site', 120 ), 1 );
+		$what = array();
+		foreach ( array( 'website' => 'Website', 'email' => 'E-mail', 'dns' => 'DNS records' ) as $k => $label ) {
+			if ( ! empty( $in['what'] ) && is_array( $in['what'] ) && in_array( $k, $in['what'], true ) ) {
+				$what[] = $label;
+			}
+		}
+		$f    = array(
+			'Domain'       => $dom['names'] ? $dom['names'][0] : '',
+			'Current host' => preg_replace( '/\s+/', ' ', $text( 'host', 80 ) ),
+			'Move'         => implode( ', ', $what ),
+			'Mailboxes'    => (string) max( 0, min( 500, (int) ( $in['mailboxes'] ?? 0 ) ) ),
+			'Notes'        => $text( 'notes', 1000 ),
+		);
+		$err  = array();
+		if ( '' === $f['Domain'] ) {
+			$err[] = 'Enter the domain of the website to move, for example yourbrand.com.';
+		}
+		if ( ! $what ) {
+			$err[] = 'Choose what to move: the website, e-mail or DNS records.';
+		}
+		if ( preg_match( '/pass(word|wd)?\s*[:=]|\bpwd\s*[:=]|\blogin\s*[:=]/i', $f['Notes'] . ' ' . $f['Current host'] ) ) {
+			$err[] = 'Please do not send passwords or log-in details in this form. We will ask for access through a secure link.';
+		}
+		return array( $f, $err );
+	}
+
+	/**
 	 * Names for a bulk search: one per line or separated by commas or spaces; a word
 	 * without an extension gets the default one (".com"), as registrars do.
 	 *
@@ -2814,6 +2854,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'invoice'   => 'Invoice',
 			'myhosting' => 'My hosting',
 			'account'   => 'Account details',
+			'migrate'   => 'Move your website and e-mail',
 		);
 		if ( isset( $map[ $view ] ) ) {
 			return array( 'title' => $map[ $view ] . $brand, 'description' => '', 'index' => false );

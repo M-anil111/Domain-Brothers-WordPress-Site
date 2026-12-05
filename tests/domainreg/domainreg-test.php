@@ -539,5 +539,11 @@ check( 'e-mail html: paragraphs, escaped text, lists, line breaks', false !== st
 check( 'e-mail html: https links clickable without the closing full stop', false !== strpos( $th, '<a href="https://x.test/register-a-domain/?view=cart&amp;restore=5">https://x.test/register-a-domain/?view=cart&amp;restore=5</a>.' ) );
 check( 'e-mail html: no link for http or script-looking text', false === strpos( db_dr_text_to_html( 'http://x.test javascript:alert(1)' ), '<a ' ) );
 
+// ---- Website and e-mail move request.
+list( $mf, $me ) = db_dr_migrate_fields( array( 'site' => 'https://www.Acme.com/shop', 'host' => 'GoDaddy', 'what' => array( 'website', 'email', 'bogus' ), 'mailboxes' => '12', 'notes' => "WordPress site\nwith a shop" ) );
+check( 'move request: cleaned fields', array() === $me && 'acme.com' === $mf['Domain'] && 'Website, E-mail' === $mf['Move'] && '12' === $mf['Mailboxes'] && 'GoDaddy' === $mf['Current host'] );
+check( 'move request: domain and a choice are required', 2 === count( db_dr_migrate_fields( array( 'site' => 'not a name' ) )[1] ) );
+check( 'move request: passwords are refused', 1 === count( db_dr_migrate_fields( array( 'site' => 'acme.com', 'what' => array( 'website' ), 'notes' => 'cPanel password: hunter2' ) )[1] ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

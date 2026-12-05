@@ -54,6 +54,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-transfer-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-pages-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-pages-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-migrate-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-migrate-block.php';
+}
 if ( is_readable( __DIR__ . '/db-domainreg-search-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-search-block.php';
 }
