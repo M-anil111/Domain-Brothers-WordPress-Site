@@ -498,5 +498,19 @@ check( 'account details: older answer shape', '+1' === $cv2['phone_cc'] && '2025
 $up = db_dr_update_client_params( 9, array( 'firstname' => 'Ana', 'email' => 'new@example.test', 'phonenumber' => '+1.4165550100', 'country' => 'CA' ) );
 check( 'account details: never changes the sign-in e-mail', 9 === $up['clientid'] && ! isset( $up['email'] ) && 'Ana' === $up['firstname'] && '+1.4165550100' === $up['phonenumber'] );
 
+// ---- DNS copy before a transfer.
+$dz = db_dr_dns_copy_text( 'Acme.com.', array(
+	array( 'host' => 'acme.com', 'type' => 'A', 'ip' => '192.0.2.10', 'ttl' => 600 ),
+	array( 'host' => 'acme.com', 'type' => 'MX', 'pri' => 10, 'target' => 'mx1.example.net', 'ttl' => 3600 ),
+	array( 'host' => 'acme.com', 'type' => 'TXT', 'entries' => array( 'v=spf1 include:_spf.example.net ', '~all' ), 'ttl' => 3600 ),
+	array( 'host' => 'www.acme.com', 'type' => 'CNAME', 'target' => 'acme.com', 'ttl' => 3600 ),
+	array( 'host' => 'acme.com', 'type' => 'NS', 'target' => 'ns1.example.org', 'ttl' => 86400 ),
+	array( 'host' => 'other.org', 'type' => 'A', 'ip' => '198.51.100.1', 'ttl' => 60 ),
+	array( 'host' => 'acme.com', 'type' => 'SOA', 'mname' => 'x', 'ttl' => 60 ),
+), strtotime( '2026-12-05T10:00:00Z' ) );
+check( 'DNS copy: zone-style lines for this name only', false !== strpos( $dz, '$ORIGIN acme.com.' ) && 1 === preg_match( '/^@\s+600 IN A\s+192\.0\.2\.10$/m', $dz ) && 1 === preg_match( '/^@\s+3600 IN MX\s+10 mx1\.example\.net\.$/m', $dz ) && 1 === preg_match( '/^www\s+3600 IN CNAME acme\.com\.$/m', $dz ) && false === strpos( $dz, 'other.org' ) && false === strpos( $dz, 'SOA' ) );
+check( 'DNS copy: TXT parts joined and quoted', false !== strpos( $dz, '"v=spf1 include:_spf.example.net ~all"' ) );
+check( 'DNS copy: empty answer says so', false !== strpos( db_dr_dns_copy_text( 'none.com', array(), 0 ), 'No public records' ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

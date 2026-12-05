@@ -1291,6 +1291,71 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * A plain-text copy of a name's public DNS records, to keep before a transfer
+	 * (zone-file style, so any DNS provider can import or retype it).
+	 *
+	 * @param string                         $name    Domain.
+	 * @param array<int,array<string,mixed>> $records dns_get_record() rows (host, type, ttl, and the value fields).
+	 * @param int                            $now     Time of the copy.
+	 * @return string
+	 */
+	function db_dr_dns_copy_text( $name, array $records, $now ) {
+		$name  = strtolower( rtrim( (string) $name, '.' ) );
+		$lines = array(
+			'; DNS records for ' . $name . ', copied ' . gmdate( 'Y-m-d H:i', (int) $now ) . ' UTC by Domain Brothers',
+			'; Keep this file. If you change name servers later, re-create these records at the new DNS provider.',
+			'$ORIGIN ' . $name . '.',
+			'',
+		);
+		$rows  = array();
+		foreach ( $records as $r ) {
+			if ( ! is_array( $r ) || empty( $r['type'] ) || empty( $r['host'] ) ) {
+				continue;
+			}
+			$host = strtolower( rtrim( (string) $r['host'], '.' ) );
+			if ( $host !== $name && substr( $host, -strlen( '.' . $name ) ) !== '.' . $name ) {
+				continue; // only this name and its subdomains
+			}
+			$label = $host === $name ? '@' : substr( $host, 0, -strlen( '.' . $name ) );
+			$ttl   = max( 60, (int) ( $r['ttl'] ?? 3600 ) );
+			$type  = strtoupper( (string) $r['type'] );
+			switch ( $type ) {
+				case 'A':
+					$val = (string) ( $r['ip'] ?? '' );
+					break;
+				case 'AAAA':
+					$val = (string) ( $r['ipv6'] ?? '' );
+					break;
+				case 'CNAME':
+				case 'NS':
+					$val = rtrim( (string) ( $r['target'] ?? '' ), '.' ) . '.';
+					break;
+				case 'MX':
+					$val = (int) ( $r['pri'] ?? 10 ) . ' ' . rtrim( (string) ( $r['target'] ?? '' ), '.' ) . '.';
+					break;
+				case 'TXT':
+					$txt = isset( $r['entries'] ) && is_array( $r['entries'] ) ? implode( '', $r['entries'] ) : (string) ( $r['txt'] ?? '' );
+					$val = '"' . str_replace( array( '\\', '"' ), array( '\\\\', '\\"' ), $txt ) . '"';
+					break;
+				case 'CAA':
+					$val = (int) ( $r['flags'] ?? 0 ) . ' ' . (string) ( $r['tag'] ?? '' ) . ' "' . (string) ( $r['value'] ?? '' ) . '"';
+					break;
+				default:
+					continue 2;
+			}
+			if ( '' === trim( $val, '." ' ) ) {
+				continue;
+			}
+			$rows[ $label . ' ' . $type . ' ' . $val ] = sprintf( '%-24s %6d IN %-5s %s', $label, $ttl, $type, $val );
+		}
+		ksort( $rows );
+		if ( ! $rows ) {
+			$lines[] = '; No public records were found for this name.';
+		}
+		return implode( "\n", array_merge( $lines, array_values( $rows ) ) ) . "\n";
+	}
+
+	/**
 	 * Whether an authorisation (EPP) code looks usable: 4 to 64 visible characters,
 	 * no spaces. Registrars use letters, digits and symbols, so nothing else is assumed.
 	 *

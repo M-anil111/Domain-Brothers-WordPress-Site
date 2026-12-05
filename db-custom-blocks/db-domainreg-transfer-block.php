@@ -149,7 +149,7 @@ if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
 		}
 
 		$h .= '<section class="dbt-sec" aria-labelledby="dbt-how"><h3 id="dbt-how">How a transfer works</h3><ol class="dbt-steps">'
-			. '<li><strong>Prepare the name at your current registrar.</strong> Turn off the transfer lock and get the authorisation code.</li>'
+			. '<li><strong>Prepare the name at your current registrar.</strong> Turn off the transfer lock and get the authorisation code. After you check your names here, save a copy of each name\'s DNS records, so you always have your website and e-mail settings.</li>'
 			. '<li><strong>Check and order here.</strong> Paste your names above, add the ones that are ready, and enter each code at checkout.</li>'
 			. '<li><strong>Approve and wait.</strong> Your current registrar may e-mail you to approve. The transfer finishes within 5 to 7 days, and the name appears in My domains.</li>'
 			. '</ol></section>';
@@ -214,6 +214,9 @@ if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
 			} elseif ( 'unregistered' === $r['state'] ) {
 				$h .= '<a class="dbdr-link" href="' . esc_url( db_dr_url( '', array( 'q' => $n ) ) ) . '">Register it</a>';
 			}
+			if ( in_array( $r['state'], array( 'ready', 'blocked', 'unknown' ), true ) ) {
+				$h .= '<a class="dbdr-link dbt-dns" href="' . esc_url( add_query_arg( 'dnscopy', $n, db_dr_url( 'transfer' ) ) ) . '" download>Save a copy of its DNS records</a>';
+			}
 			$h .= '<p class="dbt-why">' . esc_html( $r['reason'] ) . ( $r['expires'] > 0 ? ' Expires ' . esc_html( gmdate( 'j M Y', $r['expires'] ) ) . '; after the transfer, ' . esc_html( gmdate( 'j M Y', (int) strtotime( '+1 year', $r['expires'] ) ) ) . '.' : '' ) . '</p></li>';
 		}
 		$h .= '</ul>';
@@ -228,6 +231,50 @@ if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
 		return $h . '</div>';
 	}
 }
+
+// A copy of a name's public DNS records, to keep before the transfer (GoDaddy move, step 2).
+add_action(
+	'template_redirect',
+	function () {
+		if ( empty( $_GET['dnscopy'] ) || ! is_string( $_GET['dnscopy'] ) || ! is_singular() ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+		$post = get_post();
+		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) || ! db_dr_can_search() ) {
+			return;
+		}
+		$list = db_dr_parse_name_list( sanitize_text_field( wp_unslash( $_GET['dnscopy'] ) ), 1 ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( ! $list['names'] || ! function_exists( 'dns_get_record' ) ) {
+			wp_safe_redirect( db_dr_url( 'transfer' ), 302 );
+			exit;
+		}
+		// 20 copies per visitor per 10 minutes: public DNS lookups, but not a free scanner.
+		$ip  = function_exists( 'db_wl_ip' ) ? db_wl_ip() : ( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+		$key = 'db_dr_dnscopy_' . md5( $ip );
+		$n   = (int) get_transient( $key );
+		if ( $n >= 20 ) {
+			db_dr_flash( 'Too many copies in a short time. Please try again in a few minutes.' );
+			wp_safe_redirect( db_dr_url( 'transfer' ), 302 );
+			exit;
+		}
+		set_transient( $key, $n + 1, 10 * MINUTE_IN_SECONDS );
+		$name = $list['names'][0];
+		$rows = array();
+		foreach ( array( $name => DNS_A | DNS_AAAA | DNS_MX | DNS_TXT | DNS_NS | DNS_CAA, 'www.' . $name => DNS_A | DNS_AAAA | DNS_CNAME, 'mail.' . $name => DNS_A | DNS_CNAME, '_dmarc.' . $name => DNS_TXT ) as $host => $types ) {
+			$r = @dns_get_record( $host, $types ); // phpcs:ignore WordPress.PHP.NoSilencedErrors -- a missing host is normal
+			if ( is_array( $r ) ) {
+				$rows = array_merge( $rows, $r );
+			}
+		}
+		nocache_headers();
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . preg_replace( '/[^a-z0-9.\-]/', '', $name ) . '-dns-records.txt"' );
+		header( 'X-Robots-Tag: noindex, nofollow' );
+		echo db_dr_dns_copy_text( $name, $rows, time() ); // phpcs:ignore WordPress.Security.EscapeOutput -- plain-text download
+		exit;
+	},
+	2
+);
 
 // Add transfers to the cart, after checking each name again.
 add_action(
