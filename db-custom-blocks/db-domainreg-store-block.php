@@ -513,7 +513,12 @@ add_shortcode(
 		$html .= db_dr_cart_bar_html();
 		$html .= '<p class="dbdr-note">Prices are in US dollars, before any applicable tax. The renewal price is shown before you buy. '
 			. 'Want a name someone already owns? <a href="' . esc_url( home_url( '/acquire-premium-domain/' ) ) . '">Our brokers can approach the owner</a>, or browse <a href="' . esc_url( home_url( '/all-domains/' ) ) . '">premium domains for sale</a>.</p>';
-		return $html . '</section>';
+		$html .= '</section>';
+		// No search yet: the landing sections (prices, why us, premium names, steps, FAQ).
+		if ( '' === $q && function_exists( 'db_dr_landing_html' ) ) {
+			$html .= db_dr_landing_html( 'page' );
+		}
+		return $html;
 	}
 );
 

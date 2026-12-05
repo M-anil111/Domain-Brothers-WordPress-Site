@@ -305,5 +305,10 @@ check( 'first reminder is not alarming', false === stripos( db_dr_invoice_remind
 check( 'card label', 'Visa ending 4242' === db_dr_card_label( array( 'latest_charge' => array( 'payment_method_details' => array( 'card' => array( 'brand' => 'visa', 'last4' => '4242' ) ) ) ) ) && 'American express ending 0005' === db_dr_card_label( array( 'latest_charge' => array( 'payment_method_details' => array( 'card' => array( 'brand' => 'american_express', 'last4' => '0005' ) ) ) ) ) );
 check( 'card label empty without a card or with a bad last4', '' === db_dr_card_label( array() ) && '' === db_dr_card_label( array( 'latest_charge' => array( 'payment_method_details' => array( 'card' => array( 'brand' => 'visa', 'last4' => '<b>' ) ) ) ) ) );
 
+// ---- Landing sections.
+$fp = db_dr_from_prices( $pricing, array( '.ca', '.xyz' ), array( '.com', '.ca', '.net' ), 6 );
+check( 'from prices: promoted first, only priced and sold extensions', array( '.ca', '.com' ) === array_column( $fp, 'tld' ) && 9.99 === $fp[0]['price'] && 1 === $fp[0]['years'] && null === $fp[0]['renew'] && 14.99 === $fp[1]['renew'] );
+check( 'from prices: empty without a price list, capped', array() === db_dr_from_prices( array(), array( '.com' ), array( '.com' ) ) && 1 === count( db_dr_from_prices( $pricing, array(), array( '.com', '.ca' ), 1 ) ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

@@ -36,6 +36,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-growth-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-renewals-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-renewals-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-landing-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-landing-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 

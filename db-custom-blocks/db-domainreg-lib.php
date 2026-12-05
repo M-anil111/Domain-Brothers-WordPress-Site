@@ -1824,4 +1824,34 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$brand = preg_replace( '/[^a-z ]/', '', strtolower( str_replace( '_', ' ', (string) ( $c['brand'] ?? 'card' ) ) ) );
 		return ucfirst( '' !== $brand ? $brand : 'card' ) . ' ending ' . $c['last4'];
 	}
+
+	/**
+	 * "From" prices for the landing sections: promoted extensions first, then the
+	 * rest of the sold list; only extensions that have a price.
+	 *
+	 * @param array<string,array> $pricing  From db_dr_pricing().
+	 * @param string[]            $promoted Promoted extensions.
+	 * @param string[]            $sold     Sold extensions.
+	 * @param int                 $max      How many.
+	 * @return array<int,array{tld:string,price:float,years:int,renew:float|null}>
+	 */
+	function db_dr_from_prices( array $pricing, array $promoted, array $sold, $max = 6 ) {
+		$out = array();
+		foreach ( array_values( array_unique( array_merge( $promoted, $sold ) ) ) as $t ) {
+			if ( empty( $pricing[ $t ]['register'] ) || ! in_array( $t, $sold, true ) ) {
+				continue;
+			}
+			$years = array_keys( $pricing[ $t ]['register'] );
+			$out[] = array(
+				'tld'   => (string) $t,
+				'price' => (float) $pricing[ $t ]['register'][ $years[0] ],
+				'years' => (int) $years[0],
+				'renew' => isset( $pricing[ $t ]['renew'][1] ) ? (float) $pricing[ $t ]['renew'][1] : null,
+			);
+			if ( count( $out ) >= (int) $max ) {
+				break;
+			}
+		}
+		return $out;
+	}
 }
