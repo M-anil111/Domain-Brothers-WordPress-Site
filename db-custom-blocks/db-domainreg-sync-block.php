@@ -156,43 +156,65 @@ if ( ! function_exists( 'db_dr_sync_note' ) ) {
 		global $wpdb;
 		$t = $wpdb->prefix . 'db_dr_checkouts';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE status = 'paid' AND updated_at > %s ORDER BY updated_at ASC LIMIT 15", gmdate( 'Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS ) ), ARRAY_A );
+		// Twelve days: a transfer can take a week, plus time to notice a stuck one.
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE status = 'paid' AND updated_at > %s ORDER BY updated_at ASC LIMIT 15", gmdate( 'Y-m-d H:i:s', time() - 12 * DAY_IN_SECONDS ) ), ARRAY_A );
 		$done = 0;
 		$bad  = 0;
 		$seen = array();
+		$svc  = array();
+		$host = function_exists( 'db_dr_hosting_on' ) && db_dr_hosting_on();
 		foreach ( $rows as $co ) {
 			$cart  = json_decode( (string) $co['cart'], true );
-			$names = db_dr_cart_reg_names( $cart ); // hosting is followed in My hosting, not here
-			if ( ! $names ) {
-				// A renewal or invoice payment: nothing to register.
+			$reg   = db_dr_cart_reg_names( $cart );
+			$xfer  = function_exists( 'db_dr_cart_transfer_names' ) ? db_dr_cart_transfer_names( $cart ) : array();
+			$hdoms = array();
+			foreach ( ( is_array( $cart ) && ! empty( $cart['lines'] ) && is_array( $cart['lines'] ) ? $cart['lines'] : array() ) as $l ) {
+				if ( is_array( $l ) && isset( $l['k'] ) && 'h' === $l['k'] && ! empty( $l['d'] ) ) {
+					$hdoms[] = (string) $l['d'];
+				}
+			}
+			if ( ! $reg && ! $xfer && ! $hdoms ) {
+				// A renewal or invoice payment: nothing to follow.
 				db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'active' ) );
 				continue;
 			}
 			$cid = (int) $co['client_id'];
-			if ( ! isset( $seen[ $cid ] ) ) {
+			if ( ( $reg || $xfer ) && ! array_key_exists( $cid, $seen ) ) {
 				$r            = db_dr_call( 'GetClientsDomains', array( 'clientid' => $cid, 'limitstart' => 0, 'limitnum' => 250 ) );
 				$seen[ $cid ] = is_wp_error( $r ) ? null : array_values( array_filter( db_dr_domains( $r ), function ( $d ) use ( $cid ) { return $d['userid'] === $cid; } ) );
 			}
-			if ( null === $seen[ $cid ] ) {
-				continue;
+			if ( ( $reg || $xfer ) && null === $seen[ $cid ] ) {
+				continue; // WHMCS did not answer: try again in five minutes
 			}
-			$w   = db_dr_order_watch( $names, $seen[ $cid ] );
-			$age = time() - (int) strtotime( $co['updated_at'] . ' UTC' );
-			if ( 'active' === $w['state'] ) {
-				db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'active', 'last_error' => '' ) );
-				db_dr_mail(
-					$co['email'],
-					( 1 === count( $names ) ? $names[0] . ' is' : 'Your ' . count( $names ) . ' domains are' ) . ' registered',
-					"Good news: " . implode( ', ', $names ) . ( 1 === count( $names ) ? ' is' : ' are' ) . " registered and active.\n\nSet name servers, contacts and renewals in My domains:\n" . db_dr_url( 'domains' )
-				);
-				$done++;
-			} elseif ( 'problem' === $w['state'] || $age > 2 * DAY_IN_SECONDS ) {
-				// Paid but not registered (a registry refusal, a premium-priced name, a stuck order).
-				$why = $w['problem'] ? 'not registered: ' . implode( ', ', $w['problem'] ) : 'still not active after 48 hours: ' . implode( ', ', $w['waiting'] );
-				db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'paid_issue', 'last_error' => $why ) );
-				db_dr_alert( 'Order ' . (int) $co['order_id'] . ' is paid but ' . $why . '. Check it in WHMCS, then register it or refund the customer.' );
-				db_dr_mail( $co['email'], 'An update on your order ' . (int) $co['order_id'], "We received your payment, but registering " . implode( ', ', $w['problem'] ? $w['problem'] : $w['waiting'] ) . " is taking longer than usual.\n\nOur team is looking at it now and will e-mail you. If a name cannot be registered, you will be refunded in full." );
-				$bad++;
+			if ( $hdoms && $host && ! array_key_exists( $cid, $svc ) ) {
+				$r           = db_dr_call( 'GetClientsProducts', array( 'clientid' => $cid ) );
+				$svc[ $cid ] = is_wp_error( $r ) ? array() : array_values( array_filter( db_dr_services( $r ), function ( $x ) use ( $cid ) { return $x['userid'] === $cid; } ) );
+			}
+			$sent = is_array( $cart ) && ! empty( $cart['sent'] ) && is_array( $cart['sent'] ) ? $cart['sent'] : array();
+			// Age from when we first saw the payment: saving our notes moves updated_at.
+			$paid = is_array( $cart ) && ! empty( $cart['paid_ts'] ) ? (int) $cart['paid_ts'] : (int) strtotime( $co['updated_at'] . ' UTC' );
+			$p    = db_dr_order_progress( $reg, $xfer, $hdoms, ( $reg || $xfer ) ? $seen[ $cid ] : array(), ( $hdoms && $host ) ? $svc[ $cid ] : array(), time() - $paid, $sent );
+			foreach ( $p['send'] as $key => $names ) {
+				list( $subject, $body ) = db_dr_order_mail( $key, $names, (int) $co['order_id'] );
+				db_dr_mail( $co['email'], $subject, $body );
+				$sent[] = $key;
+				if ( in_array( $key, array( 'reg_problem', 'reg_slow', 'xfer_failed', 'xfer_slow', 'hosting_slow' ), true ) ) {
+					db_dr_alert( 'Order ' . (int) $co['order_id'] . ' needs attention (' . $key . '): ' . implode( ', ', $names ) . '. Check it in WHMCS, then complete it or refund the customer.' );
+				}
+			}
+			$set = array();
+			if ( is_array( $cart ) && ( $p['send'] || empty( $cart['paid_ts'] ) ) ) {
+				$cart['paid_ts'] = $paid;
+				$cart['sent']    = array_values( array_unique( $sent ) );
+				$set['cart']     = wp_json_encode( $cart );
+			}
+			if ( 'paid' !== $p['status'] ) {
+				$set['status']     = $p['status'];
+				$set['last_error'] = $p['problem'];
+				'active' === $p['status'] ? $done++ : $bad++;
+			}
+			if ( $set ) {
+				db_dr_update( 'checkouts', array( 'id' => $co['id'] ), $set );
 			}
 		}
 		db_dr_sync_note( 'orders', $rows ? count( $rows ) . ' paid orders followed: ' . $done . ' now active, ' . $bad . ' need attention' : '', true );
@@ -342,5 +364,39 @@ if ( ! function_exists( 'db_dr_admin_sync_section' ) ) {
 		}
 		$missing = array_diff( db_dr_settings()['tlds'], array_keys( $last['prices'] ) );
 		echo '</tbody></table>' . ( $missing ? '<p><strong>No USD price in WHMCS for:</strong> ' . esc_html( implode( ', ', $missing ) ) . '. These extensions are not offered until Host IT Smart prices them.</p>' : '' );
+	}
+}
+
+if ( ! function_exists( 'db_dr_order_mail' ) ) {
+	/**
+	 * Subject and text of each order e-mail (Domain Brothers only; WHMCS e-mails are off).
+	 *
+	 * @param string   $key      E-mail key from db_dr_order_progress().
+	 * @param string[] $names    Names concerned.
+	 * @param int      $order_id Order number.
+	 * @return array{0:string,1:string}
+	 */
+	function db_dr_order_mail( $key, array $names, $order_id ) {
+		$list = implode( ', ', $names );
+		$one  = 1 === count( $names );
+		$my   = db_dr_url( 'domains' );
+		switch ( $key ) {
+			case 'registered':
+				return array( ( $one ? $names[0] . ' is' : 'Your ' . count( $names ) . ' domains are' ) . ' registered', 'Good news: ' . $list . ( $one ? ' is' : ' are' ) . " registered and active.\n\nSet name servers, contacts and renewals in My domains:\n" . $my );
+			case 'transferred':
+				return array( ( $one ? $names[0] . ' has' : 'Your ' . count( $names ) . ' domains have' ) . ' moved to Domain Brothers', 'The transfer of ' . $list . " is complete. One year has been added to the expiry date, and the name servers are unchanged, so your website and e-mail keep working.\n\nManage " . ( $one ? 'it' : 'them' ) . " in My domains:\n" . $my );
+			case 'xfer_failed':
+				return array( 'Your transfer of ' . $list . ' did not complete', 'The transfer of ' . $list . " did not complete. The usual reasons are a wrong authorisation code, a transfer lock still on at the current registrar, or the current registrar refusing the transfer.\n\nOur team has been told and will e-mail you about the next step. If the transfer cannot go ahead, you will be refunded for " . ( $one ? 'it' : 'those names' ) . '.' );
+			case 'xfer_slow':
+				return array( 'An update on your transfer of ' . $list, 'The transfer of ' . $list . " is taking longer than usual. If your current registrar sent you an e-mail to approve the transfer, approving it finishes the transfer.\n\nOur team is checking it and will e-mail you." );
+			case 'hosting_ready':
+				return array( 'Your hosting is ready', 'Your hosting for ' . $list . " is set up and ready.\n\nOpen My hosting to reach your control panel:\n" . db_dr_url( 'myhosting' ) . "\n\nNeed your control panel log-in details? Reply to this e-mail and we will send them." );
+			case 'hosting_slow':
+				return array( 'An update on your hosting order ' . (int) $order_id, 'Setting up your hosting for ' . $list . " is taking longer than usual. Our team is looking at it now and will e-mail you." );
+			case 'reg_problem':
+			case 'reg_slow':
+			default:
+				return array( 'An update on your order ' . (int) $order_id, 'We received your payment, but registering ' . $list . " is taking longer than usual.\n\nOur team is looking at it now and will e-mail you. If a name cannot be registered, you will be refunded in full." );
+		}
 	}
 }
