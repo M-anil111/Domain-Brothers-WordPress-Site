@@ -37,6 +37,10 @@ if ( ! function_exists( 'db_dr_scope' ) ) {
 	 */
 	function db_dr_scope() {
 		$reg = '1' === (string) get_option( 'db_dr_on_flag' );
+		// An administrator previews the launch state with ?db_home_preview=1.
+		if ( ! $reg && isset( $_GET['db_home_preview'] ) && function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$reg = true;
+		}
 		return array( 'register' => $reg, 'hosting' => $reg && '1' === (string) get_option( 'db_dr_hosting_flag' ) );
 	}
 }
@@ -101,17 +105,32 @@ add_filter(
 		if ( ! $sc['register'] || ! is_array( $panels ) ) {
 			return $panels;
 		}
-		$reg = array(
-			array( 'Register a domain', db_dr_url(), 'Search new names and see real prices' ),
+		// Registrar-style Domains panel: find, transfer and manage, premium marketplace.
+		$find   = array(
+			array( 'Domain name search', db_dr_url(), 'New and premium names in one search' ),
 			array( 'Bulk domain search', db_dr_url( 'bulk' ), 'Check up to 50 names at once' ),
 			array( 'Business name generator', db_dr_url( 'namegen' ), 'Name ideas with free .com domains' ),
 			array( 'Domain extensions', db_dr_url( 'extensions' ), '.com, .ca, .io and more, with prices' ),
-			array( 'Transfer to us', db_dr_url( 'transfer' ), 'Move names from GoDaddy or any registrar' ),
+			array( 'WHOIS lookup', function_exists( 'db_tp_url' ) ? db_tp_url( 'whois-lookup' ) : home_url( '/domain-tools/' ), 'Registrar, dates and status of any domain' ),
+		);
+		$manage = array(
+			array( 'Domain transfer', db_dr_url( 'transfer' ), 'Move names from GoDaddy or any registrar' ),
 			array( 'My domains', db_dr_url( 'domains' ), 'Name servers, renewals and transfer codes' ),
+			array( 'Domain broker', home_url( '/domain-brokerage-services/' ), 'We negotiate the name you want' ),
+			array( 'Payment terms', home_url( '/payment-terms/' ), 'Card payments, plans and ownership' ),
 		);
 		foreach ( $panels as $i => $p ) {
 			if ( isset( $p['label'] ) && 'Domains' === $p['label'] && isset( $p['cols'] ) && is_array( $p['cols'] ) ) {
-				array_unshift( $panels[ $i ]['cols'], array( 'New domains', $reg ) );
+				$premium = array();
+				foreach ( $p['cols'] as $col ) {
+					if ( is_array( $col ) && isset( $col[0], $col[1] ) && 'Browse' === $col[0] ) {
+						$premium = array_slice( $col[1], 0, 5 );
+					}
+				}
+				$premium[] = array( 'Domain finder', home_url( '/find-a-domain/' ), 'Describe the business, get matching names' );
+				$premium[] = array( 'My wishlist', home_url( '/my-wishlist/' ), 'Saved names and price alerts' );
+				$panels[ $i ]['href'] = db_dr_url();
+				$panels[ $i ]['cols'] = array( array( 'Find a domain', $find ), array( 'Transfer and manage', $manage ), array( 'Premium domains', $premium ) );
 				break;
 			}
 		}

@@ -3,9 +3,11 @@
  * Domain landing sections for the home page and the registration page.
  * Loaded by db-domainreg-block.php.
  *
- * One set of sections, in the site's own design:
- *   search band with extension chips and real "from" prices,
- *   extension price cards, why buy here, premium names, how it works, FAQ.
+ * One set of sections, in the site's own colours (navy and lime):
+ *   hero with the search box, real "from" prices and an example of the results,
+ *   a product grid (premium marketplace, new domains, transfer, name generator,
+ *   brokers, hosting when it is on), extension prices, a trust strip, the four
+ *   steps, and questions.
  *
  * Home page: added through the db_hp_sections filter, only while registration is
  * switched on (autoloaded flag db_dr_on_flag), or for an administrator who opens
@@ -14,7 +16,8 @@
  *
  * Every number shown is real: prices come from the cached WHMCS price list, the
  * listing count from the published listings. No customer counts, ratings or
- * comparisons with other companies.
+ * comparisons with other companies. The hero's results card is an example and
+ * shows no prices.
  *
  * @package db-custom-blocks
  */
@@ -47,7 +50,7 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 	/**
 	 * The landing sections.
 	 *
-	 * @param string $context 'home' (adds the search band) or 'page'.
+	 * @param string $context 'home' (adds the hero) or 'page'.
 	 * @return string
 	 */
 	function db_dr_landing_html( $context = 'page' ) {
@@ -57,20 +60,25 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			// Never call WHMCS while rendering a public page; the hourly job refreshes prices.
 			$pricing = array();
 		}
-		$from   = db_dr_from_prices( $pricing, $s['promoted_tlds'], $s['tlds'], 6 );
-		$search = db_dr_url();
-		$count  = (int) ( wp_count_posts( 'domain' )->publish ?? 0 );
-		$svg    = function ( $path ) {
-			return '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $path . '</svg>';
+		$from    = db_dr_from_prices( $pricing, $s['promoted_tlds'], $s['tlds'], 6 );
+		$search  = db_dr_url();
+		$count   = (int) ( wp_count_posts( 'domain' )->publish ?? 0 );
+		$hosting = '1' === (string) get_option( 'db_dr_hosting_flag' );
+		$svg     = function ( $path, $size = 24 ) {
+			return '<svg viewBox="0 0 24 24" width="' . (int) $size . '" height="' . (int) $size . '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $path . '</svg>';
 		};
-		$h = '<div class="dbl" id="db-domains-landing">';
+		$arrow   = '<span class="dbl-arr" aria-hidden="true">&rarr;</span>';
+		$h       = '<div class="dbl" id="db-domains-landing">';
 
-		// 1. Search band (home only; the registration page already has its search box).
+		// 1. Hero (home only; the registration page already has its search box).
 		if ( 'home' === $context ) {
-			$lead = $from ? 'Get a ' . esc_html( $from[0]['tld'] ) . ' from ' . esc_html( db_dr_money( $from[0]['price'] ) ) . ( 1 === $from[0]['years'] ? '/yr' : ' for ' . (int) $from[0]['years'] . ' years' ) : 'Register a new domain';
-			$h   .= '<section class="dbl-band" aria-labelledby="dbl-s-h"><div class="dbl-in"><p class="dbl-eyebrow">New domains and premium names, one search</p><h2 id="dbl-s-h" class="dbl-band-h">' . $lead . '</h2>'
+			$lead = $from ? 'Get a ' . esc_html( $from[0]['tld'] ) . ' from ' . esc_html( db_dr_money( $from[0]['price'] ) ) . ( 1 === $from[0]['years'] ? '/yr' : ' for ' . (int) $from[0]['years'] . ' years' ) : 'Find the name your business will be known by';
+			$h   .= '<section class="dbl-hero" aria-labelledby="dbl-s-h"><div class="dbl-in dbl-hero-g"><div class="dbl-hero-c">'
+				. '<p class="dbl-eyebrow">New domains and premium names, one search</p><h2 id="dbl-s-h" class="dbl-hero-h">' . $lead . '</h2>'
+				. '<p class="dbl-hero-p">Search once. See what you can register today, what is for sale as a premium name, and what our brokers can get for you.</p>'
 				. '<form class="dbl-search" method="get" action="' . esc_url( $search ) . '" role="search"><label class="screen-reader-text" for="dbl-q">Type the domain you want</label>'
-				. '<input id="dbl-q" name="q" type="search" placeholder="Type the domain you want" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required><button type="submit">Search domains</button></form>';
+				. '<span class="dbl-search-i">' . $svg( '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>', 22 ) . '</span>'
+				. '<input id="dbl-q" name="q" type="search" placeholder="Type the domain you want" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required><button type="submit">Search</button></form>';
 			if ( $from ) {
 				$h .= '<ul class="dbl-chips" aria-label="Popular extensions">';
 				foreach ( $from as $f ) {
@@ -78,44 +86,61 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 				}
 				$h .= '</ul>';
 			}
-			$h .= '</div></section>';
+			$h .= '<ul class="dbl-quick"><li><a href="' . esc_url( db_dr_url( 'transfer' ) ) . '">Transfer a domain</a></li><li><a href="' . esc_url( db_dr_url( 'namegen' ) ) . '">Name generator</a></li><li><a href="' . esc_url( db_dr_url( 'bulk' ) ) . '">Bulk search</a></li><li><a href="' . esc_url( home_url( '/all-domains/' ) ) . '">Premium domains</a></li></ul>'
+				. '</div>'
+				// An example of the results, for sighted visitors only: no prices, nothing claimed.
+				. '<div class="dbl-mock" aria-hidden="true"><p class="dbl-mock-k">Example search</p><div class="dbl-mock-bar"><span></span>yourbrand</div><ul>'
+				. '<li><b>yourbrand.com</b><i class="dbl-pill dbl-pill--prem">Premium</i></li>'
+				. '<li><b>yourbrand.ca</b><i class="dbl-pill dbl-pill--ok">Available</i></li>'
+				. '<li><b>yourbrand.co</b><i class="dbl-pill dbl-pill--ok">Available</i></li>'
+				. '<li><b>yourbrand.io</b><i class="dbl-pill">Taken · ask a broker</i></li>'
+				. '</ul></div></div></section>';
 		}
 
-		// 2. Extension price cards.
+		// 2. Everything in one place: product grid.
+		$tiles = array(
+			array( 'dbl-t--big', '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>', 'Domain names', 'Register a new name in minutes. See which extensions are free, with the first-year and renewal price side by side, and add them all in one click.', $search, 'Search domains' ),
+			array( 'dbl-t--wide', '<path d="M12 3l2.600 5.600 6.100.700-4.500 4.200 1.200 6-5.400-3-5.400 3 1.200-6L3.300 9.300l6.100-.700z"/>', 'Premium domains', ( $count > 0 ? number_format( $count ) . ' established names for sale. ' : 'Established names for sale. ' ) . 'Buy now, make an offer, or pay over 3 to 12 months.', home_url( '/all-domains/' ), 'Browse the marketplace' ),
+			array( '', '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', 'Domain transfer', 'Move names from GoDaddy or any registrar. A transfer adds a year.', db_dr_url( 'transfer' ), 'Start a transfer' ),
+			array( '', '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/><circle cx="12" cy="12" r="3"/>', 'Business name generator', 'Describe the business in a few words and get names with a free .com.', db_dr_url( 'namegen' ), 'Generate names' ),
+			array( '', '<path d="M4 6h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>', 'Brokers for taken names', 'Someone owns the name you want? Our brokers contact the owner for you, confidentially.', home_url( '/acquire-premium-domain/' ), 'Acquire a domain' ),
+		);
+		if ( $hosting ) {
+			$tiles[] = array( '', '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.500h.010M7 16.500h.010"/>', 'Web hosting', 'Hosting for your website and e-mail, in the same order as your domain.', db_dr_url( 'hosting' ), 'See hosting plans' );
+		} elseif ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
+			$tiles[] = array( '', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'Sell your domains', 'List names you no longer use. You pay a commission only when a name sells.', home_url( '/sell-your-domains/' ), 'List your domains' );
+		} else {
+			$tiles[] = array( '', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'What is a name worth?', 'A broker reads the comparable sales and sends a written price range.', home_url( '/domain-appraisal-services/' ), 'Get an appraisal' );
+		}
+		$tiles[] = array( '', '<path d="M4 6h16M4 12h16M4 18h10"/>', 'Bulk domain search', 'Check up to 50 names at once and add every free one.', db_dr_url( 'bulk' ), 'Search in bulk' );
+		$tiles[] = array( '', '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.500 2.500"/>', 'WHOIS lookup', 'Registrar, dates and status of any domain.', function_exists( 'db_tp_url' ) ? db_tp_url( 'whois-lookup' ) : home_url( '/domain-tools/' ), 'Look up a domain' );
+		$h .= '<section class="dbl-sec" aria-labelledby="dbl-w-h"><div class="dbl-in"><p class="dbl-kicker">One place for your name</p><h2 id="dbl-w-h" class="dbl-h">Everything you need to own the right domain</h2><ul class="dbl-bento">';
+		foreach ( $tiles as $t ) {
+			$h .= '<li class="dbl-t ' . esc_attr( $t[0] ) . '"><span class="dbl-ico">' . $svg( $t[1] ) . '</span><h3>' . esc_html( $t[2] ) . '</h3><p>' . esc_html( $t[3] ) . '</p><a href="' . esc_url( $t[4] ) . '">' . esc_html( $t[5] ) . ' ' . $arrow . '</a></li>';
+		}
+		$h .= '</ul></div></section>';
+
+		// 3. Extension prices.
 		if ( $from ) {
-			$h .= '<section class="dbl-sec" aria-labelledby="dbl-x-h"><div class="dbl-in"><h2 id="dbl-x-h" class="dbl-h">An extension that fits your brand</h2><p class="dbl-sub">Pick the ending that suits your business. Every price below is the real first-term price, with the renewal price beside it.</p><ul class="dbl-grid dbl-grid--3">';
+			$h .= '<section class="dbl-sec dbl-sec--tint" aria-labelledby="dbl-x-h"><div class="dbl-in"><div class="dbl-head"><div><p class="dbl-kicker">Clear prices</p><h2 id="dbl-x-h" class="dbl-h">An extension that fits your brand</h2></div><a class="dbl-more" href="' . esc_url( db_dr_url( 'extensions' ) ) . '">All extensions and prices ' . $arrow . '</a></div><ul class="dbl-tlds">';
 			foreach ( $from as $f ) {
-				$h .= '<li class="dbl-card"><p class="dbl-tld">' . esc_html( $f['tld'] ) . '</p><p class="dbl-price">' . esc_html( db_dr_money( $f['price'] ) ) . '<small>' . ( 1 === $f['years'] ? ' / first year' : ' / first ' . (int) $f['years'] . ' years' ) . '</small></p>'
-					. ( null !== $f['renew'] ? '<p class="dbl-renew">Renews at ' . esc_html( db_dr_money( $f['renew'] ) ) . '/yr</p>' : '' )
-					. '<a class="dbl-btn" href="' . esc_url( $search ) . '#dbdr-q">Search ' . esc_html( $f['tld'] ) . ' names</a></li>';
+				$h .= '<li><a href="' . esc_url( $search ) . '#dbdr-q"><span class="dbl-tld">' . esc_html( $f['tld'] ) . '</span><span class="dbl-price">' . esc_html( db_dr_money( $f['price'] ) ) . '<small>' . ( 1 === $f['years'] ? ' first year' : ' first ' . (int) $f['years'] . ' years' ) . '</small></span>'
+					. ( null !== $f['renew'] ? '<span class="dbl-renew">Renews at ' . esc_html( db_dr_money( $f['renew'] ) ) . '/yr</span>' : '' )
+					. '<span class="screen-reader-text">Search ' . esc_html( $f['tld'] ) . ' names</span></a></li>';
 			}
 			$h .= '</ul></div></section>';
 		}
 
-		// 3. Why buy here.
-		$why = array(
-			array( '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.500"/>', 'New and premium in one search', 'Search once to see names you can register today and established premium names' . ( $count > 0 ? ' from the ' . number_format( $count ) . ' we list' : '' ) . '.', $search, 'Search domains' ),
-			array( '<path d="M4 6h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>', 'Brokers when the name is taken', 'If someone already owns the name you want, our brokers contact the owner for you, confidentially.', home_url( '/acquire-premium-domain/' ), 'Acquire a domain' ),
-			array( '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', 'Payment plans on premium names', 'Spread the price of a premium name over 3 to 12 months. The name is held for you while you pay.', home_url( '/payment-terms/' ), 'See payment plans' ),
-			array( '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 'Secure checkout and transfers', 'Card payments run through Stripe. Names are registered with an ICANN-accredited registrar, and premium names are transferred step by step.', home_url( '/faqs/' ), 'How it works' ),
+		// 4. Trust strip (facts about how we work; no counts or ratings).
+		$trust = array(
+			array( '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 'Secure payments', 'Card, Apple Pay and Google Pay through Stripe.' ),
+			array( '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', 'Payment plans', 'Premium names over 3 to 12 months.' ),
+			array( '<path d="M12 21s7-3.500 7-9V6l-7-3-7 3v6c0 5.500 7 9 7 9z"/><path d="M9 12l2 2 4-4"/>', 'Accredited registrar', 'New names are registered with an ICANN-accredited registrar.' ),
+			array( '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.500-4 4.500-6 8-6s6.500 2 8 6"/>', 'Real people', 'Brokers and support answer your e-mails.' ),
 		);
-		$h  .= '<section class="dbl-sec dbl-sec--tint" aria-labelledby="dbl-w-h"><div class="dbl-in"><h2 id="dbl-w-h" class="dbl-h">Buy your domain with confidence</h2><ul class="dbl-grid dbl-grid--4">';
-		foreach ( $why as $w ) {
-			$h .= '<li class="dbl-card dbl-card--why"><span class="dbl-ico">' . $svg( $w[0] ) . '</span><h3>' . esc_html( $w[1] ) . '</h3><p>' . esc_html( $w[2] ) . '</p><a href="' . esc_url( $w[3] ) . '">' . esc_html( $w[4] ) . '</a></li>';
-		}
-		$h .= '</ul></div></section>';
-
-		// 4. Premium names.
-		$prem = array(
-			array( 'Browse premium domains', 'Short, memorable names with clear prices, filters and Make an offer.', home_url( '/all-domains/' ), 'Browse the marketplace' ),
-			array( 'What is a name worth?', 'A broker reads the comparable sales and sends a written price range.', home_url( '/domain-appraisal-services/' ), 'Get an appraisal' ),
-		);
-		if ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
-			$prem[] = array( 'Sell your domains', 'List names you no longer use. You pay a commission only when a name sells.', home_url( '/sell-your-domains/' ), 'List your domains' );
-		}
-		$h .= '<section class="dbl-sec" aria-labelledby="dbl-p-h"><div class="dbl-in"><h2 id="dbl-p-h" class="dbl-h">Premium domains for brands and investors</h2><p class="dbl-sub">A premium name is one somebody already registered and is selling. It costs more than a new registration because it is short, memorable or already has a history.</p><ul class="dbl-grid dbl-grid--3">';
-		foreach ( $prem as $p ) {
-			$h .= '<li class="dbl-card"><h3>' . esc_html( $p[0] ) . '</h3><p>' . esc_html( $p[1] ) . '</p><a class="dbl-btn dbl-btn--ghost" href="' . esc_url( $p[2] ) . '">' . esc_html( $p[3] ) . '</a></li>';
+		$h    .= '<section class="dbl-trust" aria-label="How we work"><div class="dbl-in"><ul>';
+		foreach ( $trust as $t ) {
+			$h .= '<li><span class="dbl-ico dbl-ico--sm">' . $svg( $t[0], 20 ) . '</span><div><strong>' . esc_html( $t[1] ) . '</strong><span>' . esc_html( $t[2] ) . '</span></div></li>';
 		}
 		$h .= '</ul></div></section>';
 
@@ -124,21 +149,22 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			array( 'Search', 'Type a name. You see which extensions are free and which premium names match.' ),
 			array( 'Add to cart', 'Choose how many years, and add the other extensions that protect your brand.' ),
 			array( 'Sign in and confirm', 'Sign in with a code we e-mail you, then enter the owner\'s contact details.' ),
-			array( 'Pay and manage', 'Pay by card, Apple Pay or Google Pay. Your names appear in My domains, where you set name servers and renewals.' ),
+			array( 'Pay and manage', 'Pay by card, Apple Pay or Google Pay. Manage name servers and renewals in My domains.' ),
 		);
-		$h    .= '<section class="dbl-sec dbl-sec--tint" aria-labelledby="dbl-hw-h"><div class="dbl-in dbl-two"><div><h2 id="dbl-hw-h" class="dbl-h">How registering a domain works</h2><p class="dbl-sub">Four steps, a few minutes.</p></div><ol class="dbl-steps">';
+		$h    .= '<section class="dbl-sec" aria-labelledby="dbl-hw-h"><div class="dbl-in"><p class="dbl-kicker">Four steps, a few minutes</p><h2 id="dbl-hw-h" class="dbl-h">How registering a domain works</h2><ol class="dbl-steps">';
 		foreach ( $steps as $i => $st ) {
-			$h .= '<li><span class="dbl-n" aria-hidden="true">' . (int) ( $i + 1 ) . '</span><div><h3>' . esc_html( $st[0] ) . '</h3><p>' . esc_html( $st[1] ) . '</p></div></li>';
+			$h .= '<li><span class="dbl-n" aria-hidden="true">' . (int) ( $i + 1 ) . '</span><h3>' . esc_html( $st[0] ) . '</h3><p>' . esc_html( $st[1] ) . '</p></li>';
 		}
 		$h .= '</ol></div></section>';
 
 		// 6. FAQ.
 		$faq = db_dr_landing_faq();
-		$h  .= '<section class="dbl-sec" aria-labelledby="dbl-f-h"><div class="dbl-in dbl-narrow"><h2 id="dbl-f-h" class="dbl-h">Domain questions</h2>';
+		$h  .= '<section class="dbl-sec dbl-sec--tint" aria-labelledby="dbl-f-h"><div class="dbl-in dbl-two"><div class="dbl-two-a"><p class="dbl-kicker">Good to know</p><h2 id="dbl-f-h" class="dbl-h">Domain questions</h2>'
+			. '<p class="dbl-sub">More in our <a href="' . esc_url( home_url( '/faqs/' ) ) . '">FAQs</a> and the <a href="' . esc_url( home_url( '/domain-glossary/' ) ) . '">domain glossary</a>.</p></div><div>';
 		foreach ( $faq as $f ) {
 			$h .= '<details class="dbl-faq"><summary>' . esc_html( $f[0] ) . '</summary><p>' . esc_html( $f[1] ) . '</p></details>';
 		}
-		$h .= '<p class="dbl-sub">More in our <a href="' . esc_url( home_url( '/faqs/' ) ) . '">FAQs</a> and the <a href="' . esc_url( home_url( '/domain-glossary/' ) ) . '">domain glossary</a>.</p></div></section>';
+		$h .= '</div></div></section>';
 
 		return $h . '</div>' . db_dr_landing_css();
 	}
@@ -150,39 +176,78 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 	 */
 	function db_dr_landing_css() {
 		return '<style id="dbl-css">'
-			. '.dbl{--dbl-ink:#0b1f3a;--dbl-lime:#9bd14b;--dbl-line:#e3e6ea;--dbl-mute:#4b5563;color:var(--dbl-ink)}'
-			. '.dbl-in{max-width:1320px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}.dbl-narrow{max-width:860px}'
-			. '.dbl-sec{padding:clamp(40px,6vw,80px) 0}.dbl-sec--tint{background:#f5f8fb}'
-			. '.dbl-h{font-size:clamp(24px,3vw,36px);line-height:1.15;margin:0 0 10px;text-wrap:balance}.dbl-sub{color:var(--dbl-mute);max-width:65ch;margin:0 0 24px}'
-			. '.dbl-band{background:var(--dbl-ink);color:#fff;padding:clamp(40px,6vw,72px) 0;text-align:center}'
-			. '.dbl-eyebrow{margin:0 0 8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dbl-lime)}'
-			. '.dbl-band-h{color:#fff;font-size:clamp(28px,4.500vw,52px);line-height:1.08;margin:0 0 22px;text-wrap:balance}'
-			. '.dbl-search{display:flex;gap:8px;max-width:760px;margin:0 auto;background:#fff;border-radius:14px;padding:8px}'
-			. '.dbl-search input{flex:1 1 auto;min-width:0;min-height:52px;border:0;padding:0 14px;font-size:18px;border-radius:8px;color:var(--dbl-ink);background:#fff}'
-			. '.dbl-search button{min-height:52px;padding:0 24px;border:0;border-radius:10px;background:var(--dbl-lime);color:var(--dbl-ink);font-weight:700;cursor:pointer;white-space:nowrap}'
-			. '.dbl-search input:focus-visible,.dbl-search button:focus-visible,.dbl a:focus-visible,.dbl summary:focus-visible{outline:3px solid var(--dbl-lime);outline-offset:2px}'
-			. '@media(max-width:560px){.dbl-search{flex-direction:column}}'
-			. '.dbl-chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}'
-			. '.dbl-chips li{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22)}.dbl-chip-t{font-weight:700;color:var(--dbl-lime)}'
-			. '.dbl-grid{list-style:none;margin:0;padding:0;display:grid;gap:16px}.dbl-grid--3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.dbl-grid--4{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}'
-			. '.dbl-card{display:flex;flex-direction:column;gap:8px;padding:22px;border:1px solid var(--dbl-line);border-radius:14px;background:#fff}'
-			. '.dbl-card h3{font-size:18px;margin:0}.dbl-card p{margin:0;color:var(--dbl-mute)}.dbl-card>a:last-child{margin-top:auto}'
-			. '.dbl-tld{font-size:28px;font-weight:800;color:var(--dbl-ink)!important}.dbl-price{font-size:22px;font-weight:700;color:var(--dbl-ink)!important;font-variant-numeric:tabular-nums}.dbl-price small{font-size:13px;font-weight:500;color:var(--dbl-mute)}.dbl-renew{font-size:13px}'
-			. '.dbl a.dbl-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--dbl-ink);color:#fff!important;font-weight:600;text-decoration:none!important}'
-			. '.dbl a.dbl-btn--ghost{background:#fff;color:var(--dbl-ink)!important;border:1px solid var(--dbl-ink)}'
-			. '.dbl-ico{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:12px;background:#eaf6d8;color:#3d6b00}'
-			. '.dbl-card--why a{font-weight:600}'
-			. '.dbl-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.400fr);gap:32px;align-items:start}@media(max-width:860px){.dbl-two{grid-template-columns:1fr}}'
-			. '.dbl-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}.dbl-steps li{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--dbl-line);border-radius:12px;background:#fff}'
-			. '.dbl-steps h3{margin:0 0 2px;font-size:17px}.dbl-steps p{margin:0;color:var(--dbl-mute)}'
-			. '.dbl-n{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--dbl-ink);color:#fff;font-weight:700}'
-			// The theme colours headings, paragraphs and inputs; state ours explicitly.
-			. '.dbl .dbl-band-h{color:#fff!important}.dbl .dbl-eyebrow{color:var(--dbl-lime)!important}.dbl .dbl-chips li{color:#fff!important}.dbl .dbl-chips small{color:#d5dbe3}'
-			. '.dbl .dbl-search input{border:0!important;box-shadow:none!important;background:#fff!important;color:var(--dbl-ink)!important;margin:0}'
-			. '.dbl .dbl-search button{background:var(--dbl-lime)!important;color:var(--dbl-ink)!important;margin:0}'
-			. '.dbl .dbl-h,.dbl .dbl-card h3,.dbl .dbl-steps h3{color:var(--dbl-ink)!important}'
-			. '@media(min-width:900px){.dbl-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}}'
-			. '.dbl-faq{border-bottom:1px solid var(--dbl-line)}.dbl-faq summary{cursor:pointer;padding:16px 4px;font-weight:600;font-size:17px;list-style-position:outside}.dbl-faq p{margin:0 4px 16px;color:var(--dbl-mute);max-width:70ch}'
+			. '.dbl{--dbl-ink:#0b1f3a;--dbl-deep:#071428;--dbl-lime:#9bd14b;--dbl-lime-d:#3d6b00;--dbl-line:#e1e6df;--dbl-mute:#4b5563;--dbl-tint:#f4f7f1;color:var(--dbl-ink)}'
+			. '.dbl *{box-sizing:border-box}'
+			. '.dbl-in{max-width:1320px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}'
+			. '.dbl-sec{padding:clamp(48px,7vw,96px) 0}.dbl-sec--tint{background:var(--dbl-tint)}'
+			. '.dbl-kicker{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dbl-lime-d)}'
+			. '.dbl-h{font-size:clamp(26px,3.400vw,42px);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:0 0 28px;max-width:22ch;text-wrap:balance}'
+			. '.dbl-sub{color:var(--dbl-mute);max-width:60ch;margin:0}'
+			. '.dbl-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin:0 0 28px}.dbl-head .dbl-h{margin:0}'
+			. '.dbl a.dbl-more{font-weight:700;color:var(--dbl-ink);text-decoration:none}.dbl-arr{display:inline-block;transition:transform .2s ease}.dbl a:hover .dbl-arr{transform:translateX(4px)}'
+			// Hero.
+			. '.dbl-hero{position:relative;overflow:hidden;color:#fff;padding:clamp(48px,7vw,104px) 0;background:radial-gradient(900px 520px at 88% -10%,rgba(155,209,75,.24),transparent 62%),radial-gradient(760px 460px at -5% 115%,rgba(56,132,255,.2),transparent 60%),var(--dbl-deep)}'
+			. '.dbl-hero:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 70% 30%,#000 10%,transparent 70%);mask-image:radial-gradient(ellipse at 70% 30%,#000 10%,transparent 70%);pointer-events:none}'
+			. '.dbl-hero-g{position:relative;display:grid;grid-template-columns:minmax(0,1.250fr) minmax(0,.750fr);gap:clamp(24px,5vw,72px);align-items:center}'
+			. '.dbl-eyebrow{display:inline-block;margin:0 0 18px;padding:6px 12px;border-radius:999px;border:1px solid rgba(155,209,75,.45);background:rgba(155,209,75,.1);font-size:12.500px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}'
+			. '.dbl-hero-h{font-size:clamp(34px,5.400vw,68px);line-height:1.02;letter-spacing:-.03em;font-weight:800;margin:0 0 16px;text-wrap:balance}'
+			. '.dbl-hero-p{font-size:clamp(16px,1.500vw,19px);line-height:1.55;max-width:52ch;margin:0 0 26px}'
+			. '.dbl-search{display:flex;align-items:center;gap:6px;max-width:680px;background:#fff;border-radius:999px;padding:7px 7px 7px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.08)}'
+			. '.dbl-search-i{display:grid;place-items:center;color:#667085;flex:none}'
+			. '.dbl-search input{flex:1 1 auto;min-width:0;min-height:52px;border:0;padding:0 8px;font-size:18px;background:transparent}'
+			. '.dbl-search button{min-height:52px;padding:0 28px;border:0;border-radius:999px;font-weight:800;font-size:16px;cursor:pointer;white-space:nowrap;transition:transform .15s ease,filter .15s ease}.dbl-search button:hover{filter:brightness(1.06);transform:translateY(-1px)}'
+			. '.dbl-search:focus-within{box-shadow:0 20px 50px rgba(0,0,0,.35),0 0 0 4px var(--dbl-lime)}'
+			. '.dbl-search input:focus-visible{outline:0}.dbl-search button:focus-visible,.dbl a:focus-visible,.dbl summary:focus-visible{outline:3px solid var(--dbl-lime);outline-offset:3px}'
+			. '.dbl-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 0;padding:0;font-size:14px;font-variant-numeric:tabular-nums}'
+			. '.dbl-chips li{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}.dbl-chip-t{font-weight:800}'
+			. '.dbl-quick{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:22px 0 0;padding:0;font-size:15px}.dbl-quick a{font-weight:600;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:4px}.dbl-quick a:hover{text-decoration-color:var(--dbl-lime)}'
+			. '.dbl-mock{position:relative;padding:20px;border-radius:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 30px 80px rgba(0,0,0,.35);transform:rotate(1.500deg)}'
+			. '.dbl-mock-k{margin:0 0 10px;font-size:11.500px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}'
+			. '.dbl-mock-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#fff;color:var(--dbl-ink);font-weight:700;margin:0 0 12px}.dbl-mock-bar span{width:14px;height:14px;border-radius:50%;border:2.500px solid #98a2b3;flex:none}'
+			. '.dbl-mock ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dbl-mock li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);font-size:15px}.dbl-mock b{font-weight:700}'
+			. '.dbl-pill{font-style:normal;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.14);white-space:nowrap}.dbl-pill--ok{background:var(--dbl-lime);color:var(--dbl-deep)}.dbl-pill--prem{background:#f3c94b;color:#3a2a00}'
+			. '@media(max-width:960px){.dbl-hero-g{grid-template-columns:1fr}.dbl-mock{display:none}}'
+			. '@media(max-width:520px){.dbl-search{border-radius:18px;flex-wrap:wrap;padding:8px}.dbl-search-i{display:none}.dbl-search input{flex-basis:100%;padding:0 10px}.dbl-search button{flex:1 1 100%;border-radius:12px}}'
+			// Product grid.
+			. '.dbl-bento{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr}'
+			. '.dbl-t{position:relative;display:flex;flex-direction:column;gap:10px;padding:26px;border:1px solid var(--dbl-line);border-radius:22px;background:#fff;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}'
+			. '.dbl-t:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(11,31,58,.1);border-color:#c9d3c2}'
+			. '.dbl-t h3{font-size:20px;line-height:1.2;letter-spacing:-.01em;font-weight:800;margin:6px 0 0}.dbl-t p{margin:0;color:var(--dbl-mute);font-size:15.500px;line-height:1.55}'
+			. '.dbl-t a{margin-top:auto;padding-top:8px;font-weight:700;color:var(--dbl-ink);text-decoration:none}.dbl-t a:after{content:"";position:absolute;inset:0;border-radius:22px}'
+			. '.dbl-t--big{grid-column:span 2;grid-row:span 2;justify-content:flex-end;color:#fff;border-color:transparent;background:radial-gradient(520px 320px at 100% 0,rgba(155,209,75,.3),transparent 60%),var(--dbl-ink);padding:clamp(26px,3vw,40px)}'
+			. '.dbl-t--big h3{font-size:clamp(26px,2.800vw,36px);letter-spacing:-.02em}.dbl-t--big p{font-size:17px;max-width:38ch}.dbl-t--big a{margin-top:14px;align-self:flex-start;padding:14px 22px;border-radius:999px;background:var(--dbl-lime)}'
+			. '.dbl-t--big .dbl-ico{margin-bottom:auto}'
+			. '.dbl-t--wide{grid-column:span 2;border-color:#ead9a0;background:linear-gradient(120deg,#fffaf0,#fff3cf)}.dbl-t--wide h3{font-size:24px}.dbl-t--wide .dbl-ico{background:#f3c94b;color:#3a2a00}'
+			. '.dbl-ico{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#eaf6d8;color:var(--dbl-lime-d);flex:none}.dbl-t--big .dbl-ico{background:rgba(155,209,75,.18);color:var(--dbl-lime)}.dbl-ico--sm{width:40px;height:40px;border-radius:12px}'
+			. '@media(max-width:1060px){.dbl-bento{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.dbl-bento{grid-template-columns:1fr}.dbl-t--big,.dbl-t--wide{grid-column:auto;grid-row:auto}}'
+			// Extensions.
+			. '.dbl-tlds{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}'
+			. '.dbl-tlds a{display:flex;flex-direction:column;gap:4px;padding:22px;border-radius:18px;background:#fff;border:1px solid var(--dbl-line);text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}.dbl-tlds a:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(11,31,58,.1)}'
+			. '.dbl-tld{font-size:30px;font-weight:800;letter-spacing:-.02em}.dbl-price{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}.dbl-price small{font-size:13px;font-weight:500;color:var(--dbl-mute)}.dbl-renew{font-size:13px;color:var(--dbl-mute)}'
+			// Trust strip.
+			. '.dbl-trust{border-top:1px solid var(--dbl-line);border-bottom:1px solid var(--dbl-line);padding:26px 0;background:#fff}.dbl-trust ul{list-style:none;margin:0;padding:0;display:grid;gap:18px 28px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}'
+			. '.dbl-trust li{display:flex;gap:12px;align-items:center}.dbl-trust strong{display:block;font-size:15.500px}.dbl-trust span{font-size:14px;color:var(--dbl-mute)}.dbl-trust .dbl-ico{color:var(--dbl-lime-d)}'
+			// Steps.
+			. '.dbl-steps{list-style:none;margin:0;padding:0;display:grid;gap:28px 24px;grid-template-columns:repeat(4,minmax(0,1fr));counter-reset:none}'
+			. '.dbl-steps li{position:relative;padding-top:22px;border-top:2px solid var(--dbl-line)}.dbl-steps li:before{content:"";position:absolute;top:-2px;left:0;width:56px;height:2px;background:var(--dbl-lime-d)}'
+			. '.dbl-n{display:block;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.500px var(--dbl-ink);margin:0 0 12px;font-variant-numeric:tabular-nums}'
+			. '.dbl-steps h3{margin:0 0 6px;font-size:19px;font-weight:800}.dbl-steps p{margin:0;color:var(--dbl-mute);font-size:15.500px;line-height:1.55}'
+			. '@media(max-width:900px){.dbl-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.dbl-steps{grid-template-columns:1fr}}'
+			// FAQ.
+			. '.dbl-two{display:grid;grid-template-columns:minmax(0,.800fr) minmax(0,1.200fr);gap:clamp(24px,5vw,72px);align-items:start}.dbl-two-a{position:sticky;top:96px}.dbl-two .dbl-h{margin-bottom:14px}'
+			. '@media(max-width:860px){.dbl-two{grid-template-columns:1fr}.dbl-two-a{position:static}}'
+			. '.dbl-faq{border:1px solid var(--dbl-line);border-radius:16px;background:#fff;margin:0 0 10px;transition:box-shadow .2s ease}.dbl-faq[open]{box-shadow:0 10px 26px rgba(11,31,58,.07)}'
+			. '.dbl-faq summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;font-weight:700;font-size:17px;list-style:none;border-radius:16px}.dbl-faq summary::-webkit-details-marker{display:none}'
+			. '.dbl-faq summary:after{content:"+";flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--dbl-tint);font-size:20px;font-weight:500;line-height:1;transition:transform .2s ease}.dbl-faq[open] summary:after{transform:rotate(45deg)}'
+			. '.dbl-faq p{margin:0;padding:0 20px 18px;color:var(--dbl-mute);max-width:68ch;line-height:1.6}'
+			// The theme colours headings, paragraphs, links and inputs; state ours explicitly.
+			. '.dbl .dbl-hero-h,.dbl .dbl-hero-p,.dbl .dbl-mock-k,.dbl .dbl-mock li,.dbl .dbl-chips li,.dbl .dbl-quick a,.dbl .dbl-t--big h3{color:#fff!important}.dbl .dbl-hero-p,.dbl .dbl-mock-k{color:#d5dce6!important}.dbl .dbl-t--big p{color:#d5dce6!important}'
+			. '.dbl .dbl-eyebrow,.dbl .dbl-chip-t{color:var(--dbl-lime)!important}.dbl .dbl-chips small{color:#d5dbe3}'
+			. '.dbl .dbl-search input{border:0!important;box-shadow:none!important;background:transparent!important;color:var(--dbl-ink)!important;margin:0}'
+			. '.dbl .dbl-search button{background:var(--dbl-lime)!important;color:var(--dbl-deep)!important;margin:0}'
+			. '.dbl .dbl-h,.dbl .dbl-t h3,.dbl .dbl-steps h3,.dbl .dbl-tld,.dbl .dbl-price,.dbl .dbl-trust strong,.dbl .dbl-faq summary{color:var(--dbl-ink)!important}'
+			. '.dbl .dbl-t--big a{color:var(--dbl-deep)!important}.dbl .dbl-kicker{color:var(--dbl-lime-d)!important}'
+			. '@media(prefers-reduced-motion:reduce){.dbl *{transition:none!important}.dbl-mock{transform:none}}'
 			. '</style>';
 	}
 }
