@@ -122,6 +122,14 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 			. '<form class="dbx-search" method="get" action="' . esc_url( db_dr_url() ) . '"><label class="screen-reader-text" for="dbx-q">Find a domain</label><input id="dbx-q" name="q" type="search" placeholder="yourbrand" autocomplete="off" spellcheck="false" maxlength="120" required><button type="submit" class="dbdr-btn">Find a domain</button></form>';
 		$pricing = db_dr_get_pricing();
 		if ( is_wp_error( $pricing ) ) {
+			if ( function_exists( 'db_dr_showcase' ) && db_dr_showcase() && ! db_dr_can_order() ) {
+				// Test site without a price list: the extensions we plan to sell, no invented prices.
+				$h .= '<p class="dbdr-preview" role="note"><strong>Test site:</strong> prices are added when online ordering opens.</p><ul class="dbdr-list">';
+				foreach ( (array) db_dr_settings()['tlds'] as $t ) {
+					$h .= '<li class="dbdr-item"><span class="dbdr-name">' . esc_html( (string) $t ) . '</span><span class="dbdr-state">Coming soon</span></li>';
+				}
+				return $h . '</ul></div>';
+			}
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $pricing )->get_error_message() ) . '</p></div>';
 		}
 		$rows   = db_dr_extension_rows( $pricing, db_dr_settings()['promoted_tlds'] );

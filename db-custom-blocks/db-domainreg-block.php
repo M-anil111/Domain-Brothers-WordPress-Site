@@ -133,6 +133,36 @@ if ( ! function_exists( 'db_dr_settings' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_showcase' ) ) {
+	/**
+	 * Staging showcase: on the staging site every visitor sees the domain pages
+	 * (home sections, menus, search, extensions, tools) before selling is switched
+	 * on, so the owner and designer can review them without signing in. Nothing can
+	 * be ordered: availability comes from public registry data, no prices are shown
+	 * that we do not have, and the cart stays closed. Never on production. Turn it
+	 * off on staging with the option db_dr_showcase = 0.
+	 *
+	 * @return bool
+	 */
+	function db_dr_showcase() {
+		static $memo = null;
+		if ( null === $memo ) {
+			$memo = function_exists( 'db_is_staging_host' ) && db_is_staging_host() && '0' !== (string) get_option( 'db_dr_showcase', '1' ) && ! db_dr_is_on();
+		}
+		return $memo;
+	}
+
+	/**
+	 * Whether the current visitor may put names in the cart and order: selling is
+	 * on, or an administrator is testing. The staging showcase never can.
+	 *
+	 * @return bool
+	 */
+	function db_dr_can_order() {
+		return db_dr_is_on() || current_user_can( 'manage_options' );
+	}
+}
+
 /* ---------------------------------------------------------- API wrapper */
 
 if ( ! function_exists( 'db_dr_call' ) ) {

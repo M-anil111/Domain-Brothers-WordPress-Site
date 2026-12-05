@@ -41,6 +41,9 @@ if ( ! function_exists( 'db_dr_scope' ) ) {
 		if ( ! $reg && isset( $_GET['db_home_preview'] ) && function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$reg = true;
 		}
+		if ( ! $reg && function_exists( 'db_dr_showcase' ) && db_dr_showcase() ) {
+			$reg = true; // staging: everyone sees the launch state
+		}
 		return array( 'register' => $reg, 'hosting' => $reg && '1' === (string) get_option( 'db_dr_hosting_flag' ) );
 	}
 }

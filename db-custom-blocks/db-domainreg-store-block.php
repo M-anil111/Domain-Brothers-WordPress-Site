@@ -475,7 +475,7 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 	 * @return bool
 	 */
 	function db_dr_can_search() {
-		return db_dr_is_on() || current_user_can( 'manage_options' );
+		return db_dr_is_on() || current_user_can( 'manage_options' ) || ( function_exists( 'db_dr_showcase' ) && db_dr_showcase() );
 	}
 }
 
@@ -493,7 +493,15 @@ add_shortcode(
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true );
 		}
-		$preview = db_dr_is_on() || ! current_user_can( 'manage_options' ) ? '' : '<p class="dbdr-preview" role="note"><strong>Preview:</strong> only administrators see this page. Domain registration is switched off.</p>';
+		$preview = db_dr_is_on() || ! current_user_can( 'manage_options' ) ? '' : '<p class="dbdr-preview" role="note"><strong>Preview:</strong> ' . ( db_dr_showcase() ? 'visitors to this test site see these pages, but only administrators can use the cart.' : 'only administrators see this page.' ) . ' Domain registration is switched off.</p>';
+		$show    = db_dr_showcase() && ! db_dr_can_order();
+		if ( $show ) {
+			$preview = '<p class="dbdr-preview" role="note"><strong>Test site:</strong> online ordering of new domains opens soon. You can search now, and our team registers a name for you on request.</p>';
+			// The cart and checkout stay closed.
+			if ( in_array( $view_key, array( 'cart', 'checkout', 'hosting' ), true ) ) {
+				return '<section class="dbdr dbdr--checkout">' . $preview . '<div class="dbx"><h2 class="dbdr-h">Ordering opens soon</h2><p class="dbx-lead">Tell us the name you want and our team registers it for you.</p><a class="dbdr-btn" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Search domains</a></div></section>';
+			}
+		}
 
 		// Checkout steps (cart, details, payment, confirmation).
 		if ( function_exists( 'db_dr_view' ) ) {
@@ -522,15 +530,20 @@ add_shortcode(
 			if ( function_exists( 'db_wl_allow' ) && ! db_wl_allow( 'dbdr_search_' . $ip, 30, MINUTE_IN_SECONDS ) ) {
 				$html .= '<p class="dbdr-msg" role="alert">Too many searches in a minute. Please wait a moment and try again.</p>';
 			} else {
-				$found = db_dr_search( $q );
-				$html .= db_dr_results_html( $found, $q );
-				if ( function_exists( 'db_dr_track_html' ) ) {
-					$html .= db_dr_track_html( '', array( 'results' => $found['results'] ) );
+				if ( $show && function_exists( 'db_dr_search_empty_html' ) ) {
+					// No price list yet: registry status, our premium matches and ideas (the site-search panel).
+					$html .= str_replace( array( '<h1 ', '</h1>' ), array( '<h2 ', '</h2>' ), db_dr_search_empty_html( $q ) );
+				} else {
+					$found = db_dr_search( $q );
+					$html .= db_dr_results_html( $found, $q );
+					if ( function_exists( 'db_dr_track_html' ) ) {
+						$html .= db_dr_track_html( '', array( 'results' => $found['results'] ) );
+					}
 				}
 			}
 		}
-		$html .= db_dr_cart_bar_html();
-		$html .= '<p class="dbdr-note">Prices are in US dollars, before any applicable tax. The renewal price is shown before you buy. '
+		$html .= $show ? '' : db_dr_cart_bar_html();
+		$html .= '<p class="dbdr-note">' . ( $show ? '' : 'Prices are in US dollars, before any applicable tax. The renewal price is shown before you buy. ' )
 			. 'Want a name someone already owns? <a href="' . esc_url( home_url( '/acquire-premium-domain/' ) ) . '">Our brokers can approach the owner</a>, or browse <a href="' . esc_url( home_url( '/all-domains/' ) ) . '">premium domains for sale</a>.</p>';
 		$html .= '</section>';
 		// No search yet: the landing sections (prices, why us, premium names, steps, FAQ).

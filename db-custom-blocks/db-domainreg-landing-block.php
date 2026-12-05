@@ -262,8 +262,7 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 add_filter(
 	'db_hp_sections',
 	function ( $html ) {
-		$preview = isset( $_GET['db_home_preview'] ) && current_user_can( 'manage_options' ); // phpcs:ignore WordPress.Security.NonceVerification
-		if ( '1' !== (string) get_option( 'db_dr_on_flag' ) && ! $preview ) {
+		if ( ! function_exists( 'db_dr_scope' ) || ! db_dr_scope()['register'] ) {
 			return $html;
 		}
 		return db_dr_landing_html( 'home' ) . $html;

@@ -476,7 +476,7 @@ add_action(
 			return;
 		}
 		$post = get_post();
-		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) || ! function_exists( 'db_dr_can_search' ) || ! db_dr_can_search() ) {
+		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) || ! function_exists( 'db_dr_can_order' ) || ! db_dr_can_order() ) {
 			return;
 		}
 		if ( ! isset( $_POST['_dbdr'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_dbdr'] ) ), 'dbdr' ) || ( function_exists( 'db_wl_same_origin' ) && ! db_wl_same_origin() ) ) {
@@ -1464,7 +1464,7 @@ add_action(
 			return;
 		}
 		$post = get_post();
-		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) || ! function_exists( 'db_dr_can_search' ) || ! db_dr_can_search() ) {
+		if ( ! $post || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) || ! function_exists( 'db_dr_can_order' ) || ! db_dr_can_order() ) {
 			return;
 		}
 		echo '<style id="dbdr-checkout-css">'

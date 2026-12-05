@@ -194,7 +194,12 @@ add_filter(
 add_action(
 	'wp_head',
 	function () {
-		if ( ! is_search() ) {
+		$here = is_search();
+		if ( ! $here && is_singular() && function_exists( 'db_dr_showcase' ) && db_dr_showcase() ) {
+			$p    = get_post();
+			$here = $p && has_shortcode( (string) $p->post_content, 'db_domain_register' );
+		}
+		if ( ! $here ) {
 			return;
 		}
 		echo '<style id="dbse-css">'
