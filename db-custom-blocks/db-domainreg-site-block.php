@@ -276,3 +276,114 @@ add_filter(
 		return array_merge( $add, $map );
 	}
 );
+
+/* ------------------------------------------------- Page text (CMS pages) */
+
+if ( ! function_exists( 'db_dr_page_addition' ) ) {
+	/**
+	 * Text added to an existing WordPress page while the products it mentions are on
+	 * sale (docs/SITE_CONTENT_SEO_PLAN.md, section 3). Returns [position, html] or null.
+	 *
+	 * @param string              $slug Page slug.
+	 * @param array<string,bool>  $sc   From db_dr_scope().
+	 * @return array{0:string,1:string}|null
+	 */
+	function db_dr_page_addition( $slug, array $sc ) {
+		if ( empty( $sc['register'] ) ) {
+			return null;
+		}
+		$card = function ( $title, $text, $url, $cta ) {
+			return '<li><h3>' . esc_html( $title ) . '</h3><p>' . esc_html( $text ) . '</p><a href="' . esc_url( $url ) . '">' . esc_html( $cta ) . ' <span aria-hidden="true">&rarr;</span></a></li>';
+		};
+		switch ( $slug ) {
+			case 'about-us':
+				return array(
+					'before',
+					'<div class="dbpa"><p class="dbpa-lead">Domain Brothers helps you get the right name and get online. We sell premium domain names, with payment plans over 3 to 12 months, and register new domains at clear prices' . ( ! empty( $sc['hosting'] ) ? ', and we host your website and e-mail, all from one account' : '' ) . '. When the name you want is already owned, our brokers contact the owner for you.</p></div>',
+				);
+			case 'our-services':
+				$cards = $card( 'Register a new domain', 'Search once to see the names you can register today, with first-year and renewal prices.', db_dr_url(), 'Register a domain' )
+					. $card( 'Transfer a domain to us', 'Move names from GoDaddy or any registrar. We check each name first, and a transfer adds a year.', db_dr_url( 'transfer' ), 'Start a transfer' );
+				if ( ! empty( $sc['hosting'] ) ) {
+					$cards .= $card( 'Web hosting', 'Hosting for your website and e-mail, ordered with your domain in one checkout.', db_dr_url( 'hosting' ), 'See hosting plans' );
+				}
+				return array( 'before', '<div class="dbpa"><h2>Domains' . ( ! empty( $sc['hosting'] ) ? ' and hosting' : '' ) . '</h2><ul class="dbpa-cards">' . $cards . '</ul></div>' );
+			case 'domain-management-services':
+				return array(
+					'after',
+					'<div class="dbpa"><h2>Manage names you register with us</h2><p>Names you register with us are managed from <a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a>: name servers, contact details, transfer lock, transfer codes and renewals. Turn on automatic renewal payments and we e-mail you before every charge.</p></div>',
+				);
+			case 'payment-terms':
+				return array(
+					'after',
+					'<div class="dbpa"><h2>New domains, transfers' . ( ! empty( $sc['hosting'] ) ? ' and hosting' : '' ) . '</h2><p>New domain registrations, transfers' . ( ! empty( $sc['hosting'] ) ? ' and hosting' : '' ) . ' are paid in full by card, Apple Pay or Google Pay, in US dollars. Renewals are invoiced before the due date; automatic renewal payments are optional and can be turned off in My domains. Payment plans apply to premium domains only.</p></div>',
+				);
+		}
+		return null;
+	}
+}
+
+add_filter(
+	'the_content',
+	function ( $content ) {
+		if ( is_admin() || ! is_page() || ! in_the_loop() || ! is_main_query() ) {
+			return $content;
+		}
+		$post = get_post();
+		$add  = $post ? db_dr_page_addition( (string) $post->post_name, db_dr_scope() ) : null;
+		if ( ! $add ) {
+			return $content;
+		}
+		$css = '<style>.dbpa{max-width:1320px;margin:0 auto 32px;padding:0 15px}.dbpa h2{font-size:clamp(22px,2.600vw,30px);font-weight:800;margin:0 0 14px}.dbpa-lead{font-size:19px;line-height:1.6;max-width:70ch}'
+			. '.dbpa-cards{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.dbpa-cards li{display:flex;flex-direction:column;gap:8px;padding:24px;border:1px solid #e1e6df;border-radius:20px;background:#fff}'
+			. '.dbpa-cards h3{margin:0;font-size:20px;font-weight:800}.dbpa-cards p{margin:0;color:#4b5563}.dbpa-cards a{margin-top:auto;font-weight:700}</style>';
+		return 'before' === $add[0] ? $add[1] . $css . $content : $content . $add[1] . $css;
+	},
+	12
+);
+
+/* ------------------------------------------------ Explore block and schema */
+
+// "Explore Domain Brothers": registration, transfer and hosting entries while on sale.
+add_filter(
+	'db_link_hub_items',
+	function ( $items ) {
+		$sc = db_dr_scope();
+		if ( ! $sc['register'] || ! is_array( $items ) ) {
+			return $items;
+		}
+		$path = function ( $url ) {
+			$p = (string) wp_parse_url( $url, PHP_URL_PATH );
+			$q = (string) wp_parse_url( $url, PHP_URL_QUERY );
+			return $p . ( '' !== $q ? '?' . $q : '' );
+		};
+		$new  = array(
+			array( $path( db_dr_url() ), 'Register a domain', 'New names with first-year and renewal prices.' ),
+			array( $path( db_dr_url( 'transfer' ) ), 'Transfer a domain', 'Move names from GoDaddy or any registrar.' ),
+		);
+		if ( $sc['hosting'] ) {
+			$new[] = array( $path( db_dr_url( 'hosting' ) ), 'Web hosting', 'Hosting for your website and e-mail.' );
+		}
+		array_splice( $items, 1, 0, $new );
+		return $items;
+	}
+);
+
+// Organization description names what is on sale (Rank Math's JSON-LD).
+add_filter(
+	'rank_math/json_ld',
+	function ( $data ) {
+		$sc = db_dr_scope();
+		if ( ! $sc['register'] || ! is_array( $data ) ) {
+			return $data;
+		}
+		foreach ( $data as $k => $node ) {
+			$types = isset( $node['@type'] ) ? (array) $node['@type'] : array();
+			if ( in_array( 'Organization', $types, true ) ) {
+				$data[ $k ]['description'] = 'Domain Brothers sells premium domain names with payment plans, registers and transfers new domain names' . ( $sc['hosting'] ? ', provides web hosting' : '' ) . ' and offers domain brokerage.';
+			}
+		}
+		return $data;
+	},
+	120
+);

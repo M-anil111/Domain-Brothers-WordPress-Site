@@ -36,7 +36,8 @@ if ( ! function_exists( 'db_link_hub_items' ) ) {
 				return '/sell-your-domains/' !== $i[0];
 			} ) );
 		}
-		return $items;
+		// Other modules add their own entries (function_exists: this file is also loaded by offline tests).
+		return function_exists( 'apply_filters' ) ? (array) apply_filters( 'db_link_hub_items', $items ) : $items;
 	}
 }
 
