@@ -716,12 +716,15 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 		if ( $co && 'paid' !== $co['status'] ) {
 			db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'paid', 'balance' => 0 ) );
 			$cart  = json_decode( (string) $co['cart'], true );
-			$names = is_array( $cart ) && isset( $cart['lines'] ) ? wp_list_pluck( $cart['lines'], 'd' ) : array();
-			$body  = "Thank you. We received your payment of " . db_dr_money( (int) $row['amount_cents'] / 100 ) . " for order " . (int) $co['order_id'] . ".\n\n"
-				. "Names: " . implode( ', ', $names ) . "\n\n"
-				. "Registration usually completes within a few minutes. We will e-mail you if anything needs your attention.\n\n"
-				. "Your order: " . db_dr_url( 'done', array( 'checkout' => $co['id'] ) ) . "\n\nDomain Brothers";
-			wp_mail( $co['email'], 'Payment received: order ' . (int) $co['order_id'], $body );
+			$names = is_array( $cart ) && ! empty( $cart['lines'] ) ? wp_list_pluck( $cart['lines'], 'd' ) : array();
+			$what  = is_array( $cart ) && ! empty( $cart['what'] ) ? (string) $cart['what'] : '';
+			$ref   = (int) $co['order_id'] ? 'order ' . (int) $co['order_id'] : 'invoice ' . (int) $co['invoice_id'];
+			$body  = "Thank you. We received your payment of " . db_dr_money( (int) $row['amount_cents'] / 100 ) . ' for ' . $ref . ".\n\n"
+				. ( $names
+					? 'Names: ' . implode( ', ', $names ) . "\n\nRegistration usually completes within a few minutes. We will e-mail you if anything needs your attention.\n\n"
+					: ( '' !== $what ? $what . "\n\n" : '' ) )
+				. "Details: " . db_dr_url( 'done', array( 'checkout' => $co['id'] ) ) . "\n\nDomain Brothers";
+			wp_mail( $co['email'], 'Payment received: ' . $ref, $body );
 		}
 		return 'recorded';
 	}
@@ -1110,9 +1113,12 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$mode = 'live' === $mode ? 'live' : 'test';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$old = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}db_dr_payments WHERE invoice_id = %d AND amount_cents = %d AND mode = %s AND status = 'created' AND created_at > %s ORDER BY created_at DESC LIMIT 1", (int) $inv['id'], (int) $cents, $mode, gmdate( 'Y-m-d H:i:s', time() - 30 * MINUTE_IN_SECONDS ) ), ARRAY_A );
+		// Automatic renewals: the customer opted in, so this payment also saves the card.
+		$cus = function_exists( 'db_dr_autopay_customer' ) ? db_dr_autopay_customer( $co['email'], $mode ) : '';
 		if ( $old ) {
 			$pi = db_dr_stripe( 'GET', '/v1/payment_intents/' . rawurlencode( $old['pi_id'] ) );
-			if ( ! is_wp_error( $pi ) && ! empty( $pi['client_secret'] ) && in_array( $pi['status'], array( 'requires_payment_method', 'requires_confirmation', 'requires_action' ), true ) ) {
+			// Reuse only if it saves the card exactly when the customer expects it to.
+			if ( ! is_wp_error( $pi ) && ! empty( $pi['client_secret'] ) && in_array( $pi['status'], array( 'requires_payment_method', 'requires_confirmation', 'requires_action' ), true ) && ( '' !== $cus ) === ! empty( $pi['customer'] ) ) {
 				return array( 'client_secret' => (string) $pi['client_secret'], 'pi_id' => (string) $pi['id'] );
 			}
 		}
@@ -1136,8 +1142,6 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			'metadata[whmcs_order_id]'           => (string) (int) $co['order_id'],
 			'metadata[checkout_id]'              => $co['id'],
 		);
-		// Automatic renewals: the customer opted in, so this payment also saves the card.
-		$cus = function_exists( 'db_dr_autopay_customer' ) ? db_dr_autopay_customer( $co['email'], $mode ) : '';
 		if ( '' !== $cus ) {
 			$body['customer']           = $cus;
 			$body['setup_future_usage'] = 'off_session';

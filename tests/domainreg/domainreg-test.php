@@ -310,5 +310,18 @@ $fp = db_dr_from_prices( $pricing, array( '.ca', '.xyz' ), array( '.com', '.ca',
 check( 'from prices: promoted first, only priced and sold extensions', array( '.ca', '.com' ) === array_column( $fp, 'tld' ) && 9.99 === $fp[0]['price'] && 1 === $fp[0]['years'] && null === $fp[0]['renew'] && 14.99 === $fp[1]['renew'] );
 check( 'from prices: empty without a price list, capped', array() === db_dr_from_prices( array(), array( '.com' ), array( '.com' ) ) && 1 === count( db_dr_from_prices( $pricing, array(), array( '.com', '.ca' ), 1 ) ) );
 
+// ---- Renewal charging: fixes from review.
+check( 'a renewal invoice with any other line is not charged automatically', ! db_dr_invoice_is_renewal( array( 'items' => array( array( 'description' => 'Domain Renewal - acme.com - 1 Year/s', 'amount' => 14.99 ), array( 'description' => 'Late Fee (Added 01/02/2027)', 'amount' => 5 ) ) ) ) && ! db_dr_invoice_is_renewal( array( 'items' => array( array( 'description' => 'Domain Renewal - acme.com - 1 Year/s', 'amount' => 1 ), array( 'description' => 'Hosting - Starter', 'amount' => 9 ) ) ) ) );
+check( 'WHMCS dates use its time zone', strtotime( '2027-01-09 18:30:00 UTC' ) === db_dr_whmcs_ts( '2027-01-10', 'Asia/Kolkata' ) && strtotime( '2027-01-10 00:00:00 UTC' ) === db_dr_whmcs_ts( '2027-01-10', 'UTC' ) );
+check( 'empty or zero dates are 0, not today', 0 === db_dr_whmcs_ts( '', 'UTC' ) && 0 === db_dr_whmcs_ts( '0000-00-00', 'UTC' ) && 0 === db_dr_whmcs_ts( 'soon', 'UTC' ) );
+check( 'only a card error is a decline', db_dr_is_card_decline( array( 'type' => 'card_error', 'decline_code' => 'insufficient_funds' ) ) && ! db_dr_is_card_decline( array( 'type' => 'api_error' ) ) && ! db_dr_is_card_decline( array( 'type' => 'invalid_request_error' ) ) && ! db_dr_is_card_decline( array( 'type' => 'idempotency_error' ) ) && ! db_dr_is_card_decline( array() ) );
+$pl = array( 'data' => array(
+	array( 'id' => 'pi_a', 'status' => 'succeeded', 'metadata' => array( 'whmcs_invoice_id' => '81', 'auto' => '1' ) ),
+	array( 'id' => 'pi_b', 'status' => 'canceled', 'metadata' => array( 'whmcs_invoice_id' => '80', 'auto' => '1' ) ),
+	array( 'id' => 'pi_c', 'status' => 'succeeded', 'metadata' => array( 'whmcs_invoice_id' => '80' ) ),
+	array( 'id' => 'pi_d', 'status' => 'succeeded', 'metadata' => array( 'whmcs_invoice_id' => '80', 'auto' => '1' ) ),
+) );
+check( 'interrupted charge is found by invoice, automatic flag and outcome', 'pi_d' === db_dr_find_auto_charge( $pl, 80 )['id'] && null === db_dr_find_auto_charge( $pl, 82 ) && null === db_dr_find_auto_charge( array(), 80 ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

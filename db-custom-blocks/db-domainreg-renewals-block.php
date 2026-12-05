@@ -97,8 +97,10 @@ if ( ! function_exists( 'db_dr_autopay_on' ) ) {
 		if ( ! $row || empty( $row['autopay'] ) ) {
 			return '';
 		}
-		if ( '' !== $row['stripe_cus'] && $row['stripe_mode'] === $mode ) {
-			return (string) $row['stripe_cus'];
+		if ( '' !== $row['stripe_cus'] ) {
+			// A customer saved in the other Stripe mode is left alone: switching the site to
+			// test mode for a moment must not wipe a card saved in live mode.
+			return $row['stripe_mode'] === $mode ? (string) $row['stripe_cus'] : '';
 		}
 		$c = db_dr_stripe(
 			'POST',
@@ -125,6 +127,10 @@ if ( ! function_exists( 'db_dr_autopay_on' ) ) {
 	 */
 	function db_dr_autopay_capture( array $pi, array $row ) {
 		if ( empty( $pi['customer'] ) || empty( $pi['payment_method'] ) || 'off_session' !== ( $pi['setup_future_usage'] ?? '' ) ) {
+			return;
+		}
+		// Only cards are charged automatically: a bank debit can stay "processing" for days.
+		if ( 'card' !== ( $pi['latest_charge']['payment_method_details']['type'] ?? '' ) ) {
 			return;
 		}
 		$client = db_dr_client_row( $row['email'] );
@@ -234,7 +240,8 @@ add_action(
 
 if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 	/**
-	 * Follow renewal invoices and expiring names for the customers checked longest ago.
+	 * Follow renewal invoices and expiring names. Customers with a charge that is
+	 * due or was interrupted come first, then those checked longest ago.
 	 *
 	 * @param int $max Customers per run.
 	 * @return int Customers checked.
@@ -248,8 +255,23 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 		db_dr_install_renewals();
 		$n = 0;
 		try {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$clients = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}db_dr_clients WHERE status = 'ok' AND client_id > 0 AND last_scan < %d ORDER BY last_scan ASC LIMIT %d", time() - 6 * HOUR_IN_SECONDS, (int) $max ), ARRAY_A );
+			$now = time();
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$urgent  = (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT email FROM {$wpdb->prefix}db_dr_renewals WHERE status = 'charging' OR ( status IN ('noticed','failed_card') AND charge_after <= %d ) LIMIT %d", $now, (int) $max ) );
+			$clients = array();
+			foreach ( $urgent as $e ) {
+				$c = db_dr_client_row( $e );
+				if ( $c && 'ok' === $c['status'] && (int) $c['client_id'] > 0 ) {
+					$clients[ $c['email'] ] = $c;
+				}
+			}
+			$rest = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}db_dr_clients WHERE status = 'ok' AND client_id > 0 AND last_scan < %d ORDER BY last_scan ASC LIMIT %d", $now - 6 * HOUR_IN_SECONDS, (int) $max ), ARRAY_A );
+			// phpcs:enable
+			foreach ( $rest as $c ) {
+				if ( count( $clients ) < (int) $max && ! isset( $clients[ $c['email'] ] ) ) {
+					$clients[ $c['email'] ] = $c;
+				}
+			}
 			foreach ( $clients as $c ) {
 				db_dr_client_save( $c['email'], array( 'last_scan' => time() ) );
 				db_dr_renewals_for_client( $c );
@@ -262,6 +284,22 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 	}
 
 	/**
+	 * Update one renewal row.
+	 *
+	 * @param int                 $iid Invoice.
+	 * @param array<string,mixed> $set Columns.
+	 * @return bool
+	 */
+	function db_dr_renewal_set( $iid, array $set ) {
+		global $wpdb;
+		if ( isset( $set['last_error'] ) ) {
+			$set['last_error'] = mb_substr( (string) $set['last_error'], 0, 250 );
+		}
+		$set['updated_ts'] = time();
+		return false !== $wpdb->update( $wpdb->prefix . 'db_dr_renewals', $set, array( 'invoice_id' => (int) $iid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
 	 * One customer: new renewal invoices, due charges, reminders, expiring names.
 	 *
 	 * @param array<string,mixed> $c Client row.
@@ -271,7 +309,8 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 		$t   = $wpdb->prefix . 'db_dr_renewals';
 		$cid = (int) $c['client_id'];
 		$now = time();
-		$r   = db_dr_call( 'GetInvoices', array( 'userid' => $cid, 'status' => 'Unpaid', 'limitnum' => 10, 'orderby' => 'date', 'order' => 'desc' ) );
+		$tz  = db_dr_settings()['whmcs_tz'];
+		$r   = db_dr_call( 'GetInvoices', array( 'userid' => $cid, 'status' => 'Unpaid', 'limitnum' => 50, 'orderby' => 'date', 'order' => 'desc' ) );
 		if ( is_wp_error( $r ) ) {
 			return; // try again at the next run
 		}
@@ -281,12 +320,24 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 				$unpaid[ $i['id'] ] = $i;
 			}
 		}
-		// Invoices we followed that are no longer unpaid are finished.
+		// A followed invoice missing from the list is closed only after WHMCS confirms it is no
+		// longer unpaid (the list is one page, and a long list must not drop an invoice).
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$open = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE client_id = %d AND status IN ('remind','noticed','failed_card')", $cid ), ARRAY_A );
+		$open = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$t} WHERE client_id = %d AND status IN ('remind','noticed','failed_card','charging')", $cid ), ARRAY_A );
 		foreach ( $open as $o ) {
-			if ( ! isset( $unpaid[ (int) $o['invoice_id'] ] ) ) {
-				$wpdb->update( $t, array( 'status' => 'closed', 'updated_ts' => $now ), array( 'invoice_id' => (int) $o['invoice_id'] ) );
+			$oid = (int) $o['invoice_id'];
+			if ( isset( $unpaid[ $oid ] ) ) {
+				continue;
+			}
+			$g = db_dr_call( 'GetInvoice', array( 'invoiceid' => $oid ) );
+			if ( is_wp_error( $g ) ) {
+				continue;
+			}
+			$gi = db_dr_invoice( $g );
+			if ( 'Unpaid' !== $gi['status'] ) {
+				db_dr_renewal_set( $oid, array( 'status' => 'closed' ) );
+			} elseif ( $gi['userid'] === $cid ) {
+				$unpaid[ $oid ] = array( 'id' => $oid, 'userid' => $cid, 'duedate' => (string) ( $g['duedate'] ?? '' ) );
 			}
 		}
 		$mode    = function_exists( 'db_stripe_mode' ) && 'live' === db_stripe_mode() ? 'live' : 'test';
@@ -304,46 +355,46 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 				if ( $inv['userid'] !== $cid ) {
 					continue;
 				}
-				$due  = (int) strtotime( $i['duedate'] . ' 00:00:00 UTC' );
-				$base = array(
+				$due   = db_dr_whmcs_ts( $i['duedate'], $tz );
+				$names = db_dr_invoice_renewal_names( $inv );
+				$base  = array(
 					'invoice_id'   => $iid,
 					'email'        => $c['email'],
 					'client_id'    => $cid,
-					'names'        => wp_json_encode( db_dr_invoice_renewal_names( $inv ) ),
+					'names'        => wp_json_encode( $names ),
 					'amount_cents' => db_dr_cents( $inv['balance'] ),
 					'due_ts'       => $due,
 					'updated_ts'   => $now,
 				);
-				if ( ! db_dr_invoice_is_renewal( $inv ) || $inv['balance'] <= 0 ) {
-					// A new order the customer has not paid yet: never charged or chased from here.
-					$wpdb->insert( $t, array_merge( $base, array( 'status' => 'skipped' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				// Not a pure renewal (a new order the customer has not paid, or an invoice with
+				// other lines), or long overdue: never charged or chased from here.
+				$skip = ! db_dr_invoice_is_renewal( $inv ) || $inv['balance'] <= 0 ? 'skipped' : ( $due > 0 && $due < $now - 30 * DAY_IN_SECONDS ? 'stale' : '' );
+				if ( '' !== $skip ) {
+					$wpdb->insert( $t, array_merge( $base, array( 'status' => $skip ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					continue;
 				}
-				$names = db_dr_invoice_renewal_names( $inv );
-				$pay   = db_dr_url( 'invoice', array( 'id' => $iid ) );
+				$pay = db_dr_url( 'invoice', array( 'id' => $iid ) );
 				if ( $autopay ) {
 					$when = db_dr_autopay_charge_time( $now, $due );
-					$wpdb->insert( $t, array_merge( $base, array( 'status' => 'noticed', 'charge_after' => $when ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					db_dr_mail(
-						$c['email'],
-						'Renewal on ' . gmdate( 'j M', $when ) . ': ' . ( $names ? $names[0] : 'your domain' ),
-						'We will renew ' . implode( ', ', $names ) . ' and charge ' . db_dr_money( $inv['balance'] ) . ' to your ' . ( '' !== $c['stripe_card'] ? $c['stripe_card'] : 'saved card' ) . ' on or after ' . gmdate( 'j F Y', $when ) . ".\n\n"
-						. "Nothing to do if that is right.\n\nPay now, or see the invoice:\n" . $pay . "\n\nDo not want to renew, or want to stop automatic payments? Change it in My domains before that date:\n" . db_dr_url( 'domains' )
-					);
+					// The e-mail goes out only once the row is saved, so a database error cannot repeat it.
+					if ( $wpdb->insert( $t, array_merge( $base, array( 'status' => 'noticed', 'charge_after' => $when ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						db_dr_renewal_notice( $c, $names, $inv['balance'], $when, $pay );
+					}
 				} else {
 					$passed                 = max( 1, db_dr_stages_passed( $due, $now, db_dr_invoice_reminder_days() ) );
-					list( $subject, $lead ) = db_dr_invoice_reminder_copy( $passed, $names, gmdate( 'j F Y', $due ) );
-					$wpdb->insert( $t, array_merge( $base, array( 'status' => 'remind', 'reminded' => $passed ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-					db_dr_mail( $c['email'], $subject, $lead . "\n\nAmount: " . db_dr_money( $inv['balance'] ) . "\n\nPay the renewal:\n" . $pay . "\n\nTip: turn on automatic renewal payments in My domains and we will take care of future renewals:\n" . db_dr_url( 'domains' ) );
+					list( $subject, $lead ) = db_dr_invoice_reminder_copy( $passed, $names, $due ? gmdate( 'j F Y', $due ) : 'the date on the invoice' );
+					if ( $wpdb->insert( $t, array_merge( $base, array( 'status' => 'remind', 'reminded' => $passed ) ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+						db_dr_mail( $c['email'], $subject, $lead . "\n\nAmount: " . db_dr_money( $inv['balance'] ) . "\n\nPay the renewal:\n" . $pay . "\n\nTip: turn on automatic renewal payments in My domains and we will take care of future renewals:\n" . db_dr_url( 'domains' ) );
+					}
 				}
 				continue;
 			}
 
 			$names = json_decode( (string) $row['names'], true );
 			$names = is_array( $names ) ? $names : array();
-			if ( in_array( $row['status'], array( 'noticed', 'failed_card' ), true ) && $now >= (int) $row['charge_after'] ) {
+			if ( 'charging' === $row['status'] || ( in_array( $row['status'], array( 'noticed', 'failed_card' ), true ) && $now >= (int) $row['charge_after'] ) ) {
 				db_dr_renewal_charge( $c, $row, $names, $mode );
-			} elseif ( 'remind' === $row['status'] ) {
+			} elseif ( 'remind' === $row['status'] && (int) $row['due_ts'] > 0 ) {
 				$passed = db_dr_stages_passed( (int) $row['due_ts'], $now, db_dr_invoice_reminder_days() );
 				// Claim the stage before sending, so two runs cannot both send it.
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -361,7 +412,7 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 		}
 		$nt = $wpdb->prefix . 'db_dr_notices';
 		foreach ( db_dr_domains( $d ) as $dom ) {
-			$exp = (int) strtotime( $dom['expirydate'] . ' 00:00:00 UTC' );
+			$exp = db_dr_whmcs_ts( $dom['expirydate'], $tz );
 			if ( $dom['userid'] !== $cid || 'Active' !== $dom['status'] || $dom['autorenew'] || ! $exp || $exp < $now - 5 * DAY_IN_SECONDS ) {
 				continue;
 			}
@@ -387,6 +438,52 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 	}
 
 	/**
+	 * The "we will charge your card" notice.
+	 *
+	 * @param array<string,mixed> $c       Client row.
+	 * @param string[]            $names   Names renewed.
+	 * @param float               $amount  Amount in dollars.
+	 * @param int                 $when    Earliest charge time.
+	 * @param string              $pay     Invoice link.
+	 */
+	function db_dr_renewal_notice( array $c, array $names, $amount, $when, $pay ) {
+		db_dr_mail(
+			$c['email'],
+			'Renewal on ' . gmdate( 'j M', $when ) . ': ' . ( $names ? $names[0] : 'your domain' ),
+			'We will renew ' . implode( ', ', $names ) . ' and charge ' . db_dr_money( $amount ) . ' to your ' . ( '' !== $c['stripe_card'] ? $c['stripe_card'] : 'saved card' ) . ' on or after ' . gmdate( 'j F Y', $when ) . ".\n\n"
+			. "Nothing to do if that is right.\n\nPay now, or see the invoice:\n" . $pay . "\n\nDo not want to renew, or want to stop automatic payments? Change it in My domains before that date:\n" . db_dr_url( 'domains' )
+		);
+	}
+
+	/**
+	 * Hand a PaymentIntent that took money to the normal recorder.
+	 *
+	 * @param array<string,mixed> $c     Client row.
+	 * @param int                 $iid   Invoice.
+	 * @param string              $co    Checkout ID.
+	 * @param array<string,mixed> $pi    PaymentIntent.
+	 * @param string              $mode  Stripe mode.
+	 * @return bool False when our payment row could not be saved.
+	 */
+	function db_dr_renewal_adopt( array $c, $iid, $co, array $pi, $mode ) {
+		global $wpdb;
+		$ts = current_time( 'mysql', true );
+		db_dr_ensure_tables();
+		// attempts = 1 so the 5-minute retry job picks the row up even if this request dies here.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}db_dr_payments (checkout_id, email, invoice_id, pi_id, mode, amount_cents, status, attempts, created_at, updated_at) VALUES (%s, %s, %d, %s, %s, %d, 'created', 1, %s, %s)", $co, $c['email'], (int) $iid, (string) $pi['id'], $mode, (int) ( $pi['amount'] ?? 0 ), $ts, $ts ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! db_dr_row( 'payments', 'pi_id', (string) $pi['id'] ) ) {
+			db_dr_alert( 'An automatic renewal charge succeeded but could not be saved (database error). Record or refund PaymentIntent ' . $pi['id'] . ' for invoice ' . (int) $iid . ' by hand.' );
+			return false;
+		}
+		if ( ! wp_next_scheduled( 'db_dr_record_retry' ) ) {
+			wp_schedule_single_event( time() + 5 * MINUTE_IN_SECONDS, 'db_dr_record_retry' );
+		}
+		db_dr_record_payment( (string) $pi['id'] );
+		return true;
+	}
+
+	/**
 	 * Charge the saved card for one renewal invoice and record it.
 	 *
 	 * @param array<string,mixed> $c     Client row.
@@ -396,19 +493,27 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 	 */
 	function db_dr_renewal_charge( array $c, array $row, array $names, $mode ) {
 		global $wpdb;
-		$t    = $wpdb->prefix . 'db_dr_renewals';
-		$iid  = (int) $row['invoice_id'];
-		$now  = time();
-		$set  = function ( array $s ) use ( $wpdb, $t, $iid, $now ) {
-			if ( isset( $s['last_error'] ) ) {
-				$s['last_error'] = mb_substr( (string) $s['last_error'], 0, 250 );
-			}
-			$wpdb->update( $t, array_merge( $s, array( 'updated_ts' => $now ) ), array( 'invoice_id' => $iid ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		};
+		$iid   = (int) $row['invoice_id'];
+		$now   = time();
+		$due   = (int) $row['due_ts'];
 		$fresh = db_dr_client_row( $c['email'] );
+		$co    = db_dr_invoice_checkout( $c['email'], (int) $c['client_id'], $iid, 'Renewal ' . implode( ', ', $names ) );
+
+		// An earlier run was interrupted after it asked Stripe to charge: look before charging again.
+		if ( 'charging' === $row['status'] && $fresh && '' !== $fresh['stripe_cus'] ) {
+			$list = db_dr_stripe( 'GET', '/v1/payment_intents', array( 'customer' => $fresh['stripe_cus'], 'limit' => 20 ) );
+			if ( is_wp_error( $list ) ) {
+				return; // cannot tell yet: next run
+			}
+			$found = db_dr_find_auto_charge( $list, $iid );
+			if ( $found ) {
+				db_dr_renewal_set( $iid, array( 'status' => 'charged', 'last_error' => db_dr_renewal_adopt( $c, $iid, $co, $found, $mode ) ? '' : 'payment row not saved' ) );
+				return;
+			}
+		}
 		if ( ! $fresh || empty( $fresh['autopay'] ) || '' === $fresh['stripe_pm'] || $fresh['stripe_mode'] !== $mode ) {
 			// Turned off (or the card removed) after the notice: fall back to reminders.
-			$set( array( 'status' => 'remind', 'reminded' => db_dr_stages_passed( (int) $row['due_ts'], $now, db_dr_invoice_reminder_days() ) ) );
+			db_dr_renewal_set( $iid, array( 'status' => 'remind', 'reminded' => db_dr_stages_passed( $due, $now, db_dr_invoice_reminder_days() ) ) );
 			return;
 		}
 		$inv = db_dr_owned_invoice( $iid, (int) $c['client_id'] );
@@ -416,18 +521,56 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 			return; // WHMCS unavailable: next run
 		}
 		if ( 'Unpaid' !== $inv['status'] || $inv['balance'] <= 0 || ! db_dr_invoice_is_renewal( $inv ) ) {
-			$set( array( 'status' => 'closed' ) );
+			db_dr_renewal_set( $iid, array( 'status' => 'closed' ) );
 			return;
 		}
-		// No second charge while an earlier payment for this invoice is in flight.
-		$co      = db_dr_invoice_checkout( $c['email'], (int) $c['client_id'], $iid, 'Renewal ' . implode( ', ', $names ) );
-		$co_row  = db_dr_row( 'checkouts', 'id', $co );
+		$cents = db_dr_cents( $inv['balance'] );
+		$pay   = db_dr_url( 'invoice', array( 'id' => $iid ) );
+		if ( $cents !== (int) $row['amount_cents'] ) {
+			// The amount is not the one we told the customer: tell them again and wait again.
+			$when = db_dr_autopay_charge_time( $now, 0 );
+			if ( db_dr_renewal_set( $iid, array( 'status' => 'noticed', 'amount_cents' => $cents, 'charge_after' => $when ) ) ) {
+				db_dr_renewal_notice( $fresh, $names, $inv['balance'], $when, $pay );
+			}
+			return;
+		}
+		// Every name on the invoice must still be the customer's and renewable.
+		$d = db_dr_call( 'GetClientsDomains', array( 'clientid' => (int) $c['client_id'], 'limitstart' => 0, 'limitnum' => 250 ) );
+		if ( is_wp_error( $d ) ) {
+			return;
+		}
+		$ok = array();
+		foreach ( db_dr_domains( $d ) as $dom ) {
+			if ( $dom['userid'] === (int) $c['client_id'] && in_array( $dom['status'], array( 'Active', 'Grace' ), true ) ) {
+				$ok[] = $dom['domain'];
+			}
+		}
+		if ( ! $names || array_diff( $names, $ok ) ) {
+			db_dr_renewal_set( $iid, array( 'status' => 'remind', 'reminded' => db_dr_stages_passed( $due, $now, db_dr_invoice_reminder_days() ), 'last_error' => 'A name on the invoice is not active; not charged.' ) );
+			return;
+		}
+		// The customer may have the pay page open: cancel their unfinished payments first, and do
+		// not charge if one of them already took money or cannot be cancelled.
+		$co_row = db_dr_row( 'checkouts', 'id', $co );
 		if ( $co_row && '' !== db_dr_pending_payment( $co_row ) ) {
 			return;
 		}
-		$cents   = db_dr_cents( $inv['balance'] );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$openpi = (array) $wpdb->get_col( $wpdb->prepare( "SELECT pi_id FROM {$wpdb->prefix}db_dr_payments WHERE invoice_id = %d AND status = 'created'", $iid ) );
+		foreach ( $openpi as $op ) {
+			$x = db_dr_stripe( 'POST', '/v1/payment_intents/' . rawurlencode( $op ) . '/cancel' );
+			if ( is_wp_error( $x ) || 'canceled' !== ( $x['status'] ?? '' ) ) {
+				return; // try again next run
+			}
+			db_dr_update( 'payments', array( 'pi_id' => $op ), array( 'status' => 'canceled' ) );
+		}
+
 		$attempt = (int) $row['attempts'] + 1;
-		$pi      = db_dr_stripe(
+		// Marker first: if this request dies after Stripe charges, the next run looks the charge up.
+		if ( ! db_dr_renewal_set( $iid, array( 'status' => 'charging' ) ) ) {
+			return;
+		}
+		$pi = db_dr_stripe(
 			'POST',
 			'/v1/payment_intents',
 			array(
@@ -435,6 +578,7 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 				'currency'                   => 'usd',
 				'customer'                   => $fresh['stripe_cus'],
 				'payment_method'             => $fresh['stripe_pm'],
+				'payment_method_types[0]'    => 'card',
 				'off_session'                => 'true',
 				'confirm'                    => 'true',
 				'receipt_email'              => $c['email'],
@@ -446,40 +590,38 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 			),
 			'dbdr-auto-' . $iid . '-' . $cents . '-' . $attempt
 		);
-		if ( is_wp_error( $pi ) && 'db_dr_stripe_api' !== $pi->get_error_code() ) {
-			return; // no answer from Stripe: the same idempotency key makes the next run safe
-		}
-		$pay = db_dr_url( 'invoice', array( 'id' => $iid ) );
-		if ( is_wp_error( $pi ) || 'succeeded' !== ( $pi['status'] ?? '' ) ) {
-			// Declined, or the bank wants the customer present: never leave a half-open charge.
-			$err = is_wp_error( $pi ) ? (array) $pi->get_error_data() : array();
-			$pid = is_wp_error( $pi ) ? (string) ( $err['payment_intent']['id'] ?? '' ) : (string) ( $pi['id'] ?? '' );
-			if ( '' !== $pid ) {
-				db_dr_stripe( 'POST', '/v1/payment_intents/' . rawurlencode( $pid ) . '/cancel' );
-			}
-			$why = is_wp_error( $pi ) ? (string) ( $err['decline_code'] ?? $err['code'] ?? 'declined' ) : 'status ' . (string) ( $pi['status'] ?? '?' );
-			if ( $attempt < 2 ) {
-				$again = $now + 3 * DAY_IN_SECONDS;
-				$set( array( 'status' => 'failed_card', 'attempts' => $attempt, 'charge_after' => $again, 'last_error' => $why ) );
-				db_dr_mail( $c['email'], 'We could not charge your card for ' . ( $names ? $names[0] : 'your renewal' ), 'The renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', $names ) . " did not go through.\n\nPay with another card:\n" . $pay . "\n\nWe will try your saved card once more on " . gmdate( 'j F Y', $again ) . '.' );
-			} else {
-				$set( array( 'status' => 'remind', 'attempts' => $attempt, 'reminded' => db_dr_stages_passed( (int) $row['due_ts'], $now, db_dr_invoice_reminder_days() ), 'last_error' => $why ) );
-				db_dr_mail( $c['email'], 'Action needed: renew ' . ( $names ? $names[0] : 'your domain' ), 'We tried your saved card twice and the renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', $names ) . " did not go through. The name will expire unless the invoice is paid.\n\nPay the renewal:\n" . $pay );
+		$err     = is_wp_error( $pi ) ? (array) $pi->get_error_data() : array();
+		$decline = is_wp_error( $pi ) && 'db_dr_stripe_api' === $pi->get_error_code() && db_dr_is_card_decline( $err );
+		if ( is_wp_error( $pi ) && ! $decline ) {
+			// No answer, or Stripe refused for a reason that is not the card (key, rate limit,
+			// outage): stay in "charging" so the next run looks the charge up before retrying.
+			if ( 'db_dr_stripe_api' === $pi->get_error_code() ) {
+				db_dr_renewal_set( $iid, array( 'last_error' => 'Stripe: ' . (string) ( $err['code'] ?? $err['type'] ?? 'error' ) ) );
+				db_dr_alert( 'Automatic renewal charges are failing for a reason that is not the customer\'s card (Stripe said: ' . (string) ( $err['code'] ?? $err['type'] ?? 'error' ) . '). Check the Stripe keys and Tools > Domain registration > Renewals.' );
 			}
 			return;
 		}
-		// Succeeded: hand it to the normal recorder (GetTransactions, GetInvoice, AddInvoicePayment).
-		$ts = current_time( 'mysql', true );
-		db_dr_ensure_tables();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->prefix}db_dr_payments (checkout_id, email, invoice_id, pi_id, mode, amount_cents, status, created_at, updated_at) VALUES (%s, %s, %d, %s, %s, %d, 'created', %s, %s)", $co, $c['email'], $iid, (string) $pi['id'], $mode, $cents, $ts, $ts ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		if ( ! db_dr_row( 'payments', 'pi_id', (string) $pi['id'] ) ) {
-			db_dr_alert( 'An automatic renewal charge succeeded but could not be saved (database error). Record or refund PaymentIntent ' . $pi['id'] . ' for invoice ' . $iid . ' by hand.' );
-			$set( array( 'status' => 'charged', 'attempts' => $attempt, 'last_error' => 'payment row not saved' ) );
+		if ( ! is_wp_error( $pi ) && in_array( $pi['status'] ?? '', array( 'succeeded', 'processing' ), true ) ) {
+			db_dr_renewal_set( $iid, array( 'status' => 'charged', 'attempts' => $attempt, 'last_error' => db_dr_renewal_adopt( $c, $iid, $co, $pi, $mode ) ? '' : 'payment row not saved' ) );
 			return;
 		}
-		$set( array( 'status' => 'charged', 'attempts' => $attempt, 'last_error' => '' ) );
-		db_dr_record_payment( (string) $pi['id'] );
+		// Declined, or the bank wants the customer present: close the attempt completely.
+		$pid = is_wp_error( $pi ) ? (string) ( $err['payment_intent']['id'] ?? '' ) : (string) ( $pi['id'] ?? '' );
+		if ( '' !== $pid ) {
+			$x = db_dr_stripe( 'POST', '/v1/payment_intents/' . rawurlencode( $pid ) . '/cancel' );
+			if ( is_wp_error( $x ) || 'canceled' !== ( $x['status'] ?? '' ) ) {
+				return; // still "charging": the next run checks what became of it
+			}
+		}
+		$why = is_wp_error( $pi ) ? (string) ( $err['decline_code'] ?? $err['code'] ?? 'declined' ) : 'status ' . (string) ( $pi['status'] ?? '?' );
+		if ( $attempt < 2 ) {
+			$again = $now + 3 * DAY_IN_SECONDS;
+			db_dr_renewal_set( $iid, array( 'status' => 'failed_card', 'attempts' => $attempt, 'charge_after' => $again, 'last_error' => $why ) );
+			db_dr_mail( $c['email'], 'We could not charge your card for ' . ( $names ? $names[0] : 'your renewal' ), 'The renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', $names ) . " did not go through.\n\nPay with another card:\n" . $pay . "\n\nWe will try your saved card once more on " . gmdate( 'j F Y', $again ) . '.' );
+		} else {
+			db_dr_renewal_set( $iid, array( 'status' => 'remind', 'attempts' => $attempt, 'reminded' => db_dr_stages_passed( $due, $now, db_dr_invoice_reminder_days() ), 'last_error' => $why ) );
+			db_dr_mail( $c['email'], 'Action needed: renew ' . ( $names ? $names[0] : 'your domain' ), 'We tried your saved card twice and the renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', $names ) . " did not go through. The name will expire unless the invoice is paid.\n\nPay the renewal:\n" . $pay );
+		}
 	}
 }
 add_action(
@@ -508,7 +650,7 @@ if ( ! function_exists( 'db_dr_admin_renewals_section' ) ) {
 			echo '<p>No renewal invoices yet.</p>';
 			return;
 		}
-		$labels = array( 'noticed' => 'Charge scheduled', 'failed_card' => 'Card failed, retry scheduled', 'remind' => 'Waiting for the customer', 'charged' => 'Charged', 'closed' => 'Paid or closed' );
+		$labels = array( 'charging' => 'Charging (being confirmed)', 'stale' => 'Too old: not charged', 'noticed' => 'Charge scheduled', 'failed_card' => 'Card failed, retry scheduled', 'remind' => 'Waiting for the customer', 'charged' => 'Charged', 'closed' => 'Paid or closed' );
 		echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Invoice</th><th>Customer</th><th>Names</th><th>Amount</th><th>Due (UTC)</th><th>Status</th><th>Charge on or after</th><th>Last error</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$names = json_decode( (string) $r['names'], true );

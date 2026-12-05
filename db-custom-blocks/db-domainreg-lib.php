@@ -1705,16 +1705,17 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @return bool
 	 */
 	function db_dr_invoice_is_renewal( array $inv ) {
-		$renewals = 0;
+		if ( empty( $inv['items'] ) ) {
+			return false;
+		}
 		foreach ( $inv['items'] as $it ) {
-			$d = (string) $it['description'];
-			if ( preg_match( '/^\s*Domain Renewal\b/i', $d ) ) {
-				$renewals++;
-			} elseif ( preg_match( '/^\s*Domain (Registration|Transfer)\b/i', $d ) ) {
+			// Every line must be a domain renewal: a late fee, an add-on or any other
+			// line makes it an invoice a person has to look at.
+			if ( ! preg_match( '/^\s*Domain Renewal\s*-\s*[a-z0-9.\-]+/i', (string) $it['description'] ) ) {
 				return false;
 			}
 		}
-		return $renewals > 0;
+		return true;
 	}
 
 	/**
@@ -1853,5 +1854,54 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Unix time of a WHMCS date (Y-m-d) at the start of that day in the WHMCS
+	 * server's time zone; 0 for an empty or zero date.
+	 *
+	 * @param string $ymd Date.
+	 * @param string $tz  Time zone name.
+	 * @return int
+	 */
+	function db_dr_whmcs_ts( $ymd, $tz ) {
+		$ymd = trim( (string) $ymd );
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $ymd ) || '0000-00-00' === $ymd ) {
+			return 0;
+		}
+		try {
+			return ( new DateTime( $ymd . ' 00:00:00', new DateTimeZone( (string) $tz ) ) )->getTimestamp();
+		} catch ( Exception $e ) {
+			return (int) strtotime( $ymd . ' 00:00:00 UTC' );
+		}
+	}
+
+	/**
+	 * Whether a Stripe API error is a real card decline (the only failure that
+	 * counts as "the card did not work"). Everything else is our side or Stripe's.
+	 *
+	 * @param array<string,mixed> $err Stripe error object.
+	 * @return bool
+	 */
+	function db_dr_is_card_decline( array $err ) {
+		return 'card_error' === ( $err['type'] ?? '' );
+	}
+
+	/**
+	 * A PaymentIntent from a Stripe list that is this invoice's automatic charge
+	 * and took (or is taking) money.
+	 *
+	 * @param array<string,mixed> $list    Response of GET /v1/payment_intents.
+	 * @param int                 $invoice Invoice ID.
+	 * @return array<string,mixed>|null
+	 */
+	function db_dr_find_auto_charge( array $list, $invoice ) {
+		$data = isset( $list['data'] ) && is_array( $list['data'] ) ? $list['data'] : array();
+		foreach ( $data as $pi ) {
+			if ( is_array( $pi ) && (string) ( $pi['metadata']['whmcs_invoice_id'] ?? '' ) === (string) (int) $invoice && '1' === (string) ( $pi['metadata']['auto'] ?? '' ) && in_array( $pi['status'] ?? '', array( 'succeeded', 'processing' ), true ) ) {
+				return $pi;
+			}
+		}
+		return null;
 	}
 }
