@@ -490,5 +490,13 @@ check( 'order: hosting ready', array( 'hosting_ready' => array( 'site.com' ) ) =
 $op = db_dr_order_progress( array(), array(), array( 'site.com' ), array(), array(), 600, array() );
 check( 'order: hosting status unknown yet keeps following', array() === $op['send'] && 'paid' === $op['status'] );
 
+// ---- Account details.
+$cv = db_dr_client_form_values( array( 'client' => array( 'firstname' => 'Ana', 'lastname' => 'Lee', 'email' => 'ana@example.test', 'countrycode' => 'ca', 'phonenumberformatted' => '+1.4165550100', 'tax_id' => '' ) ) );
+check( 'account details: phone split, country upper-case', '+1' === $cv['phone_cc'] && '4165550100' === $cv['phone'] && 'CA' === $cv['country'] && 'Ana' === $cv['firstname'] );
+$cv2 = db_dr_client_form_values( array( 'firstname' => 'B', 'phonenumber' => '2025550100', 'phonecc' => '1', 'country' => 'US' ) );
+check( 'account details: older answer shape', '+1' === $cv2['phone_cc'] && '2025550100' === $cv2['phone'] && 'US' === $cv2['country'] );
+$up = db_dr_update_client_params( 9, array( 'firstname' => 'Ana', 'email' => 'new@example.test', 'phonenumber' => '+1.4165550100', 'country' => 'CA' ) );
+check( 'account details: never changes the sign-in e-mail', 9 === $up['clientid'] && ! isset( $up['email'] ) && 'Ana' === $up['firstname'] && '+1.4165550100' === $up['phonenumber'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

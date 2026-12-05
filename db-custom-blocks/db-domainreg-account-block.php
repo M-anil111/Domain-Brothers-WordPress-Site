@@ -132,6 +132,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			$tabs['myhosting'] = 'My hosting';
 		}
 		$tabs['invoices'] = 'Invoices';
+		$tabs['account']  = 'Account details';
 		$h    = '<nav class="dbdr-tabs" aria-label="Your domain account">';
 		foreach ( $tabs as $k => $label ) {
 			$h .= '<a href="' . esc_url( db_dr_url( $k ) ) . '"' . ( $k === $current ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a>';
@@ -174,12 +175,15 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	 * @return string|null
 	 */
 	function db_dr_account_view( $v ) {
-		if ( ! in_array( $v, array( 'domains', 'domain', 'invoices', 'invoice' ), true ) ) {
+		if ( ! in_array( $v, array( 'domains', 'domain', 'invoices', 'invoice', 'account' ), true ) ) {
 			return null;
 		}
 		$gate = db_dr_account_gate();
 		if ( is_string( $gate ) ) {
-			return db_dr_account_nav( 'invoice' === $v || 'invoices' === $v ? 'invoices' : 'domains' ) . $gate;
+			return db_dr_account_nav( 'invoice' === $v || 'invoices' === $v ? 'invoices' : ( 'account' === $v ? 'account' : 'domains' ) ) . $gate;
+		}
+		if ( 'account' === $v ) {
+			return db_dr_view_account_details( $gate );
 		}
 		$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 		switch ( $v ) {
@@ -192,6 +196,43 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			default:
 				return db_dr_view_invoice( $gate, $id );
 		}
+	}
+
+	/**
+	 * Account details: the contact details on the customer's account, from WHMCS.
+	 *
+	 * @param int $cid Client.
+	 * @return string
+	 */
+	function db_dr_view_account_details( $cid ) {
+		$h = db_dr_account_nav( 'account' ) . db_dr_flash_html() . '<h2 class="dbdr-h">Account details</h2>';
+		// Read from WHMCS each time: personal details are not stored on our side.
+		$r = db_dr_call( 'GetClientsDetails', array( 'clientid' => $cid, 'stats' => false ) );
+		if ( is_wp_error( $r ) ) {
+			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
+		}
+		$v = db_dr_client_form_values( $r );
+		$f = function ( $name, $label, $req = true, $auto = '', $max = 100 ) use ( $v ) {
+			return '<p class="dbdr-field"><label for="dbdr-a-' . esc_attr( $name ) . '">' . esc_html( $label ) . ( $req ? ' <span aria-hidden="true">*</span>' : ' <span class="dbdr-opt">(optional)</span>' ) . '</label>'
+				. '<input id="dbdr-a-' . esc_attr( $name ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $v[ $name ] ?? '' ) . '" maxlength="' . (int) $max . '"' . ( $req ? ' required' : '' ) . ( '' !== $auto ? ' autocomplete="' . esc_attr( $auto ) . '"' : '' ) . '></p>';
+		};
+		$h .= '<p class="dbdr-help">These details are used for your invoices and as the default contact for new registrations. To change the contacts on a name you already own, open it in <a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a>.</p>'
+			. '<form class="dbdr-details" method="post" action="' . esc_url( db_dr_url( 'account' ) ) . '">' . db_dr_form_fields( 'acct_details' )
+			. '<p class="dbdr-signed">Sign-in e-mail: <strong>' . esc_html( db_dr_customer_email() ) . '</strong>. To change it, <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">contact us</a>.</p>'
+			. '<div class="dbdr-grid">'
+			. $f( 'firstname', 'First name', true, 'given-name', 60 ) . $f( 'lastname', 'Last name', true, 'family-name', 60 )
+			. $f( 'companyname', 'Company', false, 'organization' ) . $f( 'address1', 'Address', true, 'address-line1' )
+			. $f( 'address2', 'Apartment, suite', false, 'address-line2' ) . $f( 'city', 'City', true, 'address-level2', 60 )
+			. $f( 'state', 'State or province', true, 'address-level1', 60 ) . $f( 'postcode', 'Postal code', true, 'postal-code', 20 );
+		$h .= '<p class="dbdr-field"><label for="dbdr-a-country">Country <span aria-hidden="true">*</span></label><select id="dbdr-a-country" name="country" required autocomplete="country"><option value="">Choose…</option>';
+		foreach ( db_dr_countries() as $code => $name ) {
+			$h .= '<option value="' . esc_attr( $code ) . '"' . selected( $code, $v['country'] ?? '', false ) . '>' . esc_html( $name ) . '</option>';
+		}
+		$h .= '</select></p>'
+			. '<p class="dbdr-field dbdr-phone"><span class="dbdr-lab" id="dbdr-aph-l">Phone <span aria-hidden="true">*</span></span><span class="dbdr-ph"><input aria-labelledby="dbdr-aph-l" aria-label="Country code" name="phone_cc" value="' . esc_attr( '' !== ( $v['phone_cc'] ?? '' ) ? $v['phone_cc'] : '+1' ) . '" inputmode="tel" maxlength="5" required class="dbdr-cc"><input aria-labelledby="dbdr-aph-l" aria-label="Phone number" name="phone" value="' . esc_attr( $v['phone'] ?? '' ) . '" type="tel" autocomplete="tel-national" maxlength="25" required></span></p>'
+			. $f( 'tax_id', 'Tax ID', false, '', 40 )
+			. '</div><button type="submit" class="dbdr-btn">Save details</button></form>';
+		return $h;
 	}
 
 	/**
@@ -429,6 +470,24 @@ add_action(
 				exit;
 			}
 			wp_safe_redirect( db_dr_url( 'pay', array( 'checkout' => db_dr_invoice_checkout( $email, $cid, $iid, 'Invoice ' . $iid ) ) ), 303 );
+			exit;
+		}
+
+		if ( 'acct_details' === $action ) {
+			// The sign-in e-mail stays as it is: it links this account to its client.
+			list( $f, $err ) = db_dr_client_fields( array_merge( $in, array( 'email' => $email ) ) );
+			if ( $err ) {
+				db_dr_flash( implode( ' ', $err ) );
+				wp_safe_redirect( db_dr_url( 'account' ), 303 );
+				exit;
+			}
+			$r = db_dr_call( 'UpdateClient', db_dr_update_client_params( $cid, $f ) );
+			if ( is_wp_error( $r ) ) {
+				db_dr_flash( db_dr_customer_wp_error( $r )->get_error_message() );
+			} else {
+				db_dr_flash( 'Your account details are saved.', 'ok' );
+			}
+			wp_safe_redirect( db_dr_url( 'account' ), 303 );
 			exit;
 		}
 

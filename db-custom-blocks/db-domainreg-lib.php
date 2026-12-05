@@ -631,6 +631,56 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * Form values for Account details from a GetClientsDetails answer (phone split into
+	 * country code and number, as the form asks for them).
+	 *
+	 * @param array<string,mixed> $data GetClientsDetails response.
+	 * @return array<string,string>
+	 */
+	function db_dr_client_form_values( array $data ) {
+		$c   = isset( $data['client'] ) && is_array( $data['client'] ) ? $data['client'] : $data;
+		$get = function ( $k ) use ( $c ) {
+			return isset( $c[ $k ] ) && is_scalar( $c[ $k ] ) ? trim( (string) $c[ $k ] ) : '';
+		};
+		$out = array();
+		foreach ( array( 'firstname', 'lastname', 'companyname', 'email', 'address1', 'address2', 'city', 'state', 'postcode' ) as $k ) {
+			$out[ $k ] = $get( $k );
+		}
+		$out['country'] = strtoupper( '' !== $get( 'countrycode' ) ? $get( 'countrycode' ) : $get( 'country' ) );
+		$out['tax_id']  = '' !== $get( 'tax_id' ) ? $get( 'tax_id' ) : $get( 'taxid' );
+		$phone          = $get( 'phonenumberformatted' ) ? $get( 'phonenumberformatted' ) : $get( 'phonenumber' );
+		$out['phone_cc'] = '';
+		$out['phone']    = '';
+		if ( preg_match( '/^\+?(\d{1,3})\.(.+)$/', $phone, $m ) ) {
+			$out['phone_cc'] = '+' . $m[1];
+			$out['phone']    = trim( $m[2] );
+		} elseif ( '' !== $phone ) {
+			$cc              = $get( 'phonecc' );
+			$out['phone_cc'] = '' !== $cc ? '+' . ltrim( $cc, '+' ) : '';
+			$out['phone']    = $phone;
+		}
+		return $out;
+	}
+
+	/**
+	 * UpdateClient parameters for Account details. The e-mail is never changed here:
+	 * it links the Domain Brothers sign-in to the WHMCS client.
+	 *
+	 * @param int                  $clientid Client.
+	 * @param array<string,string> $f        Validated fields (db_dr_client_fields).
+	 * @return array<string,mixed>
+	 */
+	function db_dr_update_client_params( $clientid, array $f ) {
+		$p = array( 'clientid' => (int) $clientid );
+		foreach ( array( 'firstname', 'lastname', 'companyname', 'address1', 'address2', 'city', 'state', 'postcode', 'country', 'phonenumber', 'tax_id' ) as $k ) {
+			if ( array_key_exists( $k, $f ) ) {
+				$p[ $k ] = (string) $f[ $k ];
+			}
+		}
+		return $p;
+	}
+
+	/**
 	 * Per-client notice address by plus-addressing (whmcs-notices+1042@example.com).
 	 *
 	 * @param string $mailbox  Notices mailbox.
@@ -2533,6 +2583,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'invoices'  => 'Invoices',
 			'invoice'   => 'Invoice',
 			'myhosting' => 'My hosting',
+			'account'   => 'Account details',
 		);
 		if ( isset( $map[ $view ] ) ) {
 			return array( 'title' => $map[ $view ] . $brand, 'description' => '', 'index' => false );
