@@ -607,6 +607,7 @@ if ( ! function_exists( 'db_acct_render' ) ) {
 		$row    = function_exists( 'db_acct_row' ) ? db_acct_row( $email ) : null;
 		if ( function_exists( 'db_acct_head_html' ) ) {
 			$h  = db_acct_head_html( $email, $row );
+			$h .= function_exists( 'db_acct_products_html' ) ? db_acct_products_html( $email, (int) $saved_count, (array) $deals, (int) $unread ) : '';
 			$h .= db_acct_guide_html( $email, $row, (int) $saved_count, (array) $deals );
 		} else {
 			$h  = '<h1 class="page-title">My account</h1>';

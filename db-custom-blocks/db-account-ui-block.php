@@ -32,8 +32,49 @@ if ( ! function_exists( 'db_acct_ui_icon' ) ) {
 			'discover'  => '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/>',
 			'profile'   => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.500-4 4.500-6 8-6s6.500 2 8 6"/>',
 			'check'     => '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+			'domains'   => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.700 3.800 5.700 3.800 9s-1.300 6.300-3.800 9c-2.500-2.700-3.800-5.700-3.800-9S9.500 5.700 12 3z"/>',
+			'hosting'   => '<rect x="4" y="4" width="16" height="7" rx="1.500"/><rect x="4" y="13" width="16" height="7" rx="1.500"/><path d="M8 7.500h.01M8 16.500h.01"/>',
+			'billing'   => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
 		);
 		return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ( $p[ $key ] ?? $p['check'] ) . '</svg>';
+	}
+}
+
+if ( ! function_exists( 'db_acct_products_html' ) ) {
+	/**
+	 * "My products": one card per thing the customer has with us, with a count where
+	 * we know it without asking the supplier, and the place to manage it.
+	 *
+	 * @param string $email  Signed-in address.
+	 * @param int    $saved  Saved domains.
+	 * @param array  $deals  Offers made.
+	 * @param int    $unread Unread alerts.
+	 * @return string
+	 */
+	function db_acct_products_html( $email, $saved, $deals, $unread ) {
+		$sc    = function_exists( 'db_dr_scope' ) ? db_dr_scope() : array( 'register' => false, 'hosting' => false );
+		$cards = array();
+		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
+			$cards[] = array( 'domains', 'My domains', 'Names registered with us: DNS, auto-renew, contacts, transfer codes.', db_dr_url( 'domains' ), 'Manage domains' );
+		}
+		if ( ! empty( $sc['hosting'] ) && function_exists( 'db_dr_url' ) ) {
+			$cards[] = array( 'hosting', 'Web hosting', 'Your hosting plans, control panel and renewals.', db_dr_url( 'myhosting' ), 'Manage hosting' );
+		}
+		$cards[] = array( 'transfers', 'Premium purchases', 'Every premium name you bought, from payment to transfer.', db_acct_ui_url( 'transfers' ), 'View purchases' );
+		$cards[] = array( 'saved', 'Wishlist', (int) $saved . ' saved name' . ( 1 === (int) $saved ? '' : 's' ) . ( $unread ? ', ' . (int) $unread . ' new alert' . ( 1 === (int) $unread ? '' : 's' ) : '' ) . '.', db_acct_ui_url( 'saved' ), 'Open wishlist' );
+		$cards[] = array( 'offers', 'My offers', count( (array) $deals ) . ' offer' . ( 1 === count( (array) $deals ) ? '' : 's' ) . ' and every reply.', db_acct_ui_url( 'offers' ), 'View offers' );
+		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
+			$cards[] = array( 'billing', 'Billing', 'Invoices, receipts and automatic renewal payments.', db_dr_url( 'invoices' ), 'View invoices' );
+		}
+		$h = '<section class="db-ac-prod" aria-labelledby="db-ac-prod-h"><h2 id="db-ac-prod-h" class="db-ac-prod-h">My products</h2><ul>';
+		foreach ( $cards as $c ) {
+			$h .= '<li><a href="' . esc_url( $c[3] ) . '"><span class="db-ac-prod-i">' . db_acct_ui_icon( $c[0] ) . '</span><strong>' . esc_html( $c[1] ) . '</strong><span class="db-ac-prod-t">' . esc_html( $c[2] ) . '</span><span class="db-ac-prod-a">' . esc_html( $c[4] ) . ' <span aria-hidden="true">&rarr;</span></span></a></li>';
+		}
+		$h .= '</ul>';
+		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
+			$h .= '<form class="db-ac-find" method="get" action="' . esc_url( db_dr_url() ) . '" role="search"><label for="db-ac-q">Find your next domain</label><span><input id="db-ac-q" name="q" type="search" placeholder="yourbrand or yourbrand.com" autocomplete="off" spellcheck="false" maxlength="120" required><button type="submit">Search</button></span></form>';
+		}
+		return $h . '</section>';
 	}
 }
 
@@ -52,7 +93,7 @@ if ( ! function_exists( 'db_acct_head_html' ) ) {
 		$name  = is_array( $row ) ? trim( (string) $row['full_name'] ) : '';
 		$first = '' !== $name ? preg_split( '/\s+/', $name )[0] : '';
 		return '<header class="db-ac-head"><div class="db-ac-head-t"><h1 class="db-ac-title">' . ( '' !== $first ? 'Hi, ' . esc_html( $first ) : 'My account' ) . '</h1>'
-			. '<p class="db-ac-tag">Your wishlist, alerts, offers and transfers in one place.</p></div>'
+			. '<p class="db-ac-tag">' . ( function_exists( 'db_dr_scope' ) && db_dr_scope()['register'] ? 'Your domains, purchases, offers and billing in one place.' : 'Your wishlist, alerts, offers and transfers in one place.' ) . '</p></div>'
 			. '<div class="db-ac-who"><span class="db-ac-who-l">Signed in as</span> <strong class="db-ac-who-e">' . esc_html( $email ) . '</strong>'
 			. '<span class="db-ac-who-a"><a class="db-ac-howto" href="#db-ac-guide">How it works</a><button type="button" class="db-wl-link db-ac-out" id="db-wl-signout">Sign out</button></span></div></header>';
 	}
@@ -184,6 +225,17 @@ add_action( 'wp_enqueue_scripts', function () {
 	$css = 'html body.db-wishlist-page #page #content.site-content{padding-left:0!important;padding-right:0!important}'
 		. 'html body.db-wishlist-page:has(.db-ac-head) #page #content.site-content>#primary.content-area{box-sizing:border-box!important;float:none!important;width:100%!important;max-width:1360px!important;margin:0 auto!important;padding-left:clamp(14px,3vw,40px)!important;padding-right:clamp(14px,3vw,40px)!important}'
 		. 'html body.db-wishlist-page:has(.db-ac-head) #main.site-main{max-width:100%!important;margin:0!important;padding-left:0!important;padding-right:0!important}'
+		. '.db-ac-prod{margin:0 0 18px}.db-ac-prod-h{margin:0 0 12px;font-size:20px;font-weight:900;color:#0f172a}'
+		. '.db-ac-prod ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:0;padding:0;list-style:none}.db-ac-prod li{margin:0}'
+		. 'html body .db-ac-prod a{display:flex;flex-direction:column;gap:6px;height:100%;padding:18px;border:1px solid #e4e7ec;border-radius:16px;background:#fff;color:#374151!important;text-decoration:none!important;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}'
+		. 'html body .db-ac-prod a:hover{border-color:#b5e61d;box-shadow:0 10px 26px rgba(15,27,45,.08);transform:translateY(-2px)}'
+		. '.db-ac-prod-i{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#eef8d2;color:#3f6212}'
+		. '.db-ac-prod strong{color:#0f172a;font-size:17px}.db-ac-prod-t{font-size:14.5px;line-height:1.5}.db-ac-prod-a{margin-top:auto;padding-top:4px;color:#3f6212;font-weight:800;font-size:14.5px}'
+		. '.db-ac-find{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 0 0;padding:16px 18px;border-radius:16px;background:#0f1b2d;color:#fff}'
+		. '.db-ac-find label{font-weight:800;font-size:16px}.db-ac-find span{display:flex;flex:1 1 320px;gap:6px;padding:5px;border-radius:12px;background:#fff}'
+		. 'html body .db-ac-find input{flex:1 1 auto;min-width:0;min-height:44px;border:0!important;box-shadow:none!important;background:transparent!important;padding:0 10px;font-size:16px;color:#0f172a}'
+		. 'html body .db-ac-find button{min-height:44px;padding:0 20px;border:0;border-radius:9px;background:#b5e61d;color:#0f1b2d;font-weight:800;cursor:pointer}'
+		. '@media(prefers-reduced-motion:reduce){html body .db-ac-prod a{transition:none}html body .db-ac-prod a:hover{transform:none}}'
 		. '.db-ac-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;margin:8px 0 18px}'
 		. 'html body .db-ac-title{margin:0;color:#0f172a;font-size:clamp(28px,4vw,44px);font-weight:900;line-height:1.08;letter-spacing:-.025em;text-align:left}'
 		. '.db-ac-tag{margin:6px 0 0;color:#4b5563;font-size:16px}'
