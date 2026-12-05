@@ -3316,4 +3316,61 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				. "\n\nNothing changes for your listings if you leave your names where they are.",
 		);
 	}
+
+	/* ------------------------------------------------ Search box: suggestions while typing */
+
+	/**
+	 * Names to suggest while a visitor types in a domain search box. These are
+	 * things to search for, not claims that a name is free: nothing is checked
+	 * with the registry per keystroke.
+	 *
+	 * "acme"      acme.com, acme.net ... in the order of the extensions given
+	 * "acme.c"    extensions that start with ".c" first
+	 * "acme shop" words are joined (acmeshop.com)
+	 *
+	 * @param string   $typed What is in the box.
+	 * @param string[] $tlds  Extensions to offer, most wanted first (".com").
+	 * @param int      $max   Most names to return.
+	 * @return array{sld:string,names:string[]}
+	 */
+	function db_dr_typeahead( $typed, array $tlds, $max = 6 ) {
+		$out = array( 'sld' => '', 'names' => array() );
+		$raw = strtolower( trim( (string) $typed ) );
+		$raw = preg_replace( '#^[a-z]+://#', '', $raw );
+		$raw = preg_replace( '#^www\.#', '', (string) $raw );
+		$raw = preg_replace( '#[/?\#].*$#', '', (string) $raw );
+		$dot = strpos( (string) $raw, '.' );
+		$ext = false === $dot ? '' : (string) preg_replace( '/[^a-z0-9.\-]/', '', substr( (string) $raw, $dot ) );
+		$sld = false === $dot ? (string) $raw : substr( (string) $raw, 0, $dot );
+		$sld = trim( (string) preg_replace( '/[^a-z0-9\-]/', '', (string) preg_replace( '/\s+/', '', $sld ) ), '-' );
+		if ( strlen( $sld ) < 2 || strlen( $sld ) > 63 ) {
+			return $out;
+		}
+		$out['sld'] = $sld;
+		$clean      = array();
+		foreach ( $tlds as $t ) {
+			$t = '.' . ltrim( strtolower( trim( (string) $t ) ), '.' );
+			if ( preg_match( '/^(\.[a-z0-9\-]{2,63}){1,2}$/', $t ) && ! in_array( $t, $clean, true ) ) {
+				$clean[] = $t;
+			}
+		}
+		$first = array();
+		$rest  = array();
+		foreach ( $clean as $t ) {
+			if ( '' !== $ext && '.' !== $ext && 0 === strpos( $t, $ext ) ) {
+				$first[] = $t;
+			} else {
+				$rest[] = $t;
+			}
+		}
+		// A full extension we do not list is still what the visitor asked for.
+		if ( preg_match( '/^(\.[a-z0-9\-]{2,63}){1,2}$/', $ext ) && ! in_array( $ext, $clean, true ) ) {
+			array_unshift( $first, $ext );
+		}
+		foreach ( array_merge( $first, $rest ) as $t ) {
+			$out['names'][] = $sld . $t;
+		}
+		$out['names'] = array_slice( $out['names'], 0, max( 1, (int) $max ) );
+		return $out;
+	}
 }

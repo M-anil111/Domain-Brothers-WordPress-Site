@@ -73,6 +73,9 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 		// 1. Hero (home only; the registration page already has its search box).
 		if ( 'home' === $context ) {
 			$lead = $from ? 'Get a ' . esc_html( $from[0]['tld'] ) . ' from ' . esc_html( db_dr_money( $from[0]['price'] ) ) . ( 1 === $from[0]['years'] ? '/yr' : ' for ' . (int) $from[0]['years'] . ' years' ) : 'Find the name your business will be known by';
+			if ( function_exists( 'db_dr_typeahead_want' ) ) {
+				db_dr_typeahead_want( 'dbl-q' );
+			}
 			$h   .= '<section class="dbl-hero" aria-labelledby="dbl-s-h"><div class="dbl-in dbl-hero-g"><div class="dbl-hero-c">'
 				. '<p class="dbl-eyebrow">New domains and premium names, one search</p><h2 id="dbl-s-h" class="dbl-hero-h">' . $lead . '</h2>'
 				. '<p class="dbl-hero-p">Search once. See what you can register today, what is for sale as a premium name, and what our brokers can get for you.</p>'

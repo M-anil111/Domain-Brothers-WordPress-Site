@@ -573,5 +573,14 @@ check( 'search follow-up: first free name, never a premium or taken one', 'acme.
 $so = db_dr_seller_offer_copy( 1, 'https://x.test/t', 'https://x.test/r' );
 check( 'seller note: singular count, both links, no supplier name', false !== strpos( $so[1], 'You list 1 domain name for sale' ) && false !== strpos( $so[1], 'https://x.test/t' ) && false !== strpos( $so[1], 'https://x.test/r' ) && '' === db_dr_brand_leak( $so[1] ) );
 
+// ---- Search box suggestions while typing.
+$ta = db_dr_typeahead( 'Acme', array( '.com', '.net', 'ca', '.co' ) );
+check( 'typeahead: a word gets the extensions in order', 'acme' === $ta['sld'] && array( 'acme.com', 'acme.net', 'acme.ca', 'acme.co' ) === $ta['names'] );
+check( 'typeahead: a started extension comes first', array( 'acme.com', 'acme.ca', 'acme.co', 'acme.net' ) === db_dr_typeahead( 'acme.c', array( '.com', '.net', '.ca', '.co' ) )['names'] );
+check( 'typeahead: a full extension we do not list is kept first', 'acme.io' === db_dr_typeahead( 'https://www.acme.io/page', array( '.com' ) )['names'][0] );
+check( 'typeahead: words are joined, odd characters dropped, cap applied', array( 'acmeshop.com', 'acmeshop.net' ) === db_dr_typeahead( ' acme  shop! ', array( '.com', '.net', '.org' ), 2 )['names'] );
+check( 'typeahead: nothing for one letter or no letters', array() === db_dr_typeahead( 'a', array( '.com' ) )['names'] && array() === db_dr_typeahead( '?? !!', array( '.com' ) )['names'] );
+check( 'typeahead: markup never survives', ! preg_match( '/[<>"\']/', implode( '', db_dr_typeahead( '<b>x"y\'z</b>', array( '.com' ) )['names'] ) ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

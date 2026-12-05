@@ -155,6 +155,9 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 	 * @return string
 	 */
 	function db_dr_search_empty_form( $value ) {
+		if ( function_exists( 'db_dr_typeahead_want' ) ) {
+			db_dr_typeahead_want( 'dbse-q' );
+		}
 		return '<form class="dbse-form" data-db-keep role="search" method="get" action="' . esc_url( home_url( '/' ) ) . '"><label class="screen-reader-text" for="dbse-q">Search domains</label>'
 			. '<input id="dbse-q" type="search" name="s" value="' . esc_attr( $value ) . '" placeholder="Search a name, for example yourbrand.com" autocomplete="off" spellcheck="false"><input type="hidden" name="post_type" value="domain">'
 			. '<button type="submit" class="dbse-btn">Search</button></form>';

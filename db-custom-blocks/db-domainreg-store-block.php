@@ -504,6 +504,9 @@ add_shortcode(
 		}
 
 		$q    = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_GET['q'] ) ), 0, 120 ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( function_exists( 'db_dr_typeahead_want' ) ) {
+			db_dr_typeahead_want( 'dbdr-q' );
+		}
 		$html = '<section class="dbdr" aria-labelledby="dbdr-h">' . $preview
 			. '<h2 id="dbdr-h" class="dbdr-h">Find your perfect domain</h2>'
 			. '<form class="dbdr-form" method="get" action="' . esc_url( get_permalink() ) . '" role="search">'
