@@ -45,7 +45,11 @@ if ( ! function_exists( 'db_dr_seo_ctx' ) ) {
 		}
 		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$q    = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$memo = array( 'view' => $view, 'q' => $q, 'meta' => db_dr_seo_meta( $view, $q ) );
+		$meta = db_dr_seo_meta( $view, $q );
+		if ( 'hosting' === $view && ! ( function_exists( 'db_dr_hosting_on' ) && db_dr_hosting_on() ) ) {
+			$meta['index'] = false; // a preview is never indexed
+		}
+		$memo = array( 'view' => $view, 'q' => $q, 'meta' => $meta );
 		return $memo;
 	}
 }
@@ -170,6 +174,9 @@ if ( ! function_exists( 'db_dr_track_html' ) ) {
 			$pricing = db_dr_get_pricing();
 			if ( ! is_wp_error( $pricing ) ) {
 				list( $lines, ) = db_dr_cart_validate( db_dr_cart(), $pricing );
+				if ( function_exists( 'db_dr_cart_hosting_lines' ) ) {
+					$lines = array_merge( $lines, db_dr_cart_hosting_lines()[0] );
+				}
 				if ( $lines ) {
 					$js .= db_dr_ga_push( 'cart' === $view ? 'view_cart' : 'begin_checkout', array( 'currency' => 'USD', 'value' => db_dr_cart_subtotal( $lines ), 'items' => db_dr_ga_items( $lines ) ) );
 				}

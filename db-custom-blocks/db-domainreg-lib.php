@@ -2165,7 +2165,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		foreach ( array_values( $lines ) as $i => $l ) {
 			$out[] = array(
 				'item_id'       => (string) $l['d'],
-				'item_name'     => (string) $l['d'],
+				'item_name'     => isset( $l['k'] ) && 'h' === $l['k'] && ! empty( $l['name'] ) ? (string) $l['name'] . ' hosting' : (string) $l['d'],
 				'item_category' => isset( $l['k'] ) && 'h' === $l['k'] ? 'Hosting' : 'Domain registration',
 				'item_variant'  => isset( $l['tld'] ) ? (string) $l['tld'] : '',
 				'price'         => round( (float) ( $l['price'] ?? 0 ), 2 ),
@@ -2342,5 +2342,20 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Names for e-mails and pages: hosting services ("svc:Plan") read as "Plan hosting".
+	 *
+	 * @param string[] $names Names.
+	 * @return string[]
+	 */
+	function db_dr_names_label( array $names ) {
+		return array_map(
+			function ( $n ) {
+				return 0 === strpos( (string) $n, 'svc:' ) ? substr( (string) $n, 4 ) . ' hosting' : (string) $n;
+			},
+			$names
+		);
 	}
 }

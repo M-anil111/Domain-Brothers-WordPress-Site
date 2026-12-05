@@ -127,7 +127,11 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	 * @return string
 	 */
 	function db_dr_account_nav( $current ) {
-		$tabs = array( 'domains' => 'My domains', 'invoices' => 'Invoices' );
+		$tabs = array( 'domains' => 'My domains' );
+		if ( function_exists( 'db_dr_hosting_visible' ) && db_dr_hosting_visible() ) {
+			$tabs['myhosting'] = 'My hosting';
+		}
+		$tabs['invoices'] = 'Invoices';
 		$h    = '<nav class="dbdr-tabs" aria-label="Your domain account">';
 		foreach ( $tabs as $k => $label ) {
 			$h .= '<a href="' . esc_url( db_dr_url( $k ) ) . '"' . ( $k === $current ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a>';

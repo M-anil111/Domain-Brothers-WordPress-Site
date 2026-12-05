@@ -45,6 +45,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-sync-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-seo-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-seo-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-hosting-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-hosting-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 
@@ -130,7 +133,8 @@ if ( ! function_exists( 'db_dr_call' ) ) {
 		$s   = db_dr_settings();
 		$env = isset( $opts['env'] ) && in_array( $opts['env'], array( 'live', 'staging' ), true ) ? $opts['env'] : $s['env'];
 
-		$why = db_dr_command_policy( $action, ! empty( $s['enabled'] ), ! empty( $s['hosting_on'] ) );
+		// Hosting reads are allowed once its product groups are set, so plans can be checked before launch.
+		$why = db_dr_command_policy( $action, ! empty( $s['enabled'] ), ! empty( $s['hosting_gids'] ) );
 		if ( '' !== $why ) {
 			db_dr_log( $env, $action, false, 0, 0, $why );
 			return new WP_Error( 'db_dr_refused', $why );
@@ -479,6 +483,10 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 		echo '<tr><th><label for="dbdr-ia">Address</label></th><td><textarea id="dbdr-ia" name="invoice_address" rows="3" class="regular-text">' . esc_textarea( $s['invoice_address'] ) . '</textarea></td></tr>';
 		echo '</table>';
 
+		echo '<h2>Hosting (from Host IT Smart)</h2><table class="form-table" role="presentation">';
+		echo '<tr><th><label for="dbdr-hg">Hosting product group IDs</label></th><td><input id="dbdr-hg" name="hosting_gids" class="regular-text code" value="' . esc_attr( implode( ' ', $s['hosting_gids'] ) ) . '"><p class="description">The WHMCS product groups set up for Domain Brothers, separated by spaces. Only these plans are ever shown.</p></td></tr>';
+		echo '<tr><th><label for="dbdr-hp">Control panel address</label></th><td><input id="dbdr-hp" name="hosting_panel" type="url" class="regular-text code" value="' . esc_attr( $s['hosting_panel'] ) . '" placeholder="https://panel.example.com"><p class="description">The white-label control panel customers open from My hosting.</p></td></tr>';
+		echo '<tr><th>Sell hosting</th><td><input type="hidden" name="hosting_sent" value="1"><label><input type="checkbox" name="hosting_on" value="1"' . checked( ! empty( $s['hosting_on'] ), true, false ) . '> On</label><p class="description">Visitors see hosting only while domain registration is also on.</p></td></tr></table>';
 		echo '<h2>Switch</h2><table class="form-table" role="presentation"><tr><th>Sell domain registrations</th><td><label><input type="checkbox" name="enabled" value="1"' . checked( ! empty( $s['enabled'] ), true, false ) . '> On</label><p class="description">Stays off until everything under "Still needed before launch" is set. While off, only read-only checks reach WHMCS.</p></td></tr></table>';
 		submit_button( 'Save settings' );
 		echo '</form>';
@@ -505,6 +513,9 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 		}
 		if ( function_exists( 'db_dr_admin_renewals_section' ) ) {
 			db_dr_admin_renewals_section();
+		}
+		if ( function_exists( 'db_dr_admin_hosting_section' ) ) {
+			db_dr_admin_hosting_section();
 		}
 
 		// Activity log.
@@ -587,7 +598,7 @@ add_action(
 			}
 		}
 
-		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'whmcs_tz', 'enabled' );
+		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'whmcs_tz', 'hosting_gids', 'hosting_panel', 'hosting_on', 'hosting_sent', 'enabled' );
 		$clean  = array();
 		foreach ( $fields as $f ) {
 			if ( isset( $in[ $f ] ) && is_string( $in[ $f ] ) ) {

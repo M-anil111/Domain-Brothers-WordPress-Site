@@ -352,5 +352,41 @@ $gp = db_dr_ga_push( 'purchase', array( 'transaction_id' => 'abc', 'value' => 40
 check( 'purchase push clears ecommerce first and fires once', false !== strpos( $gp, 'L.push({ecommerce:null})' ) && false !== strpos( $gp, '"event":"purchase"' ) && false !== strpos( $gp, 'dbdr_ev_abc-123' ) && false !== strpos( $gp, 'localStorage' ) );
 check( 'push is safe inside a script tag', false === strpos( db_dr_ga_push( 'view_cart', array( 'x' => '</script><b>&\'"' ) ), '</script>' ) && false === strpos( db_dr_ga_push( 'x', array(), 'k";alert(1)//' ), 'alert(1)//"' ) );
 
+// ---- Hosting plans.
+$gp = array( 'products' => array( 'product' => array(
+	array( 'pid' => '11', 'gid' => '5', 'name' => 'Starter', 'description' => "1 website<br />10 GB storage\nFree SSL", 'pricing' => array( 'USD' => array( 'monthly' => '4.99', 'msetupfee' => '0.00', 'annually' => '47.88', 'asetupfee' => '0.00', 'quarterly' => '-1.00', 'biennially' => '-1' ) ) ),
+	array( 'pid' => '12', 'gid' => '5', 'name' => 'Pro', 'description' => '', 'pricing' => array( 'USD' => array( 'monthly' => '9.99', 'msetupfee' => '5.00', 'annually' => '95.88', 'asetupfee' => '0.00' ) ) ),
+	array( 'pid' => '13', 'gid' => '9', 'name' => 'Host IT Smart own plan', 'pricing' => array( 'USD' => array( 'monthly' => '1.00' ) ) ),
+	array( 'pid' => '14', 'gid' => '5', 'name' => 'INR only', 'pricing' => array( 'INR' => array( 'monthly' => '99' ) ) ),
+) ) );
+$pp = db_dr_products( $gp, array( 5 ) );
+check( 'hosting: only our product groups, only USD prices', array( 11, 12 ) === array_keys( $pp ) );
+check( 'hosting: cycles not offered are dropped', array( 'monthly' => 4.99, 'annually' => 47.88 ) === $pp[11]['cycles'] );
+check( 'hosting: a cycle with a set-up fee is not offered', array( 'annually' => 95.88 ) === $pp[12]['cycles'] );
+check( 'hosting: features read from the description', array( '1 website', '10 GB storage', 'Free SSL' ) === $pp[11]['features'] );
+check( 'hosting: lowest monthly price', 3.99 === db_dr_per_month( $pp[11]['cycles'] ) && 7.99 === db_dr_per_month( $pp[12]['cycles'] ) );
+$hc = db_dr_cart_encode( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ), array( 'd' => 'acme.com', 'y' => 1 ), array( 'k' => 'h', 'pid' => 11, 'c' => 'weekly', 'd' => 'x.com' ) ), 'k' );
+$hd = db_dr_cart_decode( $hc, 'k' );
+check( 'cart keeps hosting lines and drops a bad billing period', 2 === count( $hd ) && 'h' === $hd[0]['k'] && 11 === $hd[0]['pid'] && 'annually' === $hd[0]['c'] && 'acme.com' === $hd[1]['d'] );
+list( $hl, $hn ) = db_dr_cart_hosting( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ), array( 'd' => 'acme.com', 'y' => 1 ), array( 'k' => 'h', 'pid' => 12, 'c' => 'monthly', 'd' => 'b.com' ), array( 'k' => 'h', 'pid' => 99, 'c' => 'monthly', 'd' => 'c.com' ) ), $pp );
+check( 'hosting lines priced from WHMCS', 2 === count( $hl ) && 47.88 === $hl[0]['price'] && 'Starter' === $hl[0]['name'] && 0 === $hl[0]['i'] );
+check( 'hosting: unavailable period falls back, a withdrawn plan is removed, each with a note', 'annually' === $hl[1]['c'] && 2 === count( $hn ) );
+list( $vl, ) = db_dr_cart_validate( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ), array( 'd' => 'acme.com', 'y' => 1, 'p' => 0 ) ), $pricing );
+check( 'domain validation ignores hosting lines', 1 === count( $vl ) && 'acme.com' === $vl[0]['d'] );
+list( $al, ) = db_dr_cart_add( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ) ), 'acme.com' );
+check( 'a hosting line for a name does not block registering the name', 2 === count( $al ) );
+$mo = db_dr_add_order_params( 7, $vl, array( 'payment_method' => 'mailin' ), array( 'ns1.x.com', 'ns2.x.com' ), array(), '', $hl );
+check( 'mixed order: plans first, then registrations with their own index', 11 === $mo['pid[0]'] && 'annually' === $mo['billingcycle[0]'] && 'acme.com' === $mo['domain[0]'] && 12 === $mo['pid[1]'] && 'acme.com' === $mo['domain[2]'] && 'register' === $mo['domaintype[2]'] && ! isset( $mo['domaintype[0]'] ) );
+$sv = db_dr_services( array( 'products' => array( 'product' => array( array( 'id' => '501', 'clientid' => '7', 'pid' => '11', 'name' => 'Starter', 'domain' => 'Acme.com', 'status' => 'Active', 'nextduedate' => '2027-12-05', 'recurringamount' => '47.88', 'billingcycle' => 'Annually' ) ) ) ) );
+check( 'services read', 501 === $sv[0]['id'] && 7 === $sv[0]['userid'] && 'acme.com' === $sv[0]['domain'] && 'annually' === $sv[0]['cycle'] && 47.88 === $sv[0]['amount'] );
+$hi = array( 'items' => array( array( 'description' => 'Starter - acme.com (05/12/2027 - 04/12/2028)', 'amount' => 47.88 ), array( 'description' => 'Domain Renewal - acme.com - 1 Year/s', 'amount' => 14.99 ) ) );
+check( 'renewal of the customer\'s own active plan counts as a renewal', db_dr_invoice_is_renewal( $hi, array( 'Starter' ) ) && ! db_dr_invoice_is_renewal( $hi, array() ) && ! db_dr_invoice_is_renewal( $hi, array( 'Start' ) ) );
+check( 'plan names on the invoice', array( 'svc:Starter', 'acme.com' ) === db_dr_invoice_renewal_names( $hi, array( 'Starter' ) ) && array( 'Starter hosting', 'acme.com' ) === db_dr_names_label( array( 'svc:Starter', 'acme.com' ) ) );
+check( 'hosting reads allowed only once hosting is set up', '' !== db_dr_command_policy( 'GetProducts', true, false ) && '' === db_dr_command_policy( 'GetProducts', false, true ) && '' === db_dr_command_policy( 'GetClientsProducts', false, true ) && db_dr_may_retry( 'GetProducts' ) );
+check( 'hosting settings validated', array( 5, 9 ) === db_dr_validate_settings( array( 'hosting_gids' => '5, 9 5' ), array() )[0]['hosting_gids'] && 1 === count( db_dr_validate_settings( array( 'hosting_panel' => 'http://panel.x.com' ), array() )[1] ) && true === db_dr_validate_settings( array( 'hosting_sent' => '1', 'hosting_on' => '1' ), array() )[0]['hosting_on'] );
+check( 'hosting landing indexable, My hosting not', db_dr_seo_meta( 'hosting' )['index'] && ! db_dr_seo_meta( 'myhosting' )['index'] );
+$hg = db_dr_ga_items( array( array( 'k' => 'h', 'd' => 'acme.com', 'price' => 47.88 ) ) );
+check( 'GA4 item category for hosting', 'Hosting' === $hg[0]['item_category'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

@@ -162,7 +162,7 @@ if ( ! function_exists( 'db_dr_sync_note' ) ) {
 		$seen = array();
 		foreach ( $rows as $co ) {
 			$cart  = json_decode( (string) $co['cart'], true );
-			$names = is_array( $cart ) && ! empty( $cart['lines'] ) ? wp_list_pluck( $cart['lines'], 'd' ) : array();
+			$names = db_dr_cart_reg_names( $cart ); // hosting is followed in My hosting, not here
 			if ( ! $names ) {
 				// A renewal or invoice payment: nothing to register.
 				db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'active' ) );

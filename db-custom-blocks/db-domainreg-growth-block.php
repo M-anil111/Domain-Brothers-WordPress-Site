@@ -64,14 +64,7 @@ if ( ! function_exists( 'db_dr_install_growth' ) ) {
 		global $wpdb;
 		db_dr_install_growth();
 		$t    = $wpdb->prefix . 'db_dr_carts';
-		$json = wp_json_encode(
-			array_map(
-				function ( $l ) {
-					return array( 'd' => $l['d'], 'y' => (int) $l['y'], 'p' => empty( $l['p'] ) ? 0 : 1 );
-				},
-				array_values( $lines )
-			)
-		);
+		$json = wp_json_encode( array_map( 'db_dr_cart_line_store', array_values( $lines ) ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$old = $wpdb->get_row( $wpdb->prepare( "SELECT id, cart FROM {$t} WHERE email = %s", $email ), ARRAY_A );
 		if ( $old && $old['cart'] === $json ) {
@@ -110,7 +103,7 @@ if ( ! function_exists( 'db_dr_install_growth' ) ) {
 				continue;
 			}
 			$lines = json_decode( (string) $r['cart'], true );
-			$names = is_array( $lines ) ? array_values( array_filter( array_map( function ( $l ) { return is_array( $l ) && isset( $l['d'] ) ? (string) $l['d'] : ''; }, $lines ) ) ) : array();
+			$names = is_array( $lines ) ? array_values( array_filter( array_map( function ( $l ) { return is_array( $l ) && isset( $l['d'] ) && empty( $l['k'] ) ? (string) $l['d'] : ''; }, $lines ) ) ) : array();
 			if ( ! $names ) {
 				continue;
 			}
