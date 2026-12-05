@@ -21,7 +21,8 @@ foreach ( array( 'DomainRegister', 'DomainRenew', 'DomainTransfer', 'AcceptOrder
 check( 'unknown command is refused', '' !== db_dr_command_policy( 'ModuleCreate', true ) );
 check( 'command names are case-sensitive', '' !== db_dr_command_policy( 'getcurrencies', true ) );
 check( 'reads run while switched off', '' === db_dr_command_policy( 'GetCurrencies', false ) && '' === db_dr_command_policy( 'DomainWhois', false ) );
-check( 'writes are refused while switched off', '' !== db_dr_command_policy( 'AddOrder', false ) && '' !== db_dr_command_policy( 'AddInvoicePayment', false ) );
+check( 'writes are refused while switched off', '' !== db_dr_command_policy( 'AddOrder', false ) && '' !== db_dr_command_policy( 'AddClient', false ) && '' !== db_dr_command_policy( 'DomainRequestEPP', false ) );
+check( 'a payment already taken can still be recorded while off', '' === db_dr_command_policy( 'AddInvoicePayment', false ) );
 check( 'one-time AddUser runs while switched off', '' === db_dr_command_policy( 'AddUser', false ) );
 check( 'writes run when on', '' === db_dr_command_policy( 'AddOrder', true ) );
 
@@ -160,6 +161,83 @@ check( 'result row: price, years, renewal; no WHOIS text', 12.99 === $row['price
 check( 'available without a price is not offered', 'unknown' === db_dr_result_row( 'x.com', 'available', array() )['status'] );
 check( 'suggestions', array( 'getacme', 'acmehq', 'tryacme', 'acmeapp' ) === db_dr_suggestions( 'acme' ) );
 check( 'money format', '$1,299.00' === db_dr_money( 1299 ) );
+
+// ---- Stage 4: cart and checkout.
+$k = 'test-key';
+$c = db_dr_cart_encode( array( array( 'd' => 'acme.com', 'y' => 2, 'p' => 1 ) ), $k );
+check( 'cart round-trips', array( array( 'd' => 'acme.com', 'y' => 2, 'p' => 1 ) ) === db_dr_cart_decode( $c, $k ) );
+check( 'tampered cart is empty', array() === db_dr_cart_decode( substr( $c, 0, -1 ) . ( 'a' === substr( $c, -1 ) ? 'b' : 'a' ), $k ) && array() === db_dr_cart_decode( $c, 'other-key' ) );
+check( 'garbage cart is empty', array() === db_dr_cart_decode( 'x.y', $k ) && array() === db_dr_cart_decode( str_repeat( 'a', 5000 ), $k ) );
+$evil = db_dr_cart_encode( array( array( 'd' => '<script>.com', 'y' => 99 ), array( 'd' => 'ok.io', 'y' => 99 ) ), $k );
+check( 'bad names dropped, years clamped', array( array( 'd' => 'ok.io', 'y' => 10, 'p' => 0 ) ) === db_dr_cart_decode( $evil, $k ) );
+list( $l, $e ) = db_dr_cart_add( array(), 'Acme.com' ); list( $l, $e2 ) = db_dr_cart_add( $l, 'acme.com' );
+check( 'add is case-insensitive and never duplicates', 1 === count( $l ) && '' === $e2 && 'acme.com' === $l[0]['d'] );
+$full = array(); for ( $i = 0; $i < 20; $i++ ) { $full[] = array( 'd' => "n$i.com", 'y' => 1, 'p' => 0 ); }
+list( $l, $e ) = db_dr_cart_add( $full, 'more.com' );
+check( 'cart capped at 20', 20 === count( $l ) && '' !== $e );
+check( 'extension of a name', '.co.uk' === db_dr_tld_of( 'shop.co.uk', array( '.uk', '.co.uk' ) ) && '.com' === db_dr_tld_of( 'a.com', array( '.com' ) ) && '' === db_dr_tld_of( 'a.b.com', array( '.com' ) ) && '' === db_dr_tld_of( 'a.xyz', array( '.com' ) ) );
+$pricing = array(
+	'.com' => array( 'register' => array( 1 => 12.99, 2 => 25.98 ), 'renew' => array( 1 => 14.99 ), 'transfer' => array(), 'addons' => array( 'idprotect' => true ) ),
+	'.ca'  => array( 'register' => array( 1 => 9.99 ), 'renew' => array(), 'transfer' => array(), 'addons' => array( 'idprotect' => false ) ),
+);
+list( $v, $n ) = db_dr_cart_validate( array( array( 'd' => 'a.com', 'y' => 2, 'p' => 1 ), array( 'd' => 'b.ca', 'y' => 5, 'p' => 1 ), array( 'd' => 'c.xyz', 'y' => 1, 'p' => 0 ) ), $pricing );
+check( 'validate: prices by term', 2 === count( $v ) && 25.98 === $v[0]['price'] && 14.99 === $v[0]['renew'] && 1 === $v[0]['p'] );
+check( 'validate: term not offered falls back, privacy only where supported', 1 === $v[1]['y'] && 9.99 === $v[1]['price'] && 0 === $v[1]['p'] && false === $v[1]['privacy_ok'] );
+check( 'validate: unsold extension removed with a note', 2 === count( $n ) );
+check( 'subtotal', 35.97 === db_dr_cart_subtotal( $v ) );
+list( $x, $xe ) = db_dr_extra_fields( $v, array() );
+check( '.ca needs legal type and agreement', isset( $xe['ca_legal_type'], $xe['ca_agree'] ) && ! $x );
+list( $x, $xe ) = db_dr_extra_fields( $v, array( 'ca_legal_type' => 'Corporation', 'ca_agree' => '1' ) );
+check( '.ca fields built', ! $xe && 'Corporation' === $x['b.ca']['Legal Type'] && 'on' === $x['b.ca']['CIRA Agreement'] && ! isset( $x['a.com'] ) );
+check( 'unknown legal type refused', isset( db_dr_extra_fields( $v, array( 'ca_legal_type' => 'Robot', 'ca_agree' => 1 ) )[1]['ca_legal_type'] ) );
+check( 'domainfields encoding', array( 'A' => 'b' ) === unserialize( base64_decode( db_dr_domainfields_value( array( 'A' => 'b' ) ) ) ) );
+$o = db_dr_add_order_params( 1042, $v, array( 'payment_method' => 'mailin' ), array( 'ns1.x.com', 'ns2.x.com' ), $x, '203.0.113.9' );
+check( 'AddOrder: client, method, no e-mails', 1042 === $o['clientid'] && 'mailin' === $o['paymentmethod'] && 1 === $o['noemail'] && 1 === $o['noinvoiceemail'] );
+check( 'AddOrder: lines indexed', 'a.com' === $o['domain[0]'] && 'register' === $o['domaintype[0]'] && 2 === $o['regperiod[0]'] && 1 === $o['idprotection[0]'] && 'b.ca' === $o['domain[1]'] && isset( $o['domainfields[1]'] ) && ! isset( $o['domainfields[0]'] ) );
+check( 'AddOrder: name servers', 'ns1.x.com' === $o['nameserver1'] && 'ns2.x.com' === $o['nameserver2'] && ! isset( $o['nameserver3'] ) );
+check( 'AddOrder: never registers directly', ! isset( $o['action'] ) && '' === db_dr_command_policy( 'AddOrder', true ) );
+$orders = array( 'orders' => array( 'order' => array(
+	array( 'id' => '7', 'date' => '2026-12-05 10:00:00', 'invoiceid' => '70', 'lineitems' => array( 'lineitem' => array( array( 'domain' => 'a.com' ) ) ) ),
+	array( 'id' => '8', 'date' => '2026-12-05 10:31:00', 'invoiceid' => '80', 'lineitems' => array( 'lineitem' => array( array( 'domain' => 'B.ca' ), array( 'domain' => 'a.com' ) ) ) ),
+) ) );
+$since = ( new DateTime( '2026-12-05 10:30:00', new DateTimeZone( 'Asia/Kolkata' ) ) )->getTimestamp();
+check( 'unclear AddOrder: matching order found by names and time', array( 'order_id' => 8, 'invoice_id' => 80 ) === db_dr_match_order( $orders, array( 'a.com', 'b.ca' ), $since, 'Asia/Kolkata' ) );
+check( 'older or different orders not matched', null === db_dr_match_order( $orders, array( 'a.com' ), $since, 'Asia/Kolkata' ) );
+$inv = db_dr_invoice( array( 'invoiceid' => '80', 'userid' => '1042', 'status' => 'Unpaid', 'subtotal' => '35.97', 'tax' => '4.68', 'tax2' => '0.00', 'total' => '40.65', 'balance' => '40.65', 'items' => array( 'item' => array( array( 'description' => 'Domain Registration - a.com - 2 Year/s (05/12/2026 - 04/12/2028)', 'amount' => '25.98' ) ) ) ) );
+check( 'invoice read', 80 === $inv['id'] && 1042 === $inv['userid'] && 4.68 === $inv['tax'] && 40.65 === $inv['balance'] && 1 === count( $inv['items'] ) );
+check( 'invoice line label hides WHMCS wording', 'Registration: a.com, 2 years' === db_dr_invoice_line_label( $inv['items'][0]['description'] ) && 'Domain service' === db_dr_invoice_line_label( 'Hostitsmart setup fee' ) );
+check( 'privacy line label', 'Privacy protection: a.com' === db_dr_invoice_line_label( 'ID Protection - a.com' ) );
+
+// ---- Stage 5: payments.
+check( 'cents from balance', 4065 === db_dr_cents( '40.65' ) && 1999 === db_dr_cents( 19.99 ) && 0 === db_dr_cents( 0 ) );
+check( 'WHMCS date in its time zone', '2026-12-05 15:30:00' === db_dr_whmcs_date( strtotime( '2026-12-05 10:00:00 UTC' ), 'Asia/Kolkata' ) && '2026-12-05 10:00:00' === db_dr_whmcs_date( strtotime( '2026-12-05 10:00:00 UTC' ), 'Bad/Zone' ) );
+$row = array( 'status' => 'captured', 'amount_cents' => 4065 );
+check( 'record: transaction check comes first', 'check_tx' === db_dr_payment_next_step( $row ) );
+check( 'record: existing transaction means already recorded', 'mark_recorded' === db_dr_payment_next_step( $row, true ) );
+check( 'record: then read the invoice', 'read_invoice' === db_dr_payment_next_step( $row, false ) );
+check( 'record: paid or cancelled invoice goes to review', 'review_status' === db_dr_payment_next_step( $row, false, array_merge( $inv, array( 'status' => 'Paid' ) ) ) && 'review_status' === db_dr_payment_next_step( $row, false, array_merge( $inv, array( 'status' => 'Cancelled' ) ) ) );
+check( 'record: changed balance goes to review', 'review_amount' === db_dr_payment_next_step( $row, false, array_merge( $inv, array( 'balance' => 41.0 ) ) ) );
+check( 'record: add payment only when it all matches', 'add_payment' === db_dr_payment_next_step( $row, false, $inv ) );
+check( 'record: recorded stays done', 'done' === db_dr_payment_next_step( array( 'status' => 'recorded' ) ) );
+check( 'transaction lookup exact', db_dr_has_transaction( array( 'transactions' => array( 'transaction' => array( array( 'transid' => 'pi_123' ) ) ) ), 'pi_123' ) && ! db_dr_has_transaction( array( 'transactions' => array( 'transaction' => array( array( 'transid' => 'pi_1234' ) ) ) ), 'pi_123' ) && ! db_dr_has_transaction( array(), 'pi_1' ) );
+$prow = array( 'pi_id' => 'pi_1', 'amount_cents' => 4065, 'invoice_id' => '80' );
+$pi   = array( 'id' => 'pi_1', 'status' => 'succeeded', 'currency' => 'usd', 'amount_received' => 4065, 'metadata' => array( 'whmcs_invoice_id' => '80' ) );
+check( 'PaymentIntent matches its row', '' === db_dr_pi_matches( $pi, $prow ) );
+check( 'PaymentIntent mismatches caught', '' !== db_dr_pi_matches( array_merge( $pi, array( 'amount_received' => 100 ) ), $prow ) && '' !== db_dr_pi_matches( array_merge( $pi, array( 'status' => 'processing' ) ), $prow ) && '' !== db_dr_pi_matches( array_merge( $pi, array( 'currency' => 'cad' ) ), $prow ) && '' !== db_dr_pi_matches( array_merge( $pi, array( 'metadata' => array( 'whmcs_invoice_id' => '81' ) ) ), $prow ) && '' !== db_dr_pi_matches( array_merge( $pi, array( 'id' => 'pi_2' ) ), $prow ) );
+list( $st, $e ) = db_dr_validate_settings( array( 'whmcs_tz' => 'Mars/Base' ), array() );
+check( 'time zone validated', 'Asia/Kolkata' === $st['whmcs_tz'] && 1 === count( $e ) );
+
+// ---- Premium listings in search.
+$res = array( array( 'domain' => 'acme.com', 'status' => 'unavailable' ), array( 'domain' => 'acme.io', 'status' => 'available', 'price' => 39.99 ) );
+$m = db_dr_merge_premium( $res, array( 'acme.com' => array( 'price' => 25000.0, 'state' => 'standard', 'url' => 'u', 'offer_url' => 'o' ) ) );
+check( 'listed name shows as premium, not taken', 'premium' === $m[0]['status'] && 25000.0 === $m[0]['price'] && 'available' === $m[1]['status'] );
+check( 'nothing listed: results unchanged', $res === db_dr_merge_premium( $res, array() ) );
+$rk = db_dr_rank_premium( array( array( 'domain' => 'superacme.com' ), array( 'domain' => 'acmehq.com' ), array( 'domain' => 'acme.co' ), array( 'domain' => 'acme.com' ) ), 'acme', array( 'acme.com' ), 6 );
+check( 'related: starts-with first, then shorter, shown names skipped', array( 'acme.co', 'acmehq.com', 'superacme.com' ) === array_column( $rk, 'domain' ) );
+check( 'related capped', 1 === count( db_dr_rank_premium( array( array( 'domain' => 'a1.com' ), array( 'domain' => 'a2.com' ) ), 'a', array(), 1 ) ) );
+check( 'typed extension kept for premium lookup even if not sold', '.xyz' === db_dr_parse_search( 'acme.xyz', array( '.com' ), array() )['typed_raw'] );
+
+check( 'payment date does not defeat the duplicate-payment lock', db_dr_write_lock_key( 'AddInvoicePayment', array( 'invoiceid' => 80, 'transid' => 'pi_1', 'date' => '2026-12-05 10:00:00' ) ) === db_dr_write_lock_key( 'AddInvoicePayment', array( 'invoiceid' => 80, 'transid' => 'pi_1', 'date' => '2026-12-05 10:00:07' ) ) );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

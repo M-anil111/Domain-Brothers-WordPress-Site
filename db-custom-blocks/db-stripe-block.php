@@ -1484,6 +1484,23 @@ if ( ! function_exists( 'db_stripe_handle_webhook' ) ) {
 		$meta_type = (string) ( $obj['metadata']['type'] ?? '' );
 		$ours      = '' !== $domain && in_array( $meta_type, [ 'full', 'plan' ], true );
 
+		// Domain registration payments (db-domainreg-checkout-block.php) are recorded in WHMCS by
+		// that module. It retries on its own, so the event is always acknowledged.
+		if ( 'domainreg' === $meta_type && 0 === strpos( $event_type, 'payment_intent.' ) && function_exists( 'db_dr_stripe_event' ) ) {
+			try {
+				$st = db_dr_stripe_event( $event_type, $obj );
+			} catch ( \Throwable $e ) {
+				// Let Stripe deliver it again: release the claim and answer 500.
+				if ( $claim ) {
+					delete_option( $claim );
+				}
+				error_log( 'DB Stripe: domain registration event failed — ' . $e->getMessage() );
+				return db_stripe_wh_respond( $request, [ 'error' => 'Processing failed; will retry.' ], 500 );
+			}
+			db_stripe_append_wh_log( [ 'ts' => time(), 'event_type' => $event_type, 'domain' => '', 'status' => $st ] );
+			return db_stripe_wh_respond( $request, [ 'received' => true ], 200 );
+		}
+
 		$log = [
 			'ts'         => time(),
 			'event_type' => $event_type,

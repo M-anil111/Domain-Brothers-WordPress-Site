@@ -24,6 +24,9 @@ require_once __DIR__ . '/db-domainreg-lib.php';
 if ( is_readable( __DIR__ . '/db-domainreg-store-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-store-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-checkout-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-checkout-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 
@@ -178,9 +181,14 @@ if ( ! function_exists( 'db_dr_call' ) ) {
 		$msg    = db_dr_scrub_text( $parsed['error'], array( $id, $secret ) );
 		db_dr_log( $env, $action, $parsed['ok'], $code, $ms, $msg );
 		if ( ! $parsed['ok'] ) {
-			if ( $is_write && 'api' !== $parsed['kind'] ) {
-				// Refused before WHMCS processed it (IP, credentials, transport): safe to try again later.
+			if ( $is_write && in_array( $parsed['kind'], array( 'auth', 'ip' ), true ) ) {
+				// Refused at the door (credentials, IP): WHMCS did nothing, safe to try again later.
 				delete_transient( $lock );
+			} elseif ( $is_write && in_array( $parsed['kind'], array( 'http', 'format' ), true ) ) {
+				// A 5xx or a garbled reply can come after WHMCS already acted: the outcome is unknown.
+				set_transient( $lock, 1, 10 * MINUTE_IN_SECONDS );
+				$msg = 'No clear answer from WHMCS, so the outcome is unknown. Check WHMCS before repeating ' . $action . '. (' . $msg . ')';
+				return new WP_Error( 'db_dr_unknown_outcome', $msg, array( 'status' => $code ) );
 			}
 			return new WP_Error( 'db_dr_' . ( '' !== $parsed['kind'] ? $parsed['kind'] : 'api' ), $msg, array( 'status' => $code ) );
 		}
@@ -217,6 +225,32 @@ if ( ! function_exists( 'db_dr_call' ) ) {
 		if ( ! $ok ) {
 			error_log( 'db-domainreg: ' . $env . ' ' . $action . ' failed: ' . $msg ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
+	}
+}
+
+/* ------------------------------------------------------------------ Locks */
+
+if ( ! function_exists( 'db_dr_lock' ) ) {
+	/**
+	 * Take a named MySQL lock without waiting. Atomic across requests, and MySQL
+	 * releases it by itself if the request dies (fatal error, time limit).
+	 *
+	 * @param string $name Lock name (hashed to fit MySQL's 64-character limit).
+	 * @return bool
+	 */
+	function db_dr_lock( $name ) {
+		global $wpdb;
+		return '1' === (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', 'dbdr_' . md5( (string) $name ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Release a lock taken by db_dr_lock().
+	 *
+	 * @param string $name Lock name.
+	 */
+	function db_dr_unlock( $name ) {
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', 'dbdr_' . md5( (string) $name ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 }
 
@@ -411,6 +445,7 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 		}
 		echo '</td></tr>';
 		echo '<tr><th><label for="dbdr-pm">Payment method (system name)</label></th><td><input id="dbdr-pm" name="payment_method" class="regular-text code" value="' . esc_attr( $s['payment_method'] ) . '"><p class="description">Customers pay us by Stripe; we then record the payment in WHMCS with this method. Usually <code>mailin</code> (Mail In Payment).</p></td></tr>';
+		echo '<tr><th><label for="dbdr-tz">WHMCS server time zone</label></th><td><input id="dbdr-tz" name="whmcs_tz" class="regular-text code" value="' . esc_attr( $s['whmcs_tz'] ) . '"><p class="description">Used for payment dates recorded in WHMCS. Confirm with Host IT Smart (likely Asia/Kolkata).</p></td></tr>';
 		echo '<tr><th><label for="dbdr-ne">Notices mailbox</label></th><td><input id="dbdr-ne" name="notice_email" type="email" class="regular-text" value="' . esc_attr( $s['notice_email'] ) . '"><p class="description">Where WHMCS and the registrar send customer notices we must forward or act on.</p></td></tr>';
 		echo '</table>';
 
@@ -443,6 +478,9 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 
 		if ( function_exists( 'db_dr_admin_store_section' ) ) {
 			db_dr_admin_store_section();
+		}
+		if ( function_exists( 'db_dr_admin_checkout_section' ) ) {
+			db_dr_admin_checkout_section();
 		}
 
 		// Activity log.
@@ -525,7 +563,7 @@ add_action(
 			}
 		}
 
-		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'enabled' );
+		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'whmcs_tz', 'enabled' );
 		$clean  = array();
 		foreach ( $fields as $f ) {
 			if ( isset( $in[ $f ] ) && is_string( $in[ $f ] ) ) {

@@ -86,7 +86,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			return $action . ' is not one of the 24 commands the API role allows.';
 		}
 		// While selling is off, only reads and the one-time owner user set-up may run.
-		if ( ! $enabled && 'AddUser' !== $action && in_array( $action, db_dr_never_retry_commands(), true ) ) {
+		// AddInvoicePayment stays allowed: a payment already taken must still be recorded.
+		if ( ! $enabled && ! in_array( $action, array( 'AddUser', 'AddInvoicePayment' ), true ) && in_array( $action, db_dr_never_retry_commands(), true ) ) {
 			return $action . ' changes data and domain registration is switched off.';
 		}
 		return '';
@@ -264,6 +265,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'invoice_name'    => 'Domain Brothers',
 			'invoice_tax_id'  => '',
 			'invoice_address' => '',
+			'whmcs_tz'        => 'Asia/Kolkata',
 		);
 	}
 
@@ -345,6 +347,15 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		if ( $extra ) {
 			$err[]              = 'Promoted extensions must also be sold: ' . implode( ', ', $extra ) . '.';
 			$s['promoted_tlds'] = array_values( array_intersect( $s['promoted_tlds'], $s['tlds'] ) );
+		}
+
+		if ( array_key_exists( 'whmcs_tz', $in ) ) {
+			$v = trim( (string) $in['whmcs_tz'] );
+			if ( in_array( $v, timezone_identifiers_list(), true ) ) {
+				$s['whmcs_tz'] = $v;
+			} else {
+				$err[] = 'WHMCS time zone must be a name such as Asia/Kolkata.';
+			}
 		}
 
 		$text = array(
@@ -501,7 +512,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 */
 	function db_dr_write_lock_key( $action, array $params ) {
 		// Generated values (a fresh random password) must not make a repeat look new.
-		unset( $params['password2'], $params['password'] );
+		unset( $params['password2'], $params['password'], $params['date'] );
 		ksort( $params );
 		return 'db_dr_w_' . substr( hash( 'sha256', $action . '|' . json_encode( $params ) ), 0, 32 );
 	}
@@ -754,7 +765,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @return array{sld:string,tlds:string[],typed:string,error:string}
 	 */
 	function db_dr_parse_search( $q, array $sold, array $promoted, $max = 8 ) {
-		$out = array( 'sld' => '', 'tlds' => array(), 'typed' => '', 'error' => '' );
+		$out = array( 'sld' => '', 'tlds' => array(), 'typed' => '', 'typed_raw' => '', 'error' => '' );
 		$q   = strtolower( trim( (string) $q ) );
 		$q   = preg_replace( '#^[a-z][a-z0-9+.\-]*://#', '', $q );
 		$q   = preg_replace( '#[/?\#].*$#', '', $q );
@@ -784,8 +795,9 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			$out['error'] = 'Names cannot have two hyphens in the third and fourth places.';
 			return $out;
 		}
-		$out['sld'] = $sld;
-		$list       = array();
+		$out['sld']       = $sld;
+		$out['typed_raw'] = $typed;
+		$list             = array();
 		if ( '' !== $typed ) {
 			if ( ! in_array( $typed, $sold, true ) ) {
 				$out['error'] = 'We do not sell ' . $typed . ' names yet. Here are other extensions for "' . $sld . '".';
@@ -906,5 +918,475 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 */
 	function db_dr_money( $v ) {
 		return '$' . number_format( (float) $v, 2 );
+	}
+
+	/* ------------------------------------------------ Stage 4: cart and checkout */
+
+	/**
+	 * Signed cart cookie value. Lines: [ ['d' => 'name.com', 'y' => 1, 'p' => 0|1], ... ]
+	 * (p = privacy protection). The signature stops a visitor editing the cookie.
+	 *
+	 * @param array<int,array<string,mixed>> $lines Lines.
+	 * @param string                         $key   Signing key.
+	 * @return string
+	 */
+	function db_dr_cart_encode( array $lines, $key ) {
+		$json = json_encode( array_values( $lines ) );
+		$b64  = rtrim( strtr( base64_encode( (string) $json ), '+/', '-_' ), '=' );
+		return $b64 . '.' . substr( hash_hmac( 'sha256', $b64, (string) $key ), 0, 32 );
+	}
+
+	/**
+	 * Read a signed cart cookie. Anything tampered with or malformed is an empty cart.
+	 *
+	 * @param string $raw Cookie value.
+	 * @param string $key Signing key.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_cart_decode( $raw, $key ) {
+		$raw = (string) $raw;
+		if ( strlen( $raw ) > 3800 || ! preg_match( '/^([A-Za-z0-9_\-]+)\.([0-9a-f]{32})$/', $raw, $m ) ) {
+			return array();
+		}
+		if ( ! hash_equals( substr( hash_hmac( 'sha256', $m[1], (string) $key ), 0, 32 ), $m[2] ) ) {
+			return array();
+		}
+		$data = json_decode( (string) base64_decode( strtr( $m[1], '-_', '+/' ) ), true );
+		if ( ! is_array( $data ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $data as $l ) {
+			if ( is_array( $l ) && isset( $l['d'] ) && is_string( $l['d'] ) && preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $l['d'] ) ) {
+				$out[] = array( 'd' => $l['d'], 'y' => max( 1, min( 10, (int) ( $l['y'] ?? 1 ) ) ), 'p' => empty( $l['p'] ) ? 0 : 1 );
+			}
+		}
+		return array_slice( $out, 0, 20 );
+	}
+
+	/**
+	 * Add a name to the cart (no duplicates, 20 lines at most).
+	 *
+	 * @param array<int,array<string,mixed>> $lines Lines.
+	 * @param string                         $domain Name.
+	 * @param int                            $years  Years.
+	 * @return array{0:array<int,array<string,mixed>>,1:string} [lines, error]
+	 */
+	function db_dr_cart_add( array $lines, $domain, $years = 1 ) {
+		$domain = strtolower( trim( (string) $domain ) );
+		foreach ( $lines as $l ) {
+			if ( $l['d'] === $domain ) {
+				return array( $lines, '' );
+			}
+		}
+		if ( count( $lines ) >= 20 ) {
+			return array( $lines, 'Your cart is full (20 names). Check out, then start a new order.' );
+		}
+		$lines[] = array( 'd' => $domain, 'y' => max( 1, (int) $years ), 'p' => 0 );
+		return array( $lines, '' );
+	}
+
+	/**
+	 * Extension of a name with a dot, matched against the extensions we sell
+	 * (longest first, so .co.uk wins over .uk).
+	 *
+	 * @param string   $domain Name.
+	 * @param string[] $sold   Extensions.
+	 * @return string Empty when not sold.
+	 */
+	function db_dr_tld_of( $domain, array $sold ) {
+		usort( $sold, function ( $a, $b ) { return strlen( $b ) - strlen( $a ); } );
+		foreach ( $sold as $t ) {
+			if ( strlen( $domain ) > strlen( $t ) && substr( $domain, -strlen( $t ) ) === $t && false === strpos( substr( $domain, 0, -strlen( $t ) ), '.' ) ) {
+				return $t;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Check every cart line against current prices: unsold extensions are removed,
+	 * a term that is not offered falls back to the shortest one, privacy only where
+	 * the extension supports it.
+	 *
+	 * @param array<int,array<string,mixed>> $lines   Lines.
+	 * @param array<string,array>            $pricing From db_dr_pricing().
+	 * @return array{0:array<int,array<string,mixed>>,1:string[]} [lines with prices, notes]
+	 */
+	function db_dr_cart_validate( array $lines, array $pricing ) {
+		$out   = array();
+		$notes = array();
+		foreach ( $lines as $l ) {
+			$t = db_dr_tld_of( $l['d'], array_keys( $pricing ) );
+			if ( '' === $t || empty( $pricing[ $t ]['register'] ) ) {
+				$notes[] = $l['d'] . ' was removed: we no longer sell that extension.';
+				continue;
+			}
+			$reg = $pricing[ $t ]['register'];
+			$y   = (int) $l['y'];
+			if ( ! isset( $reg[ $y ] ) ) {
+				$keys = array_keys( $reg );
+				$y    = (int) $keys[0];
+				$notes[] = $l['d'] . ': that term is not offered, so it is set to ' . $y . ' year' . ( 1 === $y ? '' : 's' ) . '.';
+			}
+			$privacy_ok = ! empty( $pricing[ $t ]['addons']['idprotect'] );
+			$out[]      = array(
+				'd'          => $l['d'],
+				'y'          => $y,
+				'p'          => $privacy_ok && ! empty( $l['p'] ) ? 1 : 0,
+				'tld'        => $t,
+				'price'      => (float) $reg[ $y ],
+				'years'      => array_keys( $reg ),
+				'prices'     => $reg,
+				'renew'      => isset( $pricing[ $t ]['renew'][1] ) ? (float) $pricing[ $t ]['renew'][1] : null,
+				'privacy_ok' => $privacy_ok,
+			);
+		}
+		return array( $out, $notes );
+	}
+
+	/**
+	 * Cart subtotal (before tax; the WHMCS invoice adds any tax).
+	 *
+	 * @param array<int,array<string,mixed>> $lines Validated lines.
+	 * @return float
+	 */
+	function db_dr_cart_subtotal( array $lines ) {
+		$t = 0.0;
+		foreach ( $lines as $l ) {
+			$t += (float) $l['price'];
+		}
+		return round( $t, 2 );
+	}
+
+	/**
+	 * Legal types for .ca (CIRA), as WHMCS's standard .ca fields name them.
+	 * VERIFY the exact field names and values with Host IT Smart (steps item 10).
+	 *
+	 * @return array<string,string> value => label
+	 */
+	function db_dr_ca_legal_types() {
+		$v = array(
+			'Canadian Citizen', 'Permanent Resident of Canada', 'Corporation', 'Partnership Registered in Canada',
+			'Trust established in Canada', 'Canadian Unincorporated Association', 'Canadian Trade Union',
+			'Canadian Political Party', 'Canadian Educational Institution', 'Canadian Hospital',
+			'Canadian Library Archive or Museum', 'Government', 'Aboriginal Peoples', 'Indian Band',
+			'Legal Representative of a Canadian Citizen', 'Trade-mark registered in Canada', 'Official mark registered in Canada',
+		);
+		return array_combine( $v, $v );
+	}
+
+	/**
+	 * Extra registry fields for each cart line that needs them.
+	 *
+	 * @param array<int,array<string,mixed>> $lines Validated lines.
+	 * @param array<string,mixed>            $in    Form input.
+	 * @return array{0:array<string,array<string,string>>,1:array<string,string>} [fields by domain, errors]
+	 */
+	function db_dr_extra_fields( array $lines, array $in ) {
+		$out = array();
+		$err = array();
+		foreach ( $lines as $l ) {
+			if ( '.ca' !== $l['tld'] ) {
+				continue;
+			}
+			$type = isset( $in['ca_legal_type'] ) && is_string( $in['ca_legal_type'] ) ? $in['ca_legal_type'] : '';
+			if ( ! isset( db_dr_ca_legal_types()[ $type ] ) ) {
+				$err['ca_legal_type'] = 'Choose the legal type of the .ca registrant.';
+			}
+			if ( empty( $in['ca_agree'] ) ) {
+				$err['ca_agree'] = 'Accept the CIRA registrant agreement to register a .ca name.';
+			}
+			if ( ! $err ) {
+				$out[ $l['d'] ] = array(
+					'Legal Type'     => $type,
+					'CIRA Agreement' => 'on',
+					'WHOIS Opt-out'  => empty( $in['ca_whois_optout'] ) ? '' : 'on',
+				);
+			}
+		}
+		return array( $out, $err );
+	}
+
+	/**
+	 * WHMCS domainfields value: base64 of a serialized array (guide 9.2).
+	 *
+	 * @param array<string,string> $fields Field => value.
+	 * @return string
+	 */
+	function db_dr_domainfields_value( array $fields ) {
+		return base64_encode( serialize( $fields ) );
+	}
+
+	/**
+	 * AddOrder parameters for new registrations (guide 9.2).
+	 *
+	 * @param int                              $client_id Client.
+	 * @param array<int,array<string,mixed>>   $lines     Validated lines.
+	 * @param array<string,mixed>              $s         Settings.
+	 * @param string[]                         $ns        Name servers (2 to 5).
+	 * @param array<string,array<string,string>> $extra   Extra fields by domain.
+	 * @param string                           $ip        Customer IP.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_add_order_params( $client_id, array $lines, array $s, array $ns, array $extra, $ip ) {
+		$p = array(
+			'clientid'       => (int) $client_id,
+			'paymentmethod'  => (string) $s['payment_method'],
+			'clientip'       => (string) $ip,
+			'noemail'        => 1,
+			'noinvoiceemail' => 1,
+		);
+		foreach ( array_values( $lines ) as $i => $l ) {
+			$p[ "domain[$i]" ]          = $l['d'];
+			$p[ "domaintype[$i]" ]      = 'register';
+			$p[ "regperiod[$i]" ]       = (int) $l['y'];
+			$p[ "idprotection[$i]" ]    = ! empty( $l['p'] ) ? 1 : 0;
+			$p[ "dnsmanagement[$i]" ]   = 0;
+			$p[ "emailforwarding[$i]" ] = 0;
+			if ( isset( $extra[ $l['d'] ] ) ) {
+				$p[ "domainfields[$i]" ] = db_dr_domainfields_value( $extra[ $l['d'] ] );
+			}
+		}
+		foreach ( array_values( array_slice( $ns, 0, 5 ) ) as $i => $h ) {
+			$p[ 'nameserver' . ( $i + 1 ) ] = $h;
+		}
+		return $p;
+	}
+
+	/**
+	 * Find the order an unclear AddOrder may have created (guide 9.4 step 4):
+	 * newest order for the client, created since $since, holding exactly these names.
+	 *
+	 * @param array<string,mixed> $data    GetOrders response.
+	 * @param string[]            $domains Names in the checkout.
+	 * @param int                 $since   Unix time the checkout started (minus a margin).
+	 * @param string              $tz      WHMCS server time zone.
+	 * @return array{order_id:int,invoice_id:int}|null
+	 */
+	function db_dr_match_order( array $data, array $domains, $since, $tz = 'UTC' ) {
+		$list = isset( $data['orders']['order'] ) && is_array( $data['orders']['order'] ) ? $data['orders']['order'] : array();
+		sort( $domains );
+		foreach ( $list as $o ) {
+			if ( ! is_array( $o ) || empty( $o['id'] ) ) {
+				continue;
+			}
+			try {
+				$when = ( new DateTime( (string) ( $o['date'] ?? '' ), new DateTimeZone( $tz ) ) )->getTimestamp();
+			} catch ( Exception $e ) {
+				continue;
+			}
+			if ( $when < (int) $since ) {
+				continue;
+			}
+			$names = array();
+			$items = isset( $o['lineitems']['lineitem'] ) && is_array( $o['lineitems']['lineitem'] ) ? $o['lineitems']['lineitem'] : array();
+			foreach ( $items as $li ) {
+				if ( is_array( $li ) && ! empty( $li['domain'] ) ) {
+					$names[] = strtolower( (string) $li['domain'] );
+				}
+			}
+			sort( $names );
+			if ( $names && $names === $domains ) {
+				return array( 'order_id' => (int) $o['id'], 'invoice_id' => (int) ( $o['invoiceid'] ?? 0 ) );
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The parts of a GetInvoice response we use.
+	 *
+	 * @param array<string,mixed> $data Response.
+	 * @return array{id:int,userid:int,status:string,subtotal:float,tax:float,total:float,balance:float,items:array<int,array{description:string,amount:float}>}
+	 */
+	function db_dr_invoice( array $data ) {
+		$items = array();
+		$raw   = isset( $data['items']['item'] ) && is_array( $data['items']['item'] ) ? $data['items']['item'] : array();
+		foreach ( $raw as $it ) {
+			if ( is_array( $it ) ) {
+				$items[] = array( 'description' => (string) ( $it['description'] ?? '' ), 'amount' => round( (float) ( $it['amount'] ?? 0 ), 2 ) );
+			}
+		}
+		return array(
+			'id'       => (int) ( $data['invoiceid'] ?? $data['id'] ?? 0 ),
+			'userid'   => (int) ( $data['userid'] ?? 0 ),
+			'status'   => (string) ( $data['status'] ?? '' ),
+			'subtotal' => round( (float) ( $data['subtotal'] ?? 0 ), 2 ),
+			'tax'      => round( (float) ( $data['tax'] ?? 0 ) + (float) ( $data['tax2'] ?? 0 ), 2 ),
+			'total'    => round( (float) ( $data['total'] ?? 0 ), 2 ),
+			'balance'  => round( (float) ( $data['balance'] ?? 0 ), 2 ),
+			'items'    => $items,
+		);
+	}
+
+	/**
+	 * What an invoice line says, without WHMCS or registrar wording: WHMCS writes
+	 * "Domain Registration - example.com - 1 Year/s (dd/mm/yyyy - dd/mm/yyyy)".
+	 *
+	 * @param string $desc Description.
+	 * @return string
+	 */
+	function db_dr_invoice_line_label( $desc ) {
+		$desc = (string) $desc;
+		if ( preg_match( '/^\s*Domain (Registration|Renewal|Transfer)\s*-\s*([a-z0-9.\-]+)\s*-\s*(\d+)\s*Year/i', $desc, $m ) ) {
+			$y = (int) $m[3];
+			return ucfirst( strtolower( $m[1] ) ) . ': ' . strtolower( $m[2] ) . ', ' . $y . ' year' . ( 1 === $y ? '' : 's' );
+		}
+		if ( preg_match( '/id protection|privacy/i', $desc ) && preg_match( '/([a-z0-9\-]+\.[a-z0-9.\-]+)/i', $desc, $m ) ) {
+			return 'Privacy protection: ' . strtolower( $m[1] );
+		}
+		return 'Domain service';
+	}
+
+	/* ------------------------------------------------ Stage 5: payments */
+
+	/**
+	 * Amount in cents for Stripe from a WHMCS balance.
+	 *
+	 * @param float $balance Balance in dollars.
+	 * @return int
+	 */
+	function db_dr_cents( $balance ) {
+		return (int) round( (float) $balance * 100 );
+	}
+
+	/**
+	 * WHMCS date for AddInvoicePayment, in the WHMCS server's time zone.
+	 *
+	 * @param int    $ts Unix time.
+	 * @param string $tz Time zone name.
+	 * @return string Y-m-d H:i:s
+	 */
+	function db_dr_whmcs_date( $ts, $tz ) {
+		try {
+			$z = new DateTimeZone( (string) $tz );
+		} catch ( Exception $e ) {
+			$z = new DateTimeZone( 'UTC' );
+		}
+		return ( new DateTime( '@' . (int) $ts ) )->setTimezone( $z )->format( 'Y-m-d H:i:s' );
+	}
+
+	/**
+	 * Next step when recording a Stripe payment in WHMCS (guide 10.3). Safe to
+	 * repeat: an existing transaction with this payment ID means it is recorded.
+	 *
+	 * @param array<string,mixed> $row            Payment row (status, amount_cents).
+	 * @param bool|null           $tx_exists      GetTransactions found transid (null = not checked yet).
+	 * @param array<string,mixed>|null $invoice   db_dr_invoice() result (null = not read yet).
+	 * @return string done | check_tx | mark_recorded | read_invoice | review_status | review_amount | add_payment
+	 */
+	function db_dr_payment_next_step( array $row, $tx_exists = null, $invoice = null ) {
+		if ( 'recorded' === ( $row['status'] ?? '' ) ) {
+			return 'done';
+		}
+		if ( null === $tx_exists ) {
+			return 'check_tx';
+		}
+		if ( $tx_exists ) {
+			return 'mark_recorded';
+		}
+		if ( null === $invoice ) {
+			return 'read_invoice';
+		}
+		if ( 'Unpaid' !== $invoice['status'] ) {
+			return 'review_status';
+		}
+		if ( db_dr_cents( $invoice['balance'] ) !== (int) ( $row['amount_cents'] ?? 0 ) ) {
+			return 'review_amount';
+		}
+		return 'add_payment';
+	}
+
+	/**
+	 * Whether a GetTransactions response holds this transaction ID.
+	 *
+	 * @param array<string,mixed> $data  Response.
+	 * @param string              $transid Stripe PaymentIntent ID.
+	 * @return bool
+	 */
+	function db_dr_has_transaction( array $data, $transid ) {
+		$list = isset( $data['transactions']['transaction'] ) && is_array( $data['transactions']['transaction'] ) ? $data['transactions']['transaction'] : array();
+		foreach ( $list as $t ) {
+			if ( is_array( $t ) && isset( $t['transid'] ) && (string) $t['transid'] === (string) $transid ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a Stripe PaymentIntent pays exactly this payment row.
+	 *
+	 * @param array<string,mixed> $pi  PaymentIntent.
+	 * @param array<string,mixed> $row Payment row (pi_id, amount_cents, invoice_id).
+	 * @return string Empty when it matches, otherwise why not.
+	 */
+	function db_dr_pi_matches( array $pi, array $row ) {
+		if ( ( $pi['id'] ?? '' ) !== ( $row['pi_id'] ?? '-' ) ) {
+			return 'different PaymentIntent';
+		}
+		if ( 'succeeded' !== ( $pi['status'] ?? '' ) ) {
+			return 'not succeeded (' . ( $pi['status'] ?? '?' ) . ')';
+		}
+		if ( 'usd' !== strtolower( (string) ( $pi['currency'] ?? '' ) ) ) {
+			return 'currency is not USD';
+		}
+		if ( (int) ( $pi['amount_received'] ?? 0 ) !== (int) ( $row['amount_cents'] ?? -1 ) ) {
+			return 'amount differs';
+		}
+		if ( (string) ( $pi['metadata']['whmcs_invoice_id'] ?? '' ) !== (string) ( $row['invoice_id'] ?? '-' ) ) {
+			return 'invoice differs';
+		}
+		return '';
+	}
+
+	/* ------------------------------------------------ Premium listings in search */
+
+	/**
+	 * Merge our premium listings into the registration results. A name we list is
+	 * registered (WHOIS says taken) but is for sale here, so it shows as premium.
+	 *
+	 * @param array<int,array<string,mixed>>    $results Rows from db_dr_result_row().
+	 * @param array<string,array<string,mixed>> $premium domain => listing (price, state, url, offer_url).
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_merge_premium( array $results, array $premium ) {
+		foreach ( $results as $i => $row ) {
+			$d = strtolower( (string) $row['domain'] );
+			if ( isset( $premium[ $d ] ) ) {
+				$results[ $i ] = array_merge( array( 'domain' => $d, 'status' => 'premium' ), $premium[ $d ] );
+			}
+		}
+		return $results;
+	}
+
+	/**
+	 * Order related premium listings for a search: names that start with the
+	 * search first, then shorter names, then by name.
+	 *
+	 * @param array<int,array<string,mixed>> $items Listings (domain, ...).
+	 * @param string                         $sld   Search without extension.
+	 * @param string[]                       $skip  Names already shown.
+	 * @param int                            $max   How many.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_rank_premium( array $items, $sld, array $skip = array(), $max = 6 ) {
+		$items = array_values( array_filter( $items, function ( $it ) use ( $skip ) { return ! in_array( strtolower( $it['domain'] ), $skip, true ); } ) );
+		usort(
+			$items,
+			function ( $a, $b ) use ( $sld ) {
+				$as = 0 === strpos( $a['domain'], $sld ) ? 0 : 1;
+				$bs = 0 === strpos( $b['domain'], $sld ) ? 0 : 1;
+				if ( $as !== $bs ) {
+					return $as - $bs;
+				}
+				if ( strlen( $a['domain'] ) !== strlen( $b['domain'] ) ) {
+					return strlen( $a['domain'] ) - strlen( $b['domain'] );
+				}
+				return strcmp( $a['domain'], $b['domain'] );
+			}
+		);
+		return array_slice( $items, 0, max( 0, (int) $max ) );
 	}
 }
