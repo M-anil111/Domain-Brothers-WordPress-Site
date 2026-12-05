@@ -234,7 +234,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		. '.db-ac-find{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 0 0;padding:16px 18px;border-radius:16px;background:#0f1b2d;color:#fff}'
 		. 'html body .db-ac-find label{color:#fff!important;font-weight:800;font-size:16px;margin:0}.db-ac-find span{display:flex;flex:1 1 320px;gap:6px;padding:5px;border-radius:12px;background:#fff}'
 		. 'html body .db-ac-find input{flex:1 1 auto;min-width:0;min-height:44px;border:0!important;box-shadow:none!important;background:transparent!important;padding:0 10px;font-size:16px;color:#0f172a}'
-		. 'html body .db-ac-find button{min-height:44px;padding:0 20px;border:0;border-radius:9px;background:#b5e61d!important;color:#0f1b2d!important;font-weight:800;cursor:pointer}'
+		. 'html body.db-ui-active .db-ac-find button[type=submit],html body .db-ac-find button{min-height:44px;padding:0 20px;border:0;border-radius:9px;background:#b5e61d!important;color:#0f1b2d!important;font-weight:800;cursor:pointer}'
 		. '@media(prefers-reduced-motion:reduce){html body .db-ac-prod a{transition:none}html body .db-ac-prod a:hover{transform:none}}'
 		. '.db-ac-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;margin:8px 0 18px}'
 		. 'html body .db-ac-title{margin:0;color:#0f172a;font-size:clamp(28px,4vw,44px);font-weight:900;line-height:1.08;letter-spacing:-.025em;text-align:left}'
