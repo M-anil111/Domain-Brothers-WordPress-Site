@@ -135,4 +135,9 @@ secret is ever committed, rotate it at the provider first, then remove it.
   (it saves the signing secret). Without an endpoint a paid plan is never recorded or charged.
 - Beta's old Basic Auth block was removed from `wp-config.php`; the removed text is kept in the
   option `db_wpconfig_basic_auth_block` (not autoloaded) if it must be restored.
+- White label: customers never see the domain and hosting supplier (Host IT Smart, WHMCS,
+  ResellerClub). No supplier name, address, login or e-mail in anything customer-facing: pages,
+  e-mails, invoices, name servers, control-panel links. Customer text from WHMCS goes through
+  `db_dr_brand_scrub()`; settings refuse supplier addresses (`db_dr_brand_leak()`). The supplier's
+  name appears only in admin screens, code comments and `docs/`.
 - One commit per fix, clear messages, no force-push.
