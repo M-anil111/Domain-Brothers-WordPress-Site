@@ -222,7 +222,7 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 		if ( '' === trim( $kw ) ) {
 			return $h . db_dr_namegen_tips() . '</div>';
 		}
-		$ideas = db_dr_name_ideas( $kw, 24 );
+		$ideas = db_dr_name_ideas( $kw, 48 );
 		if ( ! $ideas ) {
 			return $h . '<p class="dbdr-msg">Try one to three plain words, for example "green coffee".</p></div>';
 		}
@@ -232,7 +232,7 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 		$taken = array_values( array_filter( $names, function ( $n ) use ( $avail ) { return 'unavailable' === ( $avail[ $n ] ?? '' ); } ) );
 		if ( $free ) {
 			$h .= '<h3 class="dbx-g">Free .com names</h3><ul class="dbdr-list">';
-			foreach ( $free as $n ) {
+			foreach ( array_slice( $free, 0, 12 ) as $n ) {
 				$h .= '<li class="dbdr-item"><span class="dbdr-name">' . esc_html( $n ) . '</span><span class="dbdr-state">' . ( db_dr_is_on() ? 'Available' : 'Looks available' ) . '</span>' . db_dr_pages_add_button( $n, 'namegen' ) . '</li>';
 			}
 			$h .= '</ul>';
@@ -249,7 +249,7 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 		}
 		if ( $taken ) {
 			$h .= '<h3 class="dbx-g">Taken, but our brokers can ask the owner</h3><p class="dbx-chips">';
-			foreach ( array_slice( $taken, 0, 12 ) as $n ) {
+			foreach ( array_slice( $taken, 0, 8 ) as $n ) {
 				$h .= '<a href="' . esc_url( add_query_arg( 'domain', $n, home_url( '/acquire-premium-domain/' ) ) ) . '">' . esc_html( $n ) . '</a> ';
 			}
 			$h .= '</p>';

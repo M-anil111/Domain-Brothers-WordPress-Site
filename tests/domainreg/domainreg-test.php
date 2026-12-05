@@ -529,8 +529,8 @@ check( 'extensions: no register price, no row; missing prices are null', 5 === c
 $bn = db_dr_bulk_names( "acme\nacme.ca, https://www.Zeta.io/x  bad_name  acme", '.com', 50 );
 check( 'bulk: words get .com, addresses reduced, duplicates and bad names dropped', array( 'acme.com', 'acme.ca', 'zeta.io' ) === $bn['names'] && array( 'bad_name.com' ) === $bn['invalid'] );
 check( 'bulk: cap', 2 === count( db_dr_bulk_names( 'a1 b2 c3', '.com', 2 )['names'] ) && db_dr_bulk_names( 'a1 b2 c3', '.com', 2 )['more'] );
-$ni = db_dr_name_ideas( 'Green Coffee for the city', 24 );
-check( 'name ideas: joined words first, stop words left out, 3 to 20 letters, no repeats', 'greencoffeecity' === $ni[0] && in_array( 'coffeegreen', $ni, true ) && in_array( 'greenhq', $ni, true ) && in_array( 'trygreen', $ni, true ) && count( $ni ) === count( array_unique( $ni ) ) && count( $ni ) <= 24 && ! array_filter( $ni, function ( $n ) { return strlen( $n ) < 3 || strlen( $n ) > 20 || false !== strpos( $n, 'the' . 'for' ); } ) );
+$ni = db_dr_name_ideas( 'Green Coffee for the city', 48 );
+check( 'name ideas: joined words first, stop words left out, 3 to 20 letters, no repeats', 'greencoffeecity' === $ni[0] && in_array( 'coffeegreen', $ni, true ) && in_array( 'greenhq', $ni, true ) && in_array( 'trygreen', $ni, true ) && count( $ni ) === count( array_unique( $ni ) ) && count( $ni ) <= 48 && ! array_filter( $ni, function ( $n ) { return strlen( $n ) < 3 || strlen( $n ) > 20 || false !== strpos( $n, 'the' . 'for' ); } ) );
 check( 'name ideas: nothing for nothing, same input same ideas', array() === db_dr_name_ideas( '?? !!' ) && db_dr_name_ideas( 'bakery' ) === db_dr_name_ideas( 'bakery' ) && in_array( 'bakery', db_dr_name_ideas( 'bakery' ), true ) );
 
 // ---- Branded e-mails from plain text.

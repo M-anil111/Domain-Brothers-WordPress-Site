@@ -1441,20 +1441,32 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				}
 			}
 		}
-		$main = $words[0];
-		foreach ( array( 'hq', 'hub', 'labs', 'co', 'works', 'studio', 'now', 'pro', 'ly', 'ify', 'base', 'spot' ) as $s ) {
-			$add( $main . $s );
-		}
-		foreach ( array( 'get', 'try', 'go', 'my', 'the', 'hey', 'join', 'use' ) as $p ) {
-			$add( $p . $main );
-		}
+		$main     = $words[0];
+		$suffixes = array( 'hq', 'hub', 'labs', 'co', 'works', 'studio', 'now', 'pro', 'ly', 'ify', 'base', 'spot', 'house', 'shop', 'club', 'nest', 'craft', 'box', 'bay', 'lane', 'point', 'wise', 'able', 'ster' );
+		$prefixes = array( 'get', 'try', 'go', 'my', 'hey', 'join', 'use', 'the', 'true', 'pure', 'bright', 'little', 'urban', 'neo' );
 		if ( count( $words ) > 1 ) {
 			$a = $words[0];
 			$b = $words[1];
+			// Blends and the pair with a short ending come first: they are most often free.
 			$add( substr( $a, 0, max( 3, (int) ceil( strlen( $a ) / 2 ) ) ) . $b );
 			$add( $a . substr( $b, 0, max( 3, (int) ceil( strlen( $b ) / 2 ) ) ) );
-			foreach ( array( 'hq', 'hub', 'co' ) as $s ) {
-				$add( $words[1] . $s );
+			foreach ( array( 'co', 'hq', 'hub', 'house', 'labs', 'club' ) as $s ) {
+				$add( $a . $b . $s );
+			}
+			foreach ( array( 'get', 'try', 'the', 'my' ) as $p ) {
+				$add( $p . $a . $b );
+			}
+		}
+		// Each ending and beginning on every word in turn, so all words get ideas.
+		$n = max( count( $suffixes ), count( $prefixes ) );
+		for ( $k = 0; $k < $n; $k++ ) {
+			foreach ( $words as $w ) {
+				if ( isset( $suffixes[ $k ] ) ) {
+					$add( $w . $suffixes[ $k ] );
+				}
+				if ( isset( $prefixes[ $k ] ) ) {
+					$add( $prefixes[ $k ] . $w );
+				}
 			}
 		}
 		$add( $main );
