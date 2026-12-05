@@ -1,0 +1,96 @@
+# Domain registration: build plan
+
+Domain Brothers sells new domain registrations under its own name. Host IT Smart's WHMCS 8.4
+(manage.hostitsmart.com) and ResellerClub do the registering, hidden from customers. Source:
+Host IT Smart's "White-Label Domain Registration: Developer Build Guide" (33 pages). The steps
+we sent Host IT Smart are in `docs/DOMAIN_REGISTRATION_HOSTITSMART_STEPS.md`.
+
+## How the guide maps onto this site
+
+| Guide | Here |
+|---|---|
+| Laravel app with its own database | Plugin modules in `db-custom-blocks/`, our own `wp_db_dr_*` tables |
+| `.env` values | Tools > Domain registration (option `db_dr_settings`); keys in non-autoloaded options or `wp-config.php` constants |
+| Own login, password reset, 2FA | Existing accounts: e-mail sign-in codes, `db_wl` cookie, Turnstile |
+| Razorpay (INR, UPI) | Stripe (USD): PaymentIntent, then `AddInvoicePayment` with `transid` = PaymentIntent ID |
+| Laravel queue and scheduler | WP cron, driven by a server cron calling `wp-cron.php` every minute (`DISABLE_WP_CRON` is set) |
+| Mailer | Site mailer (SendGrid/SMTP); WHMCS customer e-mails switched off per client |
+| GST invoice PDF | Invoice PDF with our seller block (legal name, tax ID, address from settings) |
+
+Rules carried over unchanged:
+
+- only the 24 allowed commands;
+- never send `AcceptOrder`, `DomainRegister`, `DomainRenew`, `DomainTransfer`, `CancelOrder` or
+  `DeleteClient`;
+- WHMCS registers the domain itself when the invoice becomes Paid;
+- writes are never retried automatically;
+- every domain or invoice action checks that it belongs to the signed-in customer
+  (`ownedDomain` / `ownedInvoice`);
+- no Host IT Smart or WHMCS text ever reaches a customer.
+
+## Milestones
+
+| # | Milestone | Status | Accepted when |
+|---|---|---|---|
+| 1 | **Foundation**: settings screen, guarded API wrapper, health check, activity log, offline tests | **Built (3.150.64)**: `db-domainreg-block.php`, `db-domainreg-lib.php`, `tests/domainreg/domainreg-test.php` | Test connection is green on staging and live; secrets never printed or logged |
+| 2 | **Accounts to WHMCS clients**: first purchase creates the client (`AddClient` in our group, owned by the owner user, `noemail`); notice contact (`AddContact`); `UpdateClient` turns off WHMCS e-mails; profile changes sync | Next | Test client in the Domain Brothers group, owned by the owner user, receives zero WHMCS e-mails |
+| 3 | **Search and pricing**: `/register-a-domain/` page, `DomainWhois` for the promoted extensions, prices from `GetTLDPricing` (cached 1 hour), per-IP rate limit | | Prices match the WHMCS admin; 8 extensions checked in under 3 s |
+| 4 | **Cart and checkout**: cart in our table, contact details and .ca fields, `AddOrder` once per checkout (lock + stored order ID), `GetInvoice` for the real total | | One order and one invoice per checkout, even with double clicks and timeouts |
+| 5 | **Payments**: Stripe PaymentIntent for the invoice total; the webhook records `AddInvoicePayment` exactly once; reconcile job for missed webhooks | | Invoice Paid exactly once; a closed browser is still recorded by the webhook |
+| 6 | **My domains**: list, name servers, WHOIS contacts, lock, EPP code, auto-renew (`UpdateClientDomain`), renewals as invoices | | Every action works on a test domain; ownership tests pass |
+| 7 | **Billing**: invoice list and PDF with our seller block | | PDF totals match WHMCS; no Host IT Smart text |
+| 8 | **E-mails and sync**: our templates (order received, registered, renewal due, expiry); hourly sync of domain and invoice status | | Each template fires once; zero WHMCS e-mails in the test inbox |
+| 9 | **Hardening**: guide section 15 checklist, section 16 review, section 17.4 test scenarios, launch on staging WHMCS first | | All scenarios pass on the staging WHMCS |
+
+About 6–7 weeks after Host IT Smart sends the values. Milestones 2–9 need the staging API
+(Part B item 11 of the steps) to test without registering real names.
+
+## What is built (milestone 1)
+
+**Tools > Domain registration** (`manage_options` only)
+
+- **Status:** selling on or off, the environment in use, the last staging and live checks, and
+  the list of items still missing before launch.
+- **Buttons:** test the staging or live connection (`GetCurrencies`, read-only); check this
+  server's outgoing IP (for the allow-list); create the owner user once (`AddUser`).
+- **Connection:**
+  - staging or live switch;
+  - API address for each;
+  - identifier and secret for each, as password fields that are never filled back in. Leave a
+    field blank to keep the saved value; tick Remove to delete it.
+- **WHMCS set-up:** client group ID, owner user ID, USD currency ID (the IDs from the last test
+  are listed), payment method system name, notices mailbox.
+- **What we sell:** extensions sold, promoted extensions, default name servers (2 to 5).
+- **Invoices:** legal name, tax ID, address.
+- **Switch:** refuses to turn on until every launch item is set.
+- **Activity log:** the last 200 API calls (time, environment, command, result, HTTP status,
+  duration, message), with credentials and personal data removed.
+
+**`db_dr_call( $action, $params )`** is the only way to reach WHMCS. Its guards:
+
+- allow-list and forbidden list;
+- writes refused while switched off (except `AddUser`);
+- reads repeated once after a network error, writes never;
+- the same write is blocked for 60 seconds;
+- after a write with no answer, the outcome is reported as unknown and the write is locked for
+  10 minutes;
+- 25-second timeout, TLS verified, no redirects followed;
+- messages are scrubbed of secrets and e-mail addresses before logging.
+
+**Health:** hourly cron `db_dr_hourly` once an address and keys are saved. If registration is on
+and the last check failed, a notice appears on every admin screen.
+
+**Secrets:** options `db_dr_{live,staging}_{identifier,secret}` (not autoloaded), or the
+constants `DB_DR_LIVE_IDENTIFIER`, `DB_DR_LIVE_SECRET`, `DB_DR_STAGING_IDENTIFIER` and
+`DB_DR_STAGING_SECRET` in `wp-config.php`, which win (recommended for production).
+
+## Open risks
+
+| Risk | Plan |
+|---|---|
+| ICANN RAA 3.12.2/3.12.3: as a reseller we must show registrant rights and responsibilities, and pass on the registrar's terms | Links on checkout and in the order e-mail; ask Host IT Smart for ResellerClub's reseller terms |
+| No DNS hosting API among the 24 commands | Customers set name servers only; DNS records stay with their DNS host (state this on the product page) |
+| WHMCS 8.4 end of life | Their upgrade plan (steps item 15); our wrapper only uses long-standing commands |
+| Shared hosting outgoing IP can change | Recheck with the admin button after hosting changes; the health check shows "Invalid IP" with a hint |
+| .ca needs CIRA fields and Canadian presence | Collect legal type and the agreement at checkout; field list from Host IT Smart (item 10) |
+| Production server IP not final (production is being moved) | Send it to Host IT Smart before launch; launch on staging WHMCS first |

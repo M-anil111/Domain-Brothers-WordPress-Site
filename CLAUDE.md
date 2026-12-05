@@ -19,6 +19,7 @@ theme) is not edited.
 | Seller marketplace phase 1 ("list your domains with us") | `db-seller-block.php` (pages `/sell-your-domains/`, `/seller/`, `/seller-agreement/`, admin Tools > Seller listings, hourly DNS check) and `db-seller-lib.php` (rules, tested offline). On only when option `db_seller_on` is `1`, or on staging when the option is unset. Plan and status: `MARKETPLACE_PLAN.md` |
 | Offers, checkout, payment plans | `db-offers-block.php`, `db-offer-template.php`, `db-stripe-block.php`, `db-plan-lifecycle-block.php`, `db-orders-block.php` |
 | Stripe Connect (seller payouts) | `db-connect-block.php`: V2 connected accounts (recipient, US sellers), hosted onboarding on the seller's Sales and payouts tab, thin account events at `/wp-json/db/v1/stripe-connect-webhook`, platform products, storefront `/connect-store/`, destination charges with an application fee. Uses the bundled official SDK `vendor/stripe-php` (v23.1.0, API 2026-11-18.endive). Admin: Tools > Stripe Connect |
+| Domain registration (white-label, Host IT Smart WHMCS backend; phase 1 built, selling off) | `db-domainreg-block.php` (Tools > Domain registration: keys, IDs, extensions, invoice details, on/off switch, connection test, owner user, outgoing IP, redacted API log; hourly health check) and `db-domainreg-lib.php` (command allow-list, never-retry and forbidden commands, validation, tested offline). Every WHMCS call goes through `db_dr_call()`. Plan: `docs/DOMAIN_REGISTRATION_PLAN.md`; steps sent to Host IT Smart: `docs/DOMAIN_REGISTRATION_HOSTITSMART_STEPS.md` |
 | Accounts, wishlist, alerts | `db-account-block.php`, `db-wishlist-block.php` |
 | Service pages and forms | `db-service-art-block.php`, `db-handles-block.php` (social handle pages), `db-transfer-block.php` (EPP codes, encrypted), `db-form-entries-block.php` (copy of every form submission) |
 | Blog and news | `db-article-block.php` (post layout, TOC, CTAs), `db-news-block.php`, `db-index-policy-block.php` |
@@ -90,6 +91,7 @@ Manager.
 |---|---|
 | Stripe keys (`db_stripe_live_pub_key`, `db_stripe_live_sec_key`, `db_stripe_test_pub_key`, `db_stripe_test_sec_key`) and webhook secrets (`db_stripe_wh_secret_live`, `db_stripe_wh_secret_test`) | WordPress options, set in WP Admin |
 | Stripe Connect event destination signing secrets (`db_connect_wh_secret_test`, `db_connect_wh_secret_live`) | WordPress options, saved by Tools > Stripe Connect |
+| WHMCS API identifier and secret for domain registration (`db_dr_live_identifier`, `db_dr_live_secret`, `db_dr_staging_identifier`, `db_dr_staging_secret`) | WordPress options saved by Tools > Domain registration, or constants `DB_DR_LIVE_IDENTIFIER`, `DB_DR_LIVE_SECRET`, `DB_DR_STAGING_IDENTIFIER`, `DB_DR_STAGING_SECRET` in `wp-config.php` (constants win) |
 | SendGrid API key (`db_sg_api_key`) | WordPress option |
 | SMTP password (`DB_SMTP_PASS`) | constant in `wp-config.php` |
 | Domain index key (`DB_DOMAIN_INDEX_KEY`) | constant in `wp-config.php` |
