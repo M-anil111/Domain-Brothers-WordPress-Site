@@ -164,6 +164,12 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			. '.dbl-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}.dbl-steps li{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1px solid var(--dbl-line);border-radius:12px;background:#fff}'
 			. '.dbl-steps h3{margin:0 0 2px;font-size:17px}.dbl-steps p{margin:0;color:var(--dbl-mute)}'
 			. '.dbl-n{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--dbl-ink);color:#fff;font-weight:700}'
+			// The theme colours headings, paragraphs and inputs; state ours explicitly.
+			. '.dbl .dbl-band-h{color:#fff!important}.dbl .dbl-eyebrow{color:var(--dbl-lime)!important}.dbl .dbl-chips li{color:#fff!important}.dbl .dbl-chips small{color:#d5dbe3}'
+			. '.dbl .dbl-search input{border:0!important;box-shadow:none!important;background:#fff!important;color:var(--dbl-ink)!important;margin:0}'
+			. '.dbl .dbl-search button{background:var(--dbl-lime)!important;color:var(--dbl-ink)!important;margin:0}'
+			. '.dbl .dbl-h,.dbl .dbl-card h3,.dbl .dbl-steps h3{color:var(--dbl-ink)!important}'
+			. '@media(min-width:900px){.dbl-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}}'
 			. '.dbl-faq{border-bottom:1px solid var(--dbl-line)}.dbl-faq summary{cursor:pointer;padding:16px 4px;font-weight:600;font-size:17px;list-style-position:outside}.dbl-faq p{margin:0 4px 16px;color:var(--dbl-mute);max-width:70ch}'
 			. '</style>';
 	}
