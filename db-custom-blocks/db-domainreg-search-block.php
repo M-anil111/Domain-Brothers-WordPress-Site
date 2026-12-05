@@ -138,6 +138,28 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 			}
 		}
 
+		// On the registration page: the same word on the extensions we offer, from registry
+		// data (DNS first, cached), with no prices until the price list exists.
+		if ( $inline ) {
+			$tlds = function_exists( 'db_dr_typeahead_tlds' ) ? db_dr_typeahead_tlds() : array( '.com', '.net', '.org', '.co', '.ca', '.io' );
+			$rows = '';
+			foreach ( $tlds as $t ) {
+				$n = $sld . $t;
+				if ( 'domain' === $in['kind'] && $n === $in['name'] ) {
+					continue;
+				}
+				$st   = db_dr_search_rdap_status( $n );
+				$dot  = strpos( $n, '.' );
+				$nm   = esc_html( substr( $n, 0, $dot ) ) . '<b>' . esc_html( substr( $n, $dot ) ) . '</b>';
+				$rows .= '<li class="dbrw dbrw--' . ( 'free' === $st ? 'available' : ( 'taken' === $st ? 'unavailable' : 'unknown' ) ) . '"><div class="dbrw-main"><p class="dbrw-name">' . $nm . '</p>'
+					. '<p class="dbrw-note"><span class="dbrw-state">' . ( 'free' === $st ? 'Looks available' : ( 'taken' === $st ? 'Taken' : 'Could not check right now' ) ) . '</span></p></div>'
+					. ( 'free' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to register it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : ( 'taken' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to acquire it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : '' ) )
+					. '</li>';
+			}
+			$h .= '<ul class="dbrw-strip" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
+			$h .= '' !== $rows ? '<ul class="dbrw-list">' . $rows . '</ul>' : '';
+		}
+
 		// Premium names from our marketplace with the same word.
 		$cands = array();
 		foreach ( array( '.com', '.ca', '.net', '.org', '.io', '.co' ) as $t ) {
@@ -164,7 +186,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 			array_unshift( $ideas, '<a href="' . esc_url( $sq( $sld . '.com' ) ) . '">' . esc_html( $sld . '.com' ) . '</a>', '<a href="' . esc_url( $sq( $sld . '.ca' ) ) . '">' . esc_html( $sld . '.ca' ) . '</a>' );
 		}
 		$h .= '<h2>Similar names to check</h2><p class="dbse-ideas">' . implode( ' ', $ideas ) . '</p>';
-		return $h . ( $inline ? '' : db_dr_search_empty_form( 'domain' === $in['kind'] ? $in['name'] : $sld ) . db_dr_search_empty_more() ) . '</section>';
+		return $h . ( $inline ? ( function_exists( 'db_dr_results_faq_html' ) ? db_dr_results_faq_html() : '' ) : db_dr_search_empty_form( 'domain' === $in['kind'] ? $in['name'] : $sld ) . db_dr_search_empty_more() ) . '</section>';
 	}
 
 	/**

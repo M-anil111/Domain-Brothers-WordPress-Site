@@ -574,29 +574,58 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 		}
 		$in_cart = function_exists( 'db_dr_cart' ) ? wp_list_pluck( db_dr_cart(), 'd' ) : array();
 		$added   = isset( $_GET['added'] ) ? strtolower( sanitize_text_field( wp_unslash( $_GET['added'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
-		$button  = function ( $row, $big = false ) use ( $in_cart, $q ) {
+		$popular = (array) db_dr_settings()['promoted_tlds'];
+		$cart_i  = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h2l2.200 9.500h10.300L19.500 9H8"/><circle cx="9.500" cy="19" r="1.200"/><circle cx="16.500" cy="19" r="1.200"/><path d="M14 2.500v5M11.500 5h5"/></svg>';
+		$more_i  = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 5.700"/><path d="M20 5v6h-6"/></svg>';
+		// "acme" + ".com": the extension is shown in the accent colour.
+		$name = function ( $d ) {
+			$dot = strpos( $d, '.' );
+			return false === $dot ? esc_html( $d ) : esc_html( substr( $d, 0, $dot ) ) . '<b>' . esc_html( substr( $d, $dot ) ) . '</b>';
+		};
+		$more = function ( $d ) use ( $more_i ) {
+			$sld = (string) strtok( $d, '.' );
+			return '<a class="dbrw-more" href="' . esc_url( db_dr_url( 'namegen', array( 'kw' => $sld ) ) ) . '">' . $more_i . ' More like this<span class="screen-reader-text"> ' . esc_html( $d ) . '</span></a>';
+		};
+		// Square cart button, or a tick when the name is already in the cart.
+		$button = function ( $row, $big = false ) use ( $in_cart, $q, $cart_i ) {
 			if ( in_array( $row['domain'], $in_cart, true ) ) {
-				return '<a class="dbdr-btn dbdr-btn--in' . ( $big ? ' dbdr-btn--lg' : '' ) . '" href="' . esc_url( db_dr_url( 'cart' ) ) . '"><span aria-hidden="true">&#10003;</span> In cart</a>';
+				return $big
+					? '<a class="dbdr-btn dbdr-btn--in dbdr-btn--lg" href="' . esc_url( db_dr_url( 'cart' ) ) . '"><span aria-hidden="true">&#10003;</span> In cart</a>'
+					: '<a class="dbrw-cart is-in" href="' . esc_url( db_dr_url( 'cart' ) ) . '" aria-label="' . esc_attr( $row['domain'] . ' is in your cart. View cart' ) . '"><span aria-hidden="true">&#10003;</span></a>';
 			}
 			return '<form method="post" action="' . esc_url( db_dr_url() ) . '" class="dbdr-addf">' . db_dr_form_fields( 'add' )
 				. '<input type="hidden" name="dbdr_domain" value="' . esc_attr( $row['domain'] ) . '"><input type="hidden" name="back" value="' . esc_attr( $q ) . '">'
-				. '<button type="submit" class="dbdr-btn' . ( $big ? ' dbdr-btn--lg' : '' ) . '">Add to cart<span class="screen-reader-text"> ' . esc_html( $row['domain'] ) . '</span></button></form>';
+				. ( $big
+					? '<button type="submit" class="dbdr-btn dbdr-btn--lg">Get it<span class="screen-reader-text">: add ' . esc_html( $row['domain'] ) . ' to cart</span></button>'
+					: '<button type="submit" class="dbrw-cart" aria-label="' . esc_attr( 'Add ' . $row['domain'] . ' to cart' ) . '">' . $cart_i . '</button>' )
+				. '</form>';
 		};
 		$price = function ( $row ) {
-			$per = 1 === (int) $row['price_years'] ? '/yr' : ' for ' . (int) $row['price_years'] . ' years';
-			return '<span class="dbdr-price">' . esc_html( db_dr_money( $row['price'] ) ) . '<small>' . esc_html( $per ) . '</small></span>'
-				. ( null !== $row['renew'] ? '<span class="dbdr-renew">Renews at ' . esc_html( db_dr_money( $row['renew'] ) ) . '/yr</span>' : '' );
+			$per = 1 === (int) $row['price_years'] ? 'for first year' : 'for ' . (int) $row['price_years'] . ' years';
+			return '<p class="dbrw-price"><b>' . esc_html( db_dr_money( $row['price'] ) ) . '</b> ' . esc_html( $per ) . '</p>'
+				. ( null !== $row['renew'] ? '<p class="dbrw-note">Renews at ' . esc_html( db_dr_money( $row['renew'] ) ) . '/yr</p>' : '' );
+		};
+		// Premium listing: Buy now at its price, the longest payment plan per month, or an offer.
+		$prem_buy = function ( $row ) {
+			if ( 'standard' === $row['state'] ) {
+				$h = '<a class="dbdr-btn dbrw-buy" href="' . esc_url( $row['url'] ) . '">Buy ' . esc_html( '$' . number_format( (float) $row['price'], 0 ) ) . '<span class="screen-reader-text"> ' . esc_html( $row['domain'] ) . '</span></a>';
+				if ( function_exists( 'db_plan_terms' ) && function_exists( 'db_plan_total_cents' ) ) {
+					$terms = array_map( 'intval', (array) db_plan_terms() );
+					$m     = $terms ? max( $terms ) : 0;
+					if ( $m > 1 ) {
+						$h .= '<a class="dbdr-btn dbdr-btn--ghost dbrw-buy" href="' . esc_url( $row['url'] ) . '">' . esc_html( db_dr_money( db_plan_total_cents( (float) $row['price'], $m ) / 100 / $m ) ) . '/mo<span class="screen-reader-text"> for ' . (int) $m . ' months, ' . esc_html( $row['domain'] ) . '</span></a>';
+					}
+				}
+				return $h;
+			}
+			return '<a class="dbdr-btn dbrw-buy" href="' . esc_url( $row['offer_url'] ) . '">Make an offer<span class="screen-reader-text"> on ' . esc_html( $row['domain'] ) . '</span></a>'
+				. '<a class="dbdr-btn dbdr-btn--ghost dbrw-buy" href="' . esc_url( $row['url'] ) . '">Details<span class="screen-reader-text"> of ' . esc_html( $row['domain'] ) . '</span></a>';
+		};
+		$prem_row = function ( $row ) use ( $name, $more, $prem_buy ) {
+			return '<li class="dbrw dbrw--premium"><div class="dbrw-main"><p class="dbrw-tags"><span class="dbrw-tag dbrw-tag--prem">Premium</span> <span class="dbrw-tag dbrw-tag--ok">Sold by Domain Brothers</span></p>'
+				. '<p class="dbrw-name">' . $name( $row['domain'] ) . '</p>' . $more( $row['domain'] ) . '<div class="dbrw-buys">' . $prem_buy( $row ) . '</div></div></li>';
 		};
 
-		$prem_buy = function ( $row, $big = false ) {
-			$lg = $big ? ' dbdr-btn--lg' : '';
-			if ( 'standard' === $row['state'] ) {
-				return '<span class="dbdr-price">' . esc_html( db_dr_money( $row['price'] ) ) . '</span><a class="dbdr-btn' . $lg . '" href="' . esc_url( $row['url'] ) . '">Buy now<span class="screen-reader-text"> ' . esc_html( $row['domain'] ) . '</span></a>'
-					. '<a class="dbdr-link" href="' . esc_url( $row['offer_url'] ) . '">Make an offer</a>';
-			}
-			return '<span class="dbdr-price dbdr-price--offer">Open to offers</span><a class="dbdr-btn' . $lg . '" href="' . esc_url( $row['offer_url'] ) . '">Make an offer<span class="screen-reader-text"> on ' . esc_html( $row['domain'] ) . '</span></a>'
-				. '<a class="dbdr-link" href="' . esc_url( $row['url'] ) . '">Details</a>';
-		};
 		$h = '<div class="dbdr-results" aria-live="polite">';
 		if ( '' !== $added && in_array( $added, $in_cart, true ) ) {
 			$h .= '<p class="dbdr-flash dbdr-flash--ok" role="status">' . esc_html( $added ) . ' is in your cart.</p>';
@@ -607,17 +636,18 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 		$rows  = $r['results'];
 		$first = array_shift( $rows );
 		if ( $first ) {
-			$d = esc_html( $first['domain'] );
 			if ( 'premium' === $first['status'] ) {
-				$h .= '<div class="dbdr-hero dbdr-hero--prem"><p class="dbdr-hero-k"><span class="dbdr-badge">Premium</span> Exact match · Available from Domain Brothers</p><p class="dbdr-hero-name">' . $d . '</p>'
-					. '<p class="dbdr-hero-sub">An established name sold by Domain Brothers, with a secure transfer' . ( 'standard' === $first['state'] ? ' and payment plans' : '' ) . '.</p><div class="dbdr-hero-buy">' . $prem_buy( $first, true ) . '</div></div>';
+				$h .= '<div class="dbhx dbhx--prem"><p class="dbrw-tags"><span class="dbrw-tag dbrw-tag--prem">Premium</span> <span class="dbrw-tag dbrw-tag--ok">Exact match</span></p><p class="dbhx-name">' . $name( $first['domain'] ) . '</p>'
+					. '<p class="dbrw-note">An established name sold by Domain Brothers, with a secure transfer' . ( 'standard' === $first['state'] ? ' and payment plans' : '' ) . '.</p><div class="dbrw-buys">' . $prem_buy( $first ) . '</div></div>';
 			} elseif ( 'available' === $first['status'] ) {
-				$h .= '<div class="dbdr-hero dbdr-hero--ok"><p class="dbdr-hero-k">Exact match · Available</p><p class="dbdr-hero-name">' . $d . '</p><div class="dbdr-hero-buy">' . $price( $first ) . $button( $first, true ) . '</div></div>';
+				$h .= '<div class="dbhx dbhx--ok"><p class="dbrw-tags"><span class="dbrw-tag dbrw-tag--gold">Exact match</span> <span class="dbrw-tag dbrw-tag--ok">Available</span></p><p class="dbhx-name">' . $name( $first['domain'] ) . '</p>'
+					. '<div class="dbhx-buy"><div><p class="dbhx-price"><b>' . esc_html( db_dr_money( $first['price'] ) ) . '</b> ' . ( 1 === (int) $first['price_years'] ? 'for first year' : 'for ' . (int) $first['price_years'] . ' years' ) . '</p>'
+					. ( null !== $first['renew'] ? '<p class="dbrw-note">Renews at ' . esc_html( db_dr_money( $first['renew'] ) ) . '/yr</p>' : '' ) . '</div>' . $button( $first, true ) . '</div></div>';
 			} elseif ( 'unavailable' === $first['status'] ) {
-				$h .= '<div class="dbdr-hero dbdr-hero--taken"><p class="dbdr-hero-k">Exact match · Taken</p><p class="dbdr-hero-name">' . $d . '</p><p>Someone already owns this name. Our brokers can contact the owner for you, confidentially.</p>'
+				$h .= '<div class="dbhx dbhx--taken"><p class="dbrw-tags"><span class="dbrw-tag">Exact match</span> <span class="dbrw-tag">Taken</span></p><p class="dbhx-name">' . $name( $first['domain'] ) . '</p><p class="dbrw-note">Someone already owns this name. Our brokers can contact the owner for you, confidentially.</p>'
 					. '<a class="dbdr-btn dbdr-btn--ghost" href="' . esc_url( add_query_arg( 'domain', $first['domain'], home_url( '/acquire-premium-domain/' ) ) ) . '">Ask us to acquire it</a></div>';
 			} else {
-				$h .= '<div class="dbdr-hero"><p class="dbdr-hero-name">' . $d . '</p><p>We could not check this name right now. Please try again in a minute.</p></div>';
+				$h .= '<div class="dbhx"><p class="dbhx-name">' . $name( $first['domain'] ) . '</p><p class="dbrw-note">We could not check this name right now. Please try again in a minute.</p></div>';
 			}
 			// "Get them all": the exact name and its other available extensions in one click.
 			$all = in_array( $first['status'], array( 'available', 'premium' ), true ) ? db_dr_results_bundle( $r['results'], $in_cart ) : array( 'names' => array() );
@@ -632,8 +662,9 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 				$h .= '<button type="submit" class="dbdr-btn">Add all ' . (int) $n . ' for ' . esc_html( db_dr_money( $all['total'] ) ) . '<small>/yr</small></button></form>';
 			}
 		}
+		// What holds for every order (a strip that scrolls sideways on phones).
+		$h .= '<ul class="dbrw-strip" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
 		if ( $rows ) {
-			$h .= '<h3 class="dbdr-sub">More options</h3>';
 			// Filter chips by extension and availability, in the browser (no extra requests).
 			$exts = array();
 			foreach ( $rows as $row ) {
@@ -647,21 +678,26 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 				foreach ( array_slice( $exts, 0, 8 ) as $e ) {
 					$h .= '<button type="button" aria-pressed="false" data-x="' . esc_attr( $e ) . '">' . esc_html( $e ) . '</button>';
 				}
-				$h .= '</div><script>(function(){var g=document.querySelector(".dbsr-filt");if(!g){return;}var items=[].slice.call(document.querySelectorAll(".dbdr-results .dbdr-list:not(.dbdr-list--prem) .dbdr-item"));'
+				$h .= '</div><script>(function(){var g=document.querySelector(".dbsr-filt");if(!g){return;}var items=[].slice.call(document.querySelectorAll(".dbdr-results .dbrw-list--main .dbrw"));'
 					. '[].forEach.call(g.querySelectorAll("button"),function(b){b.addEventListener("click",function(){var x=b.dataset.x;[].forEach.call(g.querySelectorAll("button"),function(o){o.classList.toggle("is-on",o===b);o.setAttribute("aria-pressed",o===b?"true":"false");});'
-					. 'items.forEach(function(it){var n=(it.querySelector(".dbdr-name")||{}).textContent||"";it.hidden=!(x===""||(x==="avail"?it.classList.contains("dbdr-available")||it.classList.contains("dbdr-premium"):n.slice(-x.length)===x));});});});})();</script>';
+					. 'items.forEach(function(it){var n=(it.querySelector(".dbrw-name")||{}).textContent||"";it.hidden=!(x===""||(x==="avail"?it.classList.contains("dbrw--available")||it.classList.contains("dbrw--premium"):n.slice(-x.length)===x));});});});})();</script>';
 			}
-			$h .= '<ul class="dbdr-list">';
+			$h .= '<ul class="dbrw-list dbrw-list--main">';
 			foreach ( $rows as $row ) {
-				$h .= '<li class="dbdr-item dbdr-' . esc_attr( $row['status'] ) . '"><span class="dbdr-name">' . esc_html( $row['domain'] ) . '</span>';
 				if ( 'premium' === $row['status'] ) {
-					$h .= '<span class="dbdr-badge">Premium</span>' . $prem_buy( $row );
-				} elseif ( 'available' === $row['status'] ) {
-					$h .= $price( $row ) . $button( $row );
+					$h .= $prem_row( $row );
+					continue;
+				}
+				$tld = (string) strstr( $row['domain'], '.' );
+				$h  .= '<li class="dbrw dbrw--' . esc_attr( $row['status'] ) . '"><div class="dbrw-main">'
+					. ( in_array( $tld, $popular, true ) && 'available' === $row['status'] ? '<p class="dbrw-tags"><span class="dbrw-tag dbrw-tag--ok">Popular</span></p>' : '' )
+					. '<p class="dbrw-name">' . $name( $row['domain'] ) . '</p>';
+				if ( 'available' === $row['status'] ) {
+					$h .= $price( $row ) . $more( $row['domain'] ) . '</div>' . $button( $row );
 				} elseif ( 'unavailable' === $row['status'] ) {
-					$h .= '<span class="dbdr-state">Taken</span><a class="dbdr-link" href="' . esc_url( add_query_arg( 'domain', $row['domain'], home_url( '/acquire-premium-domain/' ) ) ) . '">Ask us to acquire it</a>';
+					$h .= '<p class="dbrw-note">Taken. <a href="' . esc_url( add_query_arg( 'domain', $row['domain'], home_url( '/acquire-premium-domain/' ) ) ) . '">Ask us to acquire it</a></p></div>';
 				} else {
-					$h .= '<span class="dbdr-state">Could not check right now</span>';
+					$h .= '<p class="dbrw-note">Could not check right now</p></div>';
 				}
 				$h .= '</li>';
 			}
@@ -671,9 +707,9 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			$h .= '<p class="dbdr-msg">New registrations are unavailable right now. ' . esc_html( $r['reg_error'] ) . '</p>';
 		}
 		if ( ! empty( $r['premium'] ) ) {
-			$h .= '<h3 class="dbdr-sub">Premium domains for &ldquo;' . esc_html( $r['sld'] ) . '&rdquo;</h3><p class="dbdr-help">Established names from our marketplace. Bought with Buy now or an offer, then transferred to you.</p><ul class="dbdr-list dbdr-list--prem">';
+			$h .= '<h3 class="dbdr-sub">Premium domains for &ldquo;' . esc_html( $r['sld'] ) . '&rdquo;</h3><p class="dbdr-help">Established names from our marketplace. Bought with Buy now or an offer, then transferred to you.</p><ul class="dbrw-list dbrw-list--prem">';
 			foreach ( $r['premium'] as $row ) {
-				$h .= '<li class="dbdr-item dbdr-premium"><span class="dbdr-name">' . esc_html( $row['domain'] ) . '</span><span class="dbdr-badge">Premium</span>' . $prem_buy( $row ) . '</li>';
+				$h .= $prem_row( $row );
 			}
 			$h .= '</ul><p class="dbdr-more"><a href="' . esc_url( home_url( '/all-domains/' ) ) . '">See all premium domains</a></p>';
 		}
@@ -682,9 +718,9 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			foreach ( db_dr_suggestions( $r['sld'] ) as $n ) {
 				$links[] = '<a href="' . esc_url( add_query_arg( 'q', $n, db_dr_url() ) ) . '">' . esc_html( $n ) . '</a>';
 			}
-			$h .= '<p class="dbdr-sugg">Try also: ' . implode( ' · ', $links ) . '</p>';
+			$h .= '<p class="dbdr-sugg">Try also: ' . implode( ' ', $links ) . '</p>';
 		}
-		return $h . '</div>';
+		return $h . ( function_exists( 'db_dr_results_faq_html' ) ? db_dr_results_faq_html() : '' ) . '</div>';
 	}
 
 	/**

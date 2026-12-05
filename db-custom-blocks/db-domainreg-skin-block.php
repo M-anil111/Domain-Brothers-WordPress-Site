@@ -72,6 +72,24 @@ if ( ! function_exists( 'db_dr_cart_side_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_results_faq_html' ) ) {
+	/**
+	 * Questions under the search results (the same answers as the landing page).
+	 *
+	 * @return string
+	 */
+	function db_dr_results_faq_html() {
+		if ( ! function_exists( 'db_dr_landing_faq' ) ) {
+			return '';
+		}
+		$h = '<section class="dbrw-faqs" aria-labelledby="dbrw-faq-h"><h3 id="dbrw-faq-h">Frequently asked questions</h3>';
+		foreach ( (array) db_dr_landing_faq() as $f ) {
+			$h .= '<details class="dbrw-faq"><summary>' . esc_html( $f[0] ) . '</summary><p>' . esc_html( $f[1] ) . '</p></details>';
+		}
+		return $h . '</section>';
+	}
+}
+
 if ( ! function_exists( 'db_dr_current_heading' ) ) {
 	/**
 	 * Heading for the registration page being shown, or '' to keep its title.
@@ -232,7 +250,47 @@ add_action(
 			. '.dbpf-quick a:hover{border-color:var(--lime)}.dbpf-quick span{font-size:13px;color:var(--mute)}'
 			. '.dbdr-card h3{scroll-margin-top:110px}'
 			. '.dbsr-filt{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.dbdr .dbsr-filt button{min-height:38px;padding:0 14px;border:1px solid #c9ced6;border-radius:999px;background:#fff;color:var(--dk);font-weight:700;cursor:pointer}.dbdr .dbsr-filt button.is-on{background:var(--dk);border-color:var(--dk);color:#fff}'
+			// Results in rows: name, price, term note, "More like this", square cart button.
+			. '.dbrw-list{list-style:none;margin:8px 0 0;padding:0}'
+			. '.dbrw{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:22px 0;border-bottom:1px solid var(--line)}.dbrw[hidden]{display:none}'
+			. '.dbrw-main{min-width:0;flex:1 1 auto}.dbrw-main p{margin:0}'
+			. '.dbdr .dbrw-name,.dbdr .dbhx-name{font-weight:800;color:var(--dk);overflow-wrap:anywhere;letter-spacing:-.01em}'
+			. '.dbdr .dbrw-name{font-size:24px;line-height:1.2}.dbdr .dbhx-name{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:10px 0 12px}'
+			. '.dbrw-name b,.dbhx-name b{font-weight:800;color:#087443}.dbrw--premium .dbrw-name b,.dbhx--prem .dbhx-name b{color:#5b3fd6}'
+			. '.dbrw--unavailable .dbrw-name,.dbrw--unavailable .dbrw-name b,.dbrw--unknown .dbrw-name,.dbrw--unknown .dbrw-name b{color:#667085}'
+			. '.dbdr .dbrw-price{margin-top:8px;font-size:16px;color:var(--mute)}.dbrw-price b{font-size:22px;color:var(--dk);font-variant-numeric:tabular-nums;margin-right:4px}'
+			. '.dbdr .dbrw-note{margin-top:4px;font-size:15px;color:var(--mute)}'
+			. '.dbdr .dbrw-tags{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}'
+			. '.dbrw-tag{display:inline-block;padding:4px 10px;border-radius:6px;background:#eef1f5;color:var(--dk);font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}'
+			. '.dbrw-tag--ok{background:#c9f3e4;color:#064e3b}.dbrw-tag--gold{background:#fdecb0;color:#4a3500}.dbrw-tag--prem{background:#e7e0ff;color:#3b2a94}'
+			. '.dbdr a.dbrw-more{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 12px;border:1px solid #c9ced6;border-radius:999px;font-size:14px;font-weight:600;color:var(--dk)!important;text-decoration:none!important;background:#fff}'
+			. '.dbdr a.dbrw-more:hover{border-color:var(--dk)}'
+			. '.dbdr .dbrw-cart{flex:none;display:grid;place-items:center;width:72px;height:72px;border:2px solid var(--dk);border-radius:12px;background:#fff;color:var(--dk)!important;cursor:pointer;text-decoration:none!important;font-size:26px;transition:background .15s ease,color .15s ease}'
+			. '.dbdr .dbrw-cart:hover,.dbdr .dbrw-cart.is-in{background:var(--dk);color:#fff!important}.dbdr .dbrw-cart:focus-visible{outline:3px solid var(--lime);outline-offset:3px}'
+			. '.dbrw-buys{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}'
+			. '.dbdr a.dbrw-buy{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 24px;border-radius:12px;font-size:18px;font-weight:800;text-decoration:none!important;background:var(--dk);color:#fff!important}'
+			. '.dbdr a.dbrw-buy.dbdr-btn--ghost{background:#fff;color:var(--dk)!important;border:2px solid var(--dk)}'
+			// Exact match card.
+			. '.dbhx{margin:18px 0 14px;padding:clamp(20px,3vw,32px);border:1px solid #c9ced6;border-radius:16px;background:#fff}.dbhx p{margin:0}'
+			. '.dbhx-buy{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px}'
+			. '.dbdr .dbhx-price{font-size:16px;color:var(--mute)}.dbhx-price b{font-size:clamp(30px,4vw,40px);line-height:1;color:var(--dk);font-variant-numeric:tabular-nums;margin-right:6px}'
+			. '.dbdr .dbhx .dbdr-btn--lg{min-height:58px;padding:0 34px;font-size:19px;background:var(--dk)!important;color:#fff!important;border-radius:10px}'
+			. '.dbhx--prem{border-color:#cfc4ff;background:#faf8ff}.dbhx--taken{background:#f9fafb}'
+			// Facts strip.
+			. '.dbrw-strip{list-style:none;display:flex;gap:28px;margin:0 0 6px;padding:16px 18px;border-radius:12px;background:#c9f3e4;color:#064e3b;font-weight:600;overflow-x:auto;white-space:nowrap;scrollbar-width:none}'
+			. '.dbrw-strip::-webkit-scrollbar{display:none}.dbrw-strip li{flex:none;margin:0}.dbrw-strip li:before{content:"\2713";margin-right:8px;font-weight:800}'
+			// Questions.
+			. '.dbrw-faqs{margin:40px 0 0}.dbdr .dbrw-faqs h3{font-size:clamp(24px,3vw,32px);text-align:center;margin:0 0 18px}'
+			. '.dbrw-faq{border-top:1px solid var(--line)}.dbrw-faq:last-child{border-bottom:1px solid var(--line)}'
+			. '.dbrw-faq summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 2px;font-size:18px;font-weight:700;color:var(--dk)}'
+			. '.dbrw-faq summary::-webkit-details-marker{display:none}.dbrw-faq summary:after{content:"";flex:none;width:10px;height:10px;border-right:2px solid var(--dk);border-bottom:2px solid var(--dk);transform:rotate(45deg);transition:transform .2s ease}'
+			. '.dbrw-faq[open] summary:after{transform:rotate(-135deg)}.dbrw-faq summary:focus-visible{outline:3px solid var(--lime);outline-offset:2px}'
+			. '.dbdr .dbrw-faq p{margin:0;padding:0 2px 22px;color:var(--mute);max-width:70ch;line-height:1.6}'
+			. '.dbdr a.dbrw-ask{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--dk);border-radius:10px;font-weight:700;color:var(--dk)!important;text-decoration:none!important;white-space:nowrap;background:#fff}'
+			. '.dbrw-state{font-weight:700;color:#087443}.dbrw--unavailable .dbrw-state{color:#667085}'
+			. '@media(max-width:560px){.dbdr .dbrw-cart{width:64px;height:64px}.dbdr a.dbrw-buy{flex:1 1 auto;padding:0 16px}.dbhx-buy .dbdr-addf,.dbhx-buy .dbdr-btn--lg{width:100%}.dbdr .dbhx .dbdr-btn--lg{width:100%}}'
 			. '@media(prefers-reduced-motion:reduce){.dbdr .dbdr-btn,.dbdr .dbdr-item{transition:none}}'
+			. '@media(prefers-reduced-motion:reduce){.dbdr .dbrw-cart,.dbrw-faq summary:after{transition:none}}'
 			. '</style>';
 	},
 	31
