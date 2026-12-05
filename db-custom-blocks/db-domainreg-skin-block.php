@@ -88,7 +88,7 @@ add_action(
 			// Primary action: lime on navy text, as on the home page.
 			. '.dbdr .dbdr-btn{border-radius:10px;font-weight:700;transition:filter .15s ease,transform .15s ease}'
 			. '.dbdr .dbdr-btn:hover{filter:brightness(1.08)}'
-			. '.dbdr .dbdr-btn--go,.dbdr .dbdr-btn--lg,.dbdr-sum .dbdr-btn--full{background:var(--lime);color:var(--dk)}'
+			. '.dbdr .dbdr-btn--go,.dbdr .dbdr-btn--lg,.dbdr-sum .dbdr-btn--full,.dbdr .dbdr-form .dbdr-btn{background:var(--lime)!important;color:var(--dk)!important}'
 			. '.dbdr-btn--full{display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none}'
 			// Search box: one rounded bar with the button inside.
 			. '.dbdr-form .dbdr-row{position:relative;flex-wrap:nowrap;background:#fff;border:1.5px solid #c9ced6;border-radius:14px;padding:6px;gap:6px}'
