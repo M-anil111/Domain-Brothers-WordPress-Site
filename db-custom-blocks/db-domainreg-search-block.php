@@ -1,0 +1,208 @@
+<?php
+/**
+ * Site search never ends at "Nothing found" (registrar-style search).
+ * Loaded by db-domainreg-block.php.
+ *
+ * The header search sends ?s=<text>&post_type=domain to WordPress's own search,
+ * which only knows our listings, pages and posts. A name we do not list
+ * ("triviamins.com") used to end at the theme's "Nothing Found".
+ *
+ *  - New registrations on: a search for a name or a word goes straight to the
+ *    registration search (exact match, other extensions, premium names, ideas).
+ *  - Off: an empty result shows, instead of "Nothing Found",
+ *      - the exact name's registry status (free to register, or taken, with our brokers),
+ *      - premium names from our marketplace containing the word,
+ *      - similar names to search, and the domain finder.
+ *    Results that do exist are left exactly as they are.
+ *
+ * @package db-custom-blocks
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+// Registrations on: go to the full search, like a registrar.
+add_action(
+	'template_redirect',
+	function () {
+		if ( is_admin() || ! is_search() || is_paged() || ! db_dr_is_on() ) {
+			return;
+		}
+		$s  = (string) get_search_query( false );
+		$in = db_dr_search_intent( $s );
+		$pt = get_query_var( 'post_type' );
+		// A name always; a word only from the domain search (the header), not the blog search.
+		if ( 'domain' === $in['kind'] || ( 'word' === $in['kind'] && ( 'domain' === $pt || array( 'domain' ) === $pt ) ) ) {
+			wp_safe_redirect( db_dr_url( '', array( 'q' => 'domain' === $in['kind'] ? $in['name'] : $in['sld'] ) ), 302 );
+			exit;
+		}
+	},
+	4
+);
+
+if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
+	/**
+	 * 'free', 'taken' or 'unknown' for a name, from its registry. Lookups are cached
+	 * (10 minutes) and capped site-wide, so search spam cannot hammer the registries.
+	 *
+	 * @param string $name Name.
+	 * @return string
+	 */
+	function db_dr_search_rdap_status( $name ) {
+		if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
+			return 'unknown';
+		}
+		$cached = get_transient( 'db_dr_rdap_' . md5( $name ) );
+		if ( ! is_array( $cached ) ) {
+			$n = (int) get_transient( 'db_dr_rdap_budget' );
+			if ( $n >= 120 ) {
+				return 'unknown';
+			}
+			set_transient( 'db_dr_rdap_budget', $n + 1, 10 * MINUTE_IN_SECONDS );
+		}
+		list( $code, ) = db_dr_transfer_rdap( $name, microtime( true ) + 5 );
+		$tld           = strtolower( (string) substr( (string) strrchr( $name, '.' ), 1 ) );
+		if ( 200 === $code ) {
+			return 'taken';
+		}
+		if ( 404 === $code && in_array( $tld, array( 'com', 'net', 'org', 'ca', 'io', 'co', 'info', 'biz', 'app', 'dev', 'xyz' ), true ) ) {
+			return 'free';
+		}
+		return 'unknown';
+	}
+
+	/**
+	 * The "no dead end" panel for a search with no results.
+	 *
+	 * @param string $s Search as typed.
+	 * @return string
+	 */
+	function db_dr_search_empty_html( $s ) {
+		$in   = db_dr_search_intent( $s );
+		$sq   = function ( $q ) {
+			return add_query_arg( array( 's' => $q, 'post_type' => 'domain' ), home_url( '/' ) );
+		};
+		$acq  = function ( $d ) {
+			return add_query_arg( 'domain', $d, home_url( '/acquire-premium-domain/' ) );
+		};
+		$h    = '<section class="dbse" aria-labelledby="dbse-h">';
+		if ( 'text' === $in['kind'] ) {
+			$h .= '<h1 id="dbse-h">No pages match &ldquo;' . esc_html( $s ) . '&rdquo;</h1><p class="dbse-lead">Try fewer words, or search for a domain name such as yourbrand.com.</p>';
+			return $h . db_dr_search_empty_form( '' ) . db_dr_search_empty_more() . '</section>';
+		}
+		$sld = $in['sld'];
+		$h  .= '<h1 id="dbse-h">' . esc_html( 'domain' === $in['kind'] ? $in['name'] : $sld ) . '</h1>';
+
+		// The exact name: free, taken (brokers), or not known.
+		if ( 'domain' === $in['kind'] ) {
+			$st = db_dr_search_rdap_status( $in['name'] );
+			if ( 'free' === $st ) {
+				$h .= '<div class="dbse-hero dbse-hero--ok"><p class="dbse-k">Exact match &middot; Looks available</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p>'
+					. '<p>Nobody has registered this name yet, so it can be registered now as a new domain. It is not one of our premium listings.</p>'
+					. ( db_dr_is_on() ? '<a class="dbse-btn" href="' . esc_url( db_dr_url( '', array( 'q' => $in['name'] ) ) ) . '">Register ' . esc_html( $in['name'] ) . '</a>' : '<p class="dbse-note">New domain registrations at Domain Brothers are coming soon. Until then, any registrar can register it for you.</p>' )
+					. '</div>';
+			} elseif ( 'taken' === $st ) {
+				$h .= '<div class="dbse-hero dbse-hero--taken"><p class="dbse-k">Exact match &middot; Taken</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p>'
+					. '<p>Someone already owns this name and it is not listed for sale with us. Our brokers can contact the owner for you, confidentially, and negotiate a price.</p>'
+					. '<a class="dbse-btn" href="' . esc_url( $acq( $in['name'] ) ) . '">Ask us to acquire it</a></div>';
+			} else {
+				$h .= '<div class="dbse-hero"><p class="dbse-k">Exact match</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p>'
+					. '<p>This name is not one of our listings. If it is already owned, our brokers can contact the owner for you.</p>'
+					. '<a class="dbse-btn dbse-btn--ghost" href="' . esc_url( $acq( $in['name'] ) ) . '">Ask us to acquire it</a></div>';
+			}
+		}
+
+		// Premium names from our marketplace with the same word.
+		$cands = array();
+		foreach ( array( '.com', '.ca', '.net', '.org', '.io', '.co' ) as $t ) {
+			$cands[] = $sld . $t;
+		}
+		$prem = function_exists( 'db_dr_premium_lookup' ) ? db_dr_premium_lookup( $cands, $sld ) : array( 'exact' => array(), 'related' => array() );
+		$list = array_merge( array_values( $prem['exact'] ), $prem['related'] );
+		if ( $list ) {
+			$h .= '<h2>Premium domains with &ldquo;' . esc_html( $sld ) . '&rdquo;</h2><p class="dbse-help">Established names from our marketplace. Buy now, pay over time, or make an offer.</p><ul class="dbse-list">';
+			foreach ( array_slice( $list, 0, 8 ) as $p ) {
+				$h .= '<li><a class="dbse-dn" href="' . esc_url( $p['url'] ) . '">' . esc_html( $p['domain'] ) . '</a>'
+					. ( 'standard' === $p['state'] && $p['price'] > 0 ? '<span class="dbse-price">' . esc_html( db_dr_money( $p['price'] ) ) . '</span><a class="dbse-btn dbse-btn--sm" href="' . esc_url( $p['url'] ) . '">Buy now</a>' : '<span class="dbse-price dbse-price--o">Open to offers</span><a class="dbse-btn dbse-btn--sm" href="' . esc_url( $p['offer_url'] ) . '">Make an offer</a>' )
+					. '</li>';
+			}
+			$h .= '</ul>';
+		}
+
+		// Similar names to try.
+		$ideas = array();
+		foreach ( db_dr_suggestions( $sld, 6 ) as $n ) {
+			$ideas[] = '<a href="' . esc_url( $sq( $n . ( '' !== $in['tld'] ? $in['tld'] : '.com' ) ) ) . '">' . esc_html( $n . ( '' !== $in['tld'] ? $in['tld'] : '.com' ) ) . '</a>';
+		}
+		if ( 'domain' !== $in['kind'] ) {
+			array_unshift( $ideas, '<a href="' . esc_url( $sq( $sld . '.com' ) ) . '">' . esc_html( $sld . '.com' ) . '</a>', '<a href="' . esc_url( $sq( $sld . '.ca' ) ) . '">' . esc_html( $sld . '.ca' ) . '</a>' );
+		}
+		$h .= '<h2>Similar names to check</h2><p class="dbse-ideas">' . implode( ' ', $ideas ) . '</p>';
+		return $h . db_dr_search_empty_form( 'domain' === $in['kind'] ? $in['name'] : $sld ) . db_dr_search_empty_more() . '</section>';
+	}
+
+	/**
+	 * Search again.
+	 *
+	 * @param string $value Prefill.
+	 * @return string
+	 */
+	function db_dr_search_empty_form( $value ) {
+		return '<form class="dbse-form" role="search" method="get" action="' . esc_url( home_url( '/' ) ) . '"><label class="screen-reader-text" for="dbse-q">Search domains</label>'
+			. '<input id="dbse-q" type="search" name="s" value="' . esc_attr( $value ) . '" placeholder="Search a name, for example yourbrand.com" autocomplete="off" spellcheck="false"><input type="hidden" name="post_type" value="domain">'
+			. '<button type="submit" class="dbse-btn">Search</button></form>';
+	}
+
+	/**
+	 * Other ways forward.
+	 *
+	 * @return string
+	 */
+	function db_dr_search_empty_more() {
+		return '<ul class="dbse-more">'
+			. '<li><a href="' . esc_url( home_url( '/find-a-domain/' ) ) . '">Not sure what to search? Try the domain finder</a></li>'
+			. '<li><a href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse all premium domains</a></li>'
+			. '<li><a href="' . esc_url( home_url( '/acquire-premium-domain/' ) ) . '">Want a name someone owns? Our brokers can get it</a></li>'
+			. '</ul>';
+	}
+}
+
+// Empty search result: our panel inside the theme's header and footer.
+add_filter(
+	'template_include',
+	function ( $template ) {
+		global $wp_query;
+		if ( is_admin() || ! is_search() || ! $wp_query instanceof WP_Query || $wp_query->have_posts() || '' === trim( (string) get_search_query( false ) ) ) {
+			return $template;
+		}
+		$file = __DIR__ . '/db-search-empty-template.php';
+		return is_readable( $file ) ? $file : $template;
+	},
+	99
+);
+
+add_action(
+	'wp_head',
+	function () {
+		if ( ! is_search() ) {
+			return;
+		}
+		echo '<style id="dbse-css">'
+			. '.dbse{max-width:880px;margin:0 auto;padding:clamp(28px,5vw,64px) 16px;color:#0a1628}'
+			. '.dbse h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;letter-spacing:-.02em;margin:0 0 18px;word-break:break-all}.dbse h2{font-size:20px;font-weight:800;margin:32px 0 6px}'
+			. '.dbse-lead,.dbse-help{color:#475467;margin:0 0 12px}'
+			. '.dbse-hero{padding:22px;border:2px solid #e3e6ea;border-radius:14px;background:#fff}.dbse-hero p{margin:0 0 12px}.dbse-hero--ok{border-color:#9bd14b;background:#f7fdf0}.dbse-hero--taken{background:#f9fafb}'
+			. '.dbse-k{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#067647}.dbse-hero--taken .dbse-k{color:#6b7280}'
+			. '.dbse-name{font-size:clamp(22px,3.6vw,32px);font-weight:800;word-break:break-all}.dbse-note{font-size:14px;color:#475467}'
+			. '.dbse-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:0;border-radius:8px;background:#0b1f3a;color:#fff!important;font-weight:700;text-decoration:none!important;cursor:pointer}'
+			. '.dbse-btn:focus-visible,.dbse-form input:focus-visible{outline:3px solid #9bd14b;outline-offset:2px}.dbse-btn--ghost{background:#fff;color:#0b1f3a!important;border:1.5px solid #c9ced6}.dbse-btn--sm{min-height:40px;padding:0 14px;font-size:14px}'
+			. '.dbse-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.dbse-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border:1px solid #e3e6ea;border-radius:10px;background:#fff}'
+			. '.dbse-dn{flex:1 1 200px;font-weight:700;font-size:18px;color:#0a1628;word-break:break-all}.dbse-price{font-weight:700;font-variant-numeric:tabular-nums}.dbse-price--o{font-weight:600;color:#475467}'
+			. '.dbse-ideas{display:flex;flex-wrap:wrap;gap:8px}.dbse-ideas a{padding:8px 14px;border:1px solid #c9ced6;border-radius:999px;font-weight:600;text-decoration:none}'
+			. '.dbse-form{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 0}.dbse-form input{flex:1 1 260px;min-height:48px;padding:0 14px;border:1px solid #c9ced6;border-radius:8px;font-size:17px}'
+			. '.dbse-more{margin:20px 0 0;padding-left:20px;display:grid;gap:6px}'
+			. '</style>';
+	},
+	30
+);
