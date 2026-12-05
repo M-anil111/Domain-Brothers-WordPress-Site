@@ -156,7 +156,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 					. ( 'free' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to register it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : ( 'taken' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to acquire it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : '' ) )
 					. '</li>';
 			}
-			$h .= '<ul class="dbrw-strip" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
+			$h .= '<ul class="dbrw-strip" tabindex="0" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
 			$h .= '' !== $rows ? '<ul class="dbrw-list">' . $rows . '</ul>' : '';
 		}
 

@@ -663,7 +663,7 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			}
 		}
 		// What holds for every order (a strip that scrolls sideways on phones).
-		$h .= '<ul class="dbrw-strip" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
+		$h .= '<ul class="dbrw-strip" tabindex="0" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
 		if ( $rows ) {
 			// Filter chips by extension and availability, in the browser (no extra requests).
 			$exts = array();

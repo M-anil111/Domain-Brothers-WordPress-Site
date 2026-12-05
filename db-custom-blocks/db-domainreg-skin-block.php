@@ -250,6 +250,12 @@ add_action(
 			. '.dbpf-quick a:hover{border-color:var(--lime)}.dbpf-quick span{font-size:13px;color:var(--mute)}'
 			. '.dbdr-card h3{scroll-margin-top:110px}'
 			. '.dbsr-filt{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.dbdr .dbsr-filt button{min-height:38px;padding:0 14px;border:1px solid #c9ced6;border-radius:999px;background:#fff;color:var(--dk);font-weight:700;cursor:pointer}.dbdr .dbsr-filt button.is-on{background:var(--dk);border-color:var(--dk);color:#fff}'
+			// Results page: the search bar comes first, in one row with an icon button.
+			. '.dbdr--wide > .dbdr-h,.dbdr--wide .dbdr-form .dbdr-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}'
+			. '.dbdr--wide{padding-top:8px}.dbdr--wide .dbdr-preview{font-size:14px;padding:8px 12px;margin-bottom:12px}'
+			. '.dbdr--wide .dbdr-form .dbdr-row{flex-wrap:nowrap}'
+			. '.dbdr.dbdr--wide .dbdr-form .dbdr-btn{flex:none;width:54px;min-width:54px;padding:0;font-size:0;background:var(--lime) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%230b1f3a%27 stroke-width=%272.4%27 stroke-linecap=%27round%27%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%277%27/%3E%3Cpath d=%27M20 20l-3.500-3.500%27/%3E%3C/svg%3E") center/24px no-repeat!important}'
+			. 'body:has(.dbdr--wide) .entry-header,body:has(.dbdr--wide) .page-header{margin-bottom:8px}'
 			// Results in rows: name, price, term note, "More like this", square cart button.
 			. '.dbrw-list{list-style:none;margin:8px 0 0;padding:0}'
 			. '.dbrw{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:22px 0;border-bottom:1px solid var(--line)}.dbrw[hidden]{display:none}'
