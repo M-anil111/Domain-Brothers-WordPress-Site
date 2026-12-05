@@ -247,6 +247,9 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			. '.dbl .dbl-search button{background:var(--dbl-lime)!important;color:var(--dbl-deep)!important;margin:0}'
 			. '.dbl .dbl-h,.dbl .dbl-t h3,.dbl .dbl-steps h3,.dbl .dbl-tld,.dbl .dbl-price,.dbl .dbl-trust strong,.dbl .dbl-faq summary{color:var(--dbl-ink)!important}'
 			. '.dbl .dbl-t--big a{color:var(--dbl-deep)!important}.dbl .dbl-kicker{color:var(--dbl-lime-d)!important}'
+			. '.dbl li.dbl-t--big h3{color:#fff!important;font-size:clamp(26px,2.800vw,36px)!important}.dbl li.dbl-t--wide h3{font-size:24px!important}'
+			. '.dbl h2.dbl-hero-h{font-size:clamp(34px,5.400vw,68px)!important;line-height:1.02!important;font-weight:800!important}.dbl h2.dbl-h{font-size:clamp(26px,3.400vw,42px)!important;line-height:1.1!important;font-weight:800!important}'
+			. '.dbl .dbl-t h3{font-size:20px!important;font-weight:800!important}.dbl .dbl-steps h3{font-size:19px!important}'
 			. '@media(prefers-reduced-motion:reduce){.dbl *{transition:none!important}.dbl-mock{transform:none}}'
 			. '</style>';
 	}
