@@ -42,9 +42,21 @@ defined( 'ABSPATH' ) || exit;
 
 /* ------------------------------------------------------------------ 1. SDK */
 
-// Another plugin may already have loaded the Stripe SDK; load ours only when it has not.
-if ( ! class_exists( '\Stripe\StripeClient' ) && is_readable( __DIR__ . '/vendor/stripe-php/init.php' ) ) {
-	require_once __DIR__ . '/vendor/stripe-php/init.php';
+// The SDK is several hundred files. It is loaded on first use (db_connect_client()), not on
+// every request: ordinary pages never need it, and a page requested while a plugin update is
+// still copying files must not fail on a half-copied SDK (fatal errors of 2026-12-05).
+if ( ! function_exists( 'db_connect_load_sdk' ) ) {
+	/**
+	 * Load the bundled Stripe SDK unless another plugin already has.
+	 *
+	 * @return bool Whether \Stripe\StripeClient is available.
+	 */
+	function db_connect_load_sdk() {
+		if ( ! class_exists( '\Stripe\StripeClient', false ) && is_readable( __DIR__ . '/vendor/stripe-php/init.php' ) ) {
+			require_once __DIR__ . '/vendor/stripe-php/init.php';
+		}
+		return class_exists( '\Stripe\StripeClient', false );
+	}
 }
 
 /* --------------------------------------------------------- 2. Stripe client */
@@ -67,7 +79,7 @@ if ( ! function_exists( 'db_connect_client' ) ) {
 		if ( null !== $client ) {
 			return $client;
 		}
-		if ( ! class_exists( '\Stripe\StripeClient' ) ) {
+		if ( ! db_connect_load_sdk() ) {
 			return new WP_Error( 'db_connect_sdk', 'The Stripe PHP SDK is missing. Upload the plugin again: it ships in db-custom-blocks/vendor/stripe-php.' );
 		}
 		// PLACEHOLDER: the platform's secret key comes from WP Admin > Stripe Settings.
