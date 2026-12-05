@@ -199,6 +199,9 @@ if ( ! function_exists( 'db_pp_body' ) ) {
 		}
 		$h .= '<div class="dbpp-layout"><nav class="dbpp-toc" aria-label="On this page"><details open><summary>On this page</summary><ol>' . $toc . '</ol></details></nav><div class="dbpp-main">' . $body . '</div></div>';
 
+		/** Extra sections from other modules (domain registration adds how new domains are paid for). */
+		$h .= (string) apply_filters( 'db_pp_extra_html', '' );
+
 		// Next step.
 		$h .= '<section class="dbpp-cta" aria-label="Browse domains"><h2>Ready to choose a name?</h2><a class="dbpp-cta-btn" href="' . $browse . '">Buy a premium domain now</a></section></div>';
 		return $h;

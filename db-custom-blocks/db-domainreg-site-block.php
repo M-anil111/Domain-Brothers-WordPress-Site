@@ -323,23 +323,53 @@ if ( ! function_exists( 'db_dr_page_addition' ) ) {
 	}
 }
 
-add_filter(
-	'the_content',
-	function ( $content ) {
-		if ( is_admin() || ! is_page() || ! in_the_loop() || ! is_main_query() ) {
-			return $content;
-		}
-		$post = get_post();
-		$add  = $post ? db_dr_page_addition( (string) $post->post_name, db_dr_scope() ) : null;
+if ( ! function_exists( 'db_dr_page_addition_html' ) ) {
+	/**
+	 * The addition for the page being shown, with its styles.
+	 *
+	 * @param string $slug Page slug.
+	 * @return array{0:string,1:string}|null Position ('before' | 'after') and HTML.
+	 */
+	function db_dr_page_addition_html( $slug ) {
+		$add = db_dr_page_addition( (string) $slug, db_dr_scope() );
 		if ( ! $add ) {
-			return $content;
+			return null;
 		}
 		$css = '<style>.dbpa{max-width:1320px;margin:0 auto 32px;padding:0 15px}.dbpa h2{font-size:clamp(22px,2.600vw,30px);font-weight:800;margin:0 0 14px}.dbpa-lead{font-size:19px;line-height:1.6;max-width:70ch}'
 			. '.dbpa-cards{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.dbpa-cards li{display:flex;flex-direction:column;gap:8px;padding:24px;border:1px solid #e1e6df;border-radius:20px;background:#fff}'
 			. '.dbpa-cards h3{margin:0;font-size:20px;font-weight:800}.dbpa-cards p{margin:0;color:#4b5563}.dbpa-cards a{margin-top:auto;font-weight:700}</style>';
-		return 'before' === $add[0] ? $add[1] . $css . $content : $content . $add[1] . $css;
-	},
-	12
+		return array( $add[0], $add[1] . $css );
+	}
+}
+
+// Text placed before the page goes in early; text placed after it goes in once the
+// service template (priority 26) has rebuilt the page, or it would be thrown away.
+foreach ( array( 'before' => 12, 'after' => 30 ) as $db_dr_pos => $db_dr_prio ) {
+	add_filter(
+		'the_content',
+		function ( $content ) use ( $db_dr_pos ) {
+			if ( is_admin() || ! is_page() || ! in_the_loop() || ! is_main_query() ) {
+				return $content;
+			}
+			$post = get_post();
+			$add  = $post ? db_dr_page_addition_html( (string) $post->post_name ) : null;
+			if ( ! $add || $add[0] !== $db_dr_pos ) {
+				return $content;
+			}
+			return 'before' === $db_dr_pos ? $add[1] . $content : $content . $add[1];
+		},
+		$db_dr_prio
+	);
+}
+unset( $db_dr_pos, $db_dr_prio );
+
+// Payment terms is drawn by db-payment-plans-block.php, not from a WordPress page.
+add_filter(
+	'db_pp_extra_html',
+	function ( $html ) {
+		$add = db_dr_page_addition_html( 'payment-terms' );
+		return $add ? $html . $add[1] : $html;
+	}
 );
 
 /* ------------------------------------------------ Explore block and schema */
