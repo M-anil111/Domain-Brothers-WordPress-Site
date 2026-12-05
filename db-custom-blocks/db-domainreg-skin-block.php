@@ -72,6 +72,62 @@ if ( ! function_exists( 'db_dr_cart_side_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_current_heading' ) ) {
+	/**
+	 * Heading for the registration page being shown, or '' to keep its title.
+	 *
+	 * @return string Plain text.
+	 */
+	function db_dr_current_heading() {
+		static $memo = null;
+		if ( null !== $memo ) {
+			return $memo;
+		}
+		$memo = '';
+		$pid  = (int) get_option( 'db_dr_page_id' );
+		if ( ! $pid || ! is_page( $pid ) || ! function_exists( 'db_dr_current_view' ) ) {
+			return $memo;
+		}
+		$q    = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$memo = db_dr_view_heading( db_dr_current_view(), $q );
+		return $memo;
+	}
+}
+
+// The page title (the theme's H1 and the breadcrumb) names the view: "Your cart",
+// "My domains", "Results for brightcoffee", instead of "Register a domain" on every step.
+add_filter(
+	'the_title',
+	function ( $title, $id = 0 ) {
+		if ( is_admin() || (int) $id !== (int) get_option( 'db_dr_page_id' ) || (int) get_queried_object_id() !== (int) $id ) {
+			return $title;
+		}
+		$h = db_dr_current_heading();
+		return '' !== $h ? esc_html( $h ) : $title;
+	},
+	20,
+	2
+);
+
+// The view's own top heading would repeat the new H1: drop it when it is the same words.
+add_filter(
+	'do_shortcode_tag',
+	function ( $out, $tag ) {
+		if ( 'db_domain_register' !== $tag || ! is_string( $out ) ) {
+			return $out;
+		}
+		$h = db_dr_current_heading();
+		if ( '' === $h ) {
+			return $out;
+		}
+		$dup = '<h2 class="dbdr-h">' . esc_html( $h ) . '</h2>';
+		$pos = strpos( $out, $dup );
+		return false === $pos ? $out : substr_replace( $out, '', $pos, strlen( $dup ) );
+	},
+	10,
+	2
+);
+
 add_action(
 	'wp_head',
 	function () {

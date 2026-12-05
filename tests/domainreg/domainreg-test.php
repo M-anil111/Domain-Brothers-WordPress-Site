@@ -597,5 +597,9 @@ check( 'portfolio: totals, expiring in 30 days, auto-renew off (active only), ex
 check( 'portfolio: days per name, none without a date', 10 === $pf['rows'][0]['days'] && -12 === $pf['rows'][2]['days'] && null === $pf['rows'][3]['days'] && $pf['rows'][0]['soon'] && ! $pf['rows'][2]['soon'] );
 check( 'days label', 'in 10 days' === db_dr_days_label( 10 ) && 'today' === db_dr_days_label( 0 ) && '1 day ago' === db_dr_days_label( -1 ) && '' === db_dr_days_label( null ) );
 
+// ---- Page heading per view.
+check( 'heading: each view names itself, the plain page keeps its title', 'Your cart' === db_dr_view_heading( 'cart' ) && 'My domains' === db_dr_view_heading( 'domains' ) && '' === db_dr_view_heading( '' ) && '' === db_dr_view_heading( 'bogus' ) );
+check( 'heading: search results name the search, trimmed and capped', 'Results for bright coffee' === db_dr_view_heading( '', "  bright \n coffee " ) && 72 === mb_strlen( db_dr_view_heading( '', str_repeat( 'a', 90 ) ) ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

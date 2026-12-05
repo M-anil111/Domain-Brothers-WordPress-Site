@@ -3417,4 +3417,43 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$n = abs( (int) $days );
 		return $days > 0 ? 'in ' . $n . ' day' . ( 1 === $n ? '' : 's' ) : $n . ' day' . ( 1 === $n ? '' : 's' ) . ' ago';
 	}
+
+	/* ------------------------------------------------ Page heading per view */
+
+	/**
+	 * The heading (H1) for a view of the registration page. '' keeps the page's own
+	 * title ("Register a domain").
+	 *
+	 * @param string $view View key.
+	 * @param string $q    Search, if any.
+	 * @return string Plain text.
+	 */
+	function db_dr_view_heading( $view, $q = '' ) {
+		$map = array(
+			'cart'       => 'Your cart',
+			'checkout'   => 'Checkout',
+			'pay'        => 'Payment',
+			'done'       => 'Order complete',
+			'domains'    => 'My domains',
+			'domain'     => 'Manage domain',
+			'invoices'   => 'Invoices',
+			'invoice'    => 'Invoice',
+			'myhosting'  => 'My hosting',
+			'account'    => 'Account details',
+			'migrate'    => 'Move your website and e-mail',
+			'hosting'    => 'Web hosting',
+			'transfer'   => 'Transfer your domain',
+			'extensions' => 'Domain extensions and prices',
+			'bulk'       => 'Bulk domain search',
+			'namegen'    => 'Business name generator',
+		);
+		if ( isset( $map[ $view ] ) ) {
+			return $map[ $view ];
+		}
+		$q = trim( preg_replace( '/\s+/', ' ', (string) $q ) );
+		if ( '' !== $q ) {
+			return 'Results for ' . mb_substr( $q, 0, 60 );
+		}
+		return '';
+	}
 }
