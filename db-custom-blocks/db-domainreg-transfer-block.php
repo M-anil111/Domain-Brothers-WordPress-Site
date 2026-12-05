@@ -111,7 +111,7 @@ if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
 			array( 'What happens to the time left on my domain?', 'You keep it. A transfer adds one year to the current expiry date, and the transfer price pays for that year.' ),
 			array( 'Why can a name not be transferred yet?', 'Registries do not allow a transfer in the first 60 days after a name is registered or transferred. A name also cannot move while it is locked at its current registrar, while a transfer is already running, or while it is being deleted.' ),
 			array( 'What is an authorisation code?', 'A password for the transfer, also called an EPP or transfer code. Your current registrar gives it to you. You enter it at checkout; we pass it to the registry and do not keep it.' ),
-			array( 'Can I transfer a premium domain I bought from Domain Brothers?', 'Yes. Keep it in your Domain Brothers account by transferring it here once it has been in your name for 60 days, and renew it in the same place as your other names.' ),
+			array( 'Can I transfer a premium domain I bought from Domain Brothers?', 'Yes. Transfer it here once 60 days have passed since it was last registered or transferred, then renew it in the same place as your other names.' ),
 		);
 	}
 
