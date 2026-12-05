@@ -1019,7 +1019,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		if ( '' !== $note ) {
 			$h .= '<p class="dbdr-sum-note">' . $note . '</p>';
 		}
-		return $h . '<p class="dbdr-sum-trust">Secure payment by Stripe. Your name is registered with an ICANN-accredited registrar.</p></aside>';
+		return $h . '<p class="dbdr-sum-trust">Secure payment by Stripe. Your name is registered with an ICANN-accredited registrar.</p>' . ( function_exists( 'db_dr_trust_html' ) ? db_dr_trust_html() : '' ) . '</aside>';
 	}
 
 	/**
@@ -1423,8 +1423,14 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$list .= '</ul>';
 		$ref   = (int) $co['order_id'] ? 'Order ' . (int) $co['order_id'] : 'Invoice ' . (int) $co['invoice_id'];
 		if ( 'recorded' === $state ) {
-			return db_dr_steps_html( 'done' ) . '<div class="dbdr-done"><h2 class="dbdr-h">Thank you, your payment is complete</h2><p>' . esc_html( $ref ) . ( $names ? ( $xfers ? '. Your order:' : '. We are registering:' ) : ':' ) . '</p>' . $list
+			$next = '<ol class="dbdr-done-next">'
+				. ( $names ? '<li><div><strong>We register your names</strong><span>Usually within a few minutes. We e-mail you when each one is done.</span></div></li>' : '' )
+				. '<li><div><strong>Your receipt</strong><span>Sent to ' . esc_html( $co['email'] ) . ' and kept under Invoices in your account.</span></div></li>'
+				. '<li><div><strong>Manage everything in My domains</strong><span>Name servers, DNS records, contact details, auto-renew and transfer codes.</span></div></li>'
+				. '</ol>';
+			return db_dr_steps_html( 'done' ) . '<div class="dbdr-done"><span class="dbdr-done-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h2 class="dbdr-h">Thank you, your payment is complete</h2><p>' . esc_html( $ref ) . ( $names ? ( $xfers ? '. Your order:' : '. We are registering:' ) : ':' ) . '</p>' . $list
 				. '<p>' . ( $names ? 'Registration usually completes within a few minutes. ' : '' ) . 'A receipt is on its way to ' . esc_html( $co['email'] ) . '.</p>'
+				. $next
 				. ( $xfers ? '<p class="dbdr-help">Transfers take up to 5 to 7 days. Your current registrar may e-mail you to approve the transfer; approving it finishes sooner. Follow each one in My domains.</p>' : '' )
 				. '<p class="dbdr-next"><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'domains' ) ) . '">Go to my domains</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Register another domain</a></p></div>';
 		}
