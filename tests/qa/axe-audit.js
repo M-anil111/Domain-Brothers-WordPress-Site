@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
 
 const BASE = (process.env.BETA_BASE || 'https://beta.domainbrothers.com').replace(/\/$/, '');
 const AXE_DIR = process.env.AXE_DIR || process.cwd();
-const PAGES = (process.env.AXE_PAGES || '/,/all-domains/,/sold/,/domain-tools/,/domain-tools/dns-lookup/,/domain-glossary/,/domain-price-index/,/website-design-development/,/register/,/contact/,/news/')
+const PAGES = (process.env.AXE_PAGES || '/,/all-domains/,/sold/,/domain-tools/,/domain-tools/dns-lookup/,/domain-glossary/,/domain-price-index/,/website-design-development/,/register/,/contact/,/news/,/domain-tools/whois-lookup/,/business-name-generator/,/?s=triviamins.com')
 	.split(',').map((s) => s.trim()).filter(Boolean);
 const PHONE = 'phone' === process.env.VIEWPORT;
 
