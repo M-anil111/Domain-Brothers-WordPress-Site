@@ -285,5 +285,25 @@ check( 'restore link dies when the cart changes or is forged', ! db_dr_restore_t
 list( $sj, $ld ) = db_dr_abandon_copy( 1, array( 'acme.com', 'acme.ca' ) );
 check( 'reminder copy names the domain and makes no false claim', false !== strpos( $sj, 'acme.com' ) && false !== strpos( $ld, 'and 1 more' ) && false === stripos( $ld, 'discount' ) && false === stripos( $ld, 'reserved' ) );
 
+// ---- Renewals: automatic payment and reminders.
+$ren = array( 'items' => array( array( 'description' => 'Domain Renewal - acme.com - 1 Year/s (10/01/2027 - 09/01/2028)', 'amount' => 14.99 ), array( 'description' => 'Domain Renewal - Acme.ca - 1 Year/s', 'amount' => 13.99 ) ) );
+$mix = array( 'items' => array( array( 'description' => 'Domain Renewal - acme.com - 1 Year/s', 'amount' => 14.99 ), array( 'description' => 'Domain Registration - new.com - 1 Year/s', 'amount' => 12.99 ) ) );
+check( 'pure renewal invoice recognised', db_dr_invoice_is_renewal( $ren ) );
+check( 'an invoice with a new registration is never charged automatically', ! db_dr_invoice_is_renewal( $mix ) && ! db_dr_invoice_is_renewal( array( 'items' => array( array( 'description' => 'Domain Registration - a.com - 1 Year/s', 'amount' => 1 ) ) ) ) && ! db_dr_invoice_is_renewal( array( 'items' => array() ) ) );
+check( 'renewal names read', array( 'acme.com', 'acme.ca' ) === db_dr_invoice_renewal_names( $ren ) );
+$n0 = 2000000;
+check( 'charge three days after the notice', $n0 + 3 * 86400 === db_dr_autopay_charge_time( $n0, 0 ) && $n0 + 3 * 86400 === db_dr_autopay_charge_time( $n0, $n0 + 20 * 86400 ) );
+check( 'charge on the due date when it is sooner', $n0 + 2 * 86400 === db_dr_autopay_charge_time( $n0, $n0 + 2 * 86400 ) );
+check( 'never less than a day after the notice', $n0 + 86400 === db_dr_autopay_charge_time( $n0, $n0 + 3600 ) && $n0 + 86400 === db_dr_autopay_charge_time( $n0, $n0 - 5 * 86400 ) );
+$due = 5000000; $dd = db_dr_invoice_reminder_days();
+check( 'invoice reminder points', 0 === db_dr_stages_passed( $due, $due - 20 * 86400, $dd ) && 1 === db_dr_stages_passed( $due, $due - 14 * 86400, $dd ) && 2 === db_dr_stages_passed( $due, $due - 2 * 86400, $dd ) && 3 === db_dr_stages_passed( $due, $due, $dd ) && 4 === db_dr_stages_passed( $due, $due + 4 * 86400, $dd ) );
+$ed = db_dr_expiry_reminder_days();
+check( 'expiry reminder points', 0 === db_dr_stages_passed( $due, $due - 31 * 86400, $ed ) && 1 === db_dr_stages_passed( $due, $due - 30 * 86400, $ed ) && 2 === db_dr_stages_passed( $due, $due - 86400, $ed ) && 3 === db_dr_stages_passed( $due, $due + 60, $ed ) );
+list( $rs, $rl ) = db_dr_invoice_reminder_copy( 4, array( 'acme.com', 'acme.ca' ), '10 January 2027' );
+check( 'overdue reminder says so and names the date', false !== strpos( $rs, 'Overdue' ) && false !== strpos( $rl, '10 January 2027' ) && false !== strpos( $rl, 'and 1 more' ) );
+check( 'first reminder is not alarming', false === stripos( db_dr_invoice_reminder_copy( 1, array( 'a.com' ), 'x' )[0], 'overdue' ) );
+check( 'card label', 'Visa ending 4242' === db_dr_card_label( array( 'latest_charge' => array( 'payment_method_details' => array( 'card' => array( 'brand' => 'visa', 'last4' => '4242' ) ) ) ) ) && 'American express ending 0005' === db_dr_card_label( array( 'latest_charge' => array( 'payment_method_details' => array( 'card' => array( 'brand' => 'american_express', 'last4' => '0005' ) ) ) ) ) );
+check( 'card label empty without a card or with a bad last4', '' === db_dr_card_label( array() ) && '' === db_dr_card_label( array( 'latest_charge' => array( 'payment_method_details' => array( 'card' => array( 'brand' => 'visa', 'last4' => '<b>' ) ) ) ) ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

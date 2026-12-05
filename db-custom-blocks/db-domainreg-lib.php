@@ -1694,4 +1694,134 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				return array( 'Last reminder: ' . $first, 'This is our last note about ' . $first . $more . '. We will keep your cart for a few more days.' );
 		}
 	}
+
+	/* ------------------------------------------------ Renewals: automatic payment, reminders */
+
+	/**
+	 * Whether an invoice is purely a renewal (the only kind charged automatically):
+	 * at least one "Domain Renewal" line and no registration or transfer line.
+	 *
+	 * @param array<string,mixed> $inv db_dr_invoice() result.
+	 * @return bool
+	 */
+	function db_dr_invoice_is_renewal( array $inv ) {
+		$renewals = 0;
+		foreach ( $inv['items'] as $it ) {
+			$d = (string) $it['description'];
+			if ( preg_match( '/^\s*Domain Renewal\b/i', $d ) ) {
+				$renewals++;
+			} elseif ( preg_match( '/^\s*Domain (Registration|Transfer)\b/i', $d ) ) {
+				return false;
+			}
+		}
+		return $renewals > 0;
+	}
+
+	/**
+	 * Names renewed by an invoice.
+	 *
+	 * @param array<string,mixed> $inv db_dr_invoice() result.
+	 * @return string[]
+	 */
+	function db_dr_invoice_renewal_names( array $inv ) {
+		$out = array();
+		foreach ( $inv['items'] as $it ) {
+			if ( preg_match( '/^\s*Domain Renewal\s*-\s*([a-z0-9.\-]+)/i', (string) $it['description'], $m ) ) {
+				$out[] = strtolower( $m[1] );
+			}
+		}
+		return array_values( array_unique( $out ) );
+	}
+
+	/**
+	 * When a saved card may be charged for a renewal invoice: three days after the
+	 * notice e-mail, or on the due date if that is sooner, but never less than a
+	 * full day after the notice.
+	 *
+	 * @param int $noticed When the notice was sent.
+	 * @param int $due     Invoice due date (0 when unknown).
+	 * @return int Unix time.
+	 */
+	function db_dr_autopay_charge_time( $noticed, $due ) {
+		$t = (int) $noticed + 3 * 86400;
+		if ( (int) $due > 0 && (int) $due < $t ) {
+			$t = max( (int) $noticed + 86400, (int) $due );
+		}
+		return $t;
+	}
+
+	/**
+	 * How many reminder points have passed: each point is a number of days before
+	 * the target date (negative = after it).
+	 *
+	 * @param int   $target Target date (due date, expiry date).
+	 * @param int   $now    Now.
+	 * @param int[] $days   Days before the target, largest first, e.g. 14, 3, 0, -3.
+	 * @return int
+	 */
+	function db_dr_stages_passed( $target, $now, array $days ) {
+		$n = 0;
+		foreach ( $days as $d ) {
+			if ( (int) $now >= (int) $target - (int) $d * 86400 ) {
+				$n++;
+			}
+		}
+		return $n;
+	}
+
+	/**
+	 * Reminder points for an unpaid renewal invoice (days before the due date).
+	 *
+	 * @return int[]
+	 */
+	function db_dr_invoice_reminder_days() {
+		return array( 14, 3, 0, -3 );
+	}
+
+	/**
+	 * Reminder points for a name that will not renew by itself (days before expiry).
+	 *
+	 * @return int[]
+	 */
+	function db_dr_expiry_reminder_days() {
+		return array( 30, 7, 0 );
+	}
+
+	/**
+	 * Subject and first line for an unpaid-invoice reminder.
+	 *
+	 * @param int      $passed Reminder points passed (1 to 4).
+	 * @param string[] $names  Names on the invoice.
+	 * @param string   $due    Due date for display.
+	 * @return array{0:string,1:string}
+	 */
+	function db_dr_invoice_reminder_copy( $passed, array $names, $due ) {
+		$first = $names ? $names[0] : 'your domain';
+		$more  = count( $names ) > 1 ? ' and ' . ( count( $names ) - 1 ) . ' more' : '';
+		if ( $passed >= 4 ) {
+			return array( 'Overdue: renew ' . $first . ' to keep it', 'The renewal for ' . $first . $more . ' was due on ' . $due . ' and is not paid. An unpaid name expires and stops working.' );
+		}
+		if ( 3 === (int) $passed ) {
+			return array( 'Due today: renewal for ' . $first, 'The renewal for ' . $first . $more . ' is due today (' . $due . ').' );
+		}
+		if ( 2 === (int) $passed ) {
+			return array( 'Renewal due in 3 days: ' . $first, 'The renewal for ' . $first . $more . ' is due on ' . $due . '.' );
+		}
+		return array( 'Your renewal invoice for ' . $first, 'It is time to renew ' . $first . $more . '. The renewal is due on ' . $due . '.' );
+	}
+
+	/**
+	 * "Visa ending 4242" from a PaymentIntent expanded with latest_charge.
+	 *
+	 * @param array<string,mixed> $pi PaymentIntent.
+	 * @return string
+	 */
+	function db_dr_card_label( array $pi ) {
+		$c = isset( $pi['latest_charge']['payment_method_details']['card'] ) && is_array( $pi['latest_charge']['payment_method_details']['card'] ) ? $pi['latest_charge']['payment_method_details']['card'] : array();
+		if ( empty( $c['last4'] ) || ! preg_match( '/^\d{4}$/', (string) $c['last4'] ) ) {
+			return '';
+		}
+		$brand = preg_replace( '/[^a-z ]/', '', strtolower( str_replace( '_', ' ', (string) ( $c['brand'] ?? 'card' ) ) ) );
+		return ucfirst( '' !== $brand ? $brand : 'card' ) . ' ending ' . $c['last4'];
+	}
 }

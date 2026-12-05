@@ -33,6 +33,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-account-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-growth-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-growth-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-renewals-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-renewals-block.php';
+}
 
 /* --------------------------------------------------------------- Settings */
 
@@ -487,6 +490,9 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 		}
 		if ( function_exists( 'db_dr_admin_checkout_section' ) ) {
 			db_dr_admin_checkout_section();
+		}
+		if ( function_exists( 'db_dr_admin_renewals_section' ) ) {
+			db_dr_admin_renewals_section();
 		}
 
 		// Activity log.

@@ -21,7 +21,7 @@ if ( ! function_exists( 'db_dr_install' ) ) {
 	 * copy of the client; this row only says which client is theirs.
 	 */
 	function db_dr_install() {
-		if ( '1' === get_option( 'db_dr_db_v' ) ) {
+		if ( '2' === get_option( 'db_dr_db_v' ) ) {
 			return;
 		}
 		global $wpdb;
@@ -37,14 +37,24 @@ if ( ! function_exists( 'db_dr_install' ) ) {
 			looked_up TINYINT(1) NOT NULL DEFAULT 0,
 			status VARCHAR(20) NOT NULL DEFAULT 'new',
 			last_error VARCHAR(255) NOT NULL DEFAULT '',
+			autopay TINYINT(1) NOT NULL DEFAULT 0,
+			stripe_cus VARCHAR(64) NOT NULL DEFAULT '',
+			stripe_pm VARCHAR(64) NOT NULL DEFAULT '',
+			stripe_card VARCHAR(40) NOT NULL DEFAULT '',
+			stripe_mode VARCHAR(4) NOT NULL DEFAULT '',
+			last_scan INT UNSIGNED NOT NULL DEFAULT 0,
 			created_at DATETIME NOT NULL,
 			updated_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY email (email),
-			KEY client_id (client_id)
+			KEY client_id (client_id),
+			KEY last_scan (last_scan)
 		) $c;"
 		);
-		update_option( 'db_dr_db_v', '1', true );
+		// Only remember success, so a failed upgrade is tried again.
+		if ( $wpdb->get_var( "SHOW COLUMNS FROM {$wpdb->prefix}db_dr_clients LIKE 'last_scan'" ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			update_option( 'db_dr_db_v', '2', true );
+		}
 	}
 }
 add_action( 'admin_init', 'db_dr_install' );
@@ -76,7 +86,7 @@ if ( ! function_exists( 'db_dr_client_row' ) ) {
 		global $wpdb;
 		$email = strtolower( $email );
 		$now   = current_time( 'mysql', true );
-		$set   = array_intersect_key( $set, array_flip( array( 'client_id', 'contact_id', 'emails_off', 'looked_up', 'status', 'last_error' ) ) );
+		$set   = array_intersect_key( $set, array_flip( array( 'client_id', 'contact_id', 'emails_off', 'looked_up', 'status', 'last_error', 'autopay', 'stripe_cus', 'stripe_pm', 'stripe_card', 'stripe_mode', 'last_scan' ) ) );
 		if ( isset( $set['last_error'] ) ) {
 			$set['last_error'] = mb_substr( (string) $set['last_error'], 0, 250 );
 		}

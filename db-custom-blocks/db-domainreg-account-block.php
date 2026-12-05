@@ -198,6 +198,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	 */
 	function db_dr_view_domains( $cid ) {
 		$h = db_dr_account_nav( 'domains' ) . db_dr_flash_html() . '<h2 class="dbdr-h">My domains</h2>';
+		$ap = function_exists( 'db_dr_autopay_card_html' ) ? db_dr_autopay_card_html() : '';
 		$r = db_dr_call( 'GetClientsDomains', array( 'clientid' => $cid, 'limitstart' => 0, 'limitnum' => 50 ) );
 		if ( is_wp_error( $r ) ) {
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
@@ -213,7 +214,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 				. '<td>' . esc_html( db_dr_date( $d['expirydate'] ) ) . ( $soon ? ' <span class="dbdr-soon">Soon</span>' : '' ) . '</td><td>' . ( $d['autorenew'] ? 'On' : 'Off' ) . '</td>'
 				. '<td><a class="dbdr-btn dbdr-btn--sm" href="' . esc_url( db_dr_url( 'domain', array( 'id' => $d['id'] ) ) ) . '">Manage<span class="screen-reader-text"> ' . esc_html( $d['domain'] ) . '</span></a></td></tr>';
 		}
-		return $h . '</tbody></table></div>';
+		return $h . '</tbody></table></div>' . $ap;
 	}
 
 	/**

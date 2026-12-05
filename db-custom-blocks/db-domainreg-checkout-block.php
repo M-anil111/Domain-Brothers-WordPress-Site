@@ -327,7 +327,9 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 		$code = (int) wp_remote_retrieve_response_code( $r );
 		if ( $code >= 400 || ! is_array( $data ) ) {
 			error_log( 'db-domainreg: Stripe ' . $path . ' HTTP ' . $code . ': ' . ( is_array( $data ) ? (string) ( $data['error']['message'] ?? '' ) : 'non-JSON' ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-			return new WP_Error( 'db_dr_stripe', 'We could not start the payment. Please refresh the page or contact Domain Brothers support.' );
+			// Code db_dr_stripe_api = Stripe answered and refused (a decline, a bad request);
+			// db_dr_stripe = no answer. The error details are for our logic, never shown.
+			return new WP_Error( 'db_dr_stripe_api', 'We could not start the payment. Please refresh the page or contact Domain Brothers support.', is_array( $data ) && isset( $data['error'] ) && is_array( $data['error'] ) ? $data['error'] : array() );
 		}
 		return $data;
 	}
@@ -535,6 +537,9 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 				db_dr_flash( $client->get_error_message() );
 				return db_dr_url( 'checkout' );
 			}
+			if ( ! empty( $in['autopay'] ) ) {
+				db_dr_client_save( $email, array( 'autopay' => 1 ) ); // explicit, unticked-by-default consent
+			}
 
 			$id  = db_dr_uuid();
 			$now = current_time( 'mysql', true );
@@ -650,6 +655,9 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 			if ( 'created' === $row['status'] ) {
 				db_dr_update( 'payments', array( 'id' => $row['id'] ), array( 'status' => 'captured', 'captured_at' => current_time( 'mysql', true ) ) );
 				$row['status'] = 'captured';
+			}
+			if ( function_exists( 'db_dr_autopay_capture' ) ) {
+				db_dr_autopay_capture( $pi, $row );
 			}
 
 			$tx = db_dr_call( 'GetTransactions', array( 'transid' => $pi_id ) );
@@ -960,6 +968,11 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			$h .= '</select></p><label class="dbdr-check"><input type="checkbox" name="ca_agree" value="1" required> <span>I accept the <a href="https://www.cira.ca/en/resources/documents/domains/registrant-agreement/" target="_blank" rel="noopener">CIRA registrant agreement</a>.</span></label>'
 				. '<label class="dbdr-check"><input type="checkbox" name="ca_whois_optout" value="1" checked> <span>Keep my details out of the public .ca WHOIS (individuals).</span></label></fieldset>';
 		}
+		if ( ! $row || empty( $row['autopay'] ) ) {
+			$h .= '<label class="dbdr-check dbdr-autopay"><input type="checkbox" name="autopay" value="1"> <span><strong>Renew automatically.</strong> Save my card and charge it for renewals of my domains at the renewal price shown. You e-mail me before every charge, and I can turn this off at any time in My domains.</span></label>';
+		} else {
+			$h .= '<p class="dbdr-help">Automatic renewal payments are on for your account. Change this in <a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a>.</p>';
+		}
 		$h .= '<label class="dbdr-check dbdr-agree"><input type="checkbox" name="agree" value="1" required> <span>I agree to the <a href="' . esc_url( home_url( '/terms-of-use/' ) ) . '" target="_blank" rel="noopener">Domain Brothers terms</a> and the registrar\'s registration agreement, and I have read the <a href="https://www.icann.org/resources/pages/benefits-2013-09-16-en" target="_blank" rel="noopener">registrant benefits and responsibilities</a>.</span></label>';
 		$h .= '<button type="submit" class="dbdr-btn dbdr-btn--full">Review and pay</button>';
 		if ( ! db_dr_is_on() ) {
@@ -1041,7 +1054,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		}
 		$pub = function_exists( 'db_stripe_keys' ) ? (string) db_stripe_keys()['pub'] : '';
 		$ret = db_dr_url( 'done', array( 'checkout' => $co['id'] ) );
-		$h  .= '<h2 class="dbdr-h">Review and pay</h2><div class="dbdr-cols"><form id="dbdr-pay" class="dbdr-payform"><p class="dbdr-help">Order ' . (int) $co['order_id'] . '. Pay by card, Apple Pay or Google Pay.</p>'
+		$h  .= '<h2 class="dbdr-h">Review and pay</h2><div class="dbdr-cols"><form id="dbdr-pay" class="dbdr-payform"><p class="dbdr-help">' . ( (int) $co['order_id'] ? 'Order ' . (int) $co['order_id'] : 'Invoice ' . (int) $inv['id'] ) . '. Pay by card, Apple Pay or Google Pay.' . ( function_exists( 'db_dr_autopay_on' ) && db_dr_autopay_on( $co['email'] ) ? ' Your card will be saved for automatic renewals; you can turn that off in My domains.' : '' ) . '</p>'
 			. '<div id="dbdr-pe" class="dbdr-pe"><p class="dbdr-help">Loading secure payment form…</p></div>'
 			. '<button id="dbdr-paybtn" type="submit" class="dbdr-btn dbdr-btn--full" disabled>Pay ' . esc_html( db_dr_money( $cents / 100 ) ) . '</button>'
 			. '<p id="dbdr-payerr" class="dbdr-msg" role="alert" hidden></p></form>'
@@ -1112,22 +1125,24 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 				db_dr_update( 'payments', array( 'pi_id' => $sp ), array( 'status' => 'canceled' ) );
 			}
 		}
-		$pi = db_dr_stripe(
-			'POST',
-			'/v1/payment_intents',
-			array(
-				'amount'                             => (int) $cents,
-				'currency'                           => 'usd',
-				'automatic_payment_methods[enabled]' => 'true',
-				'receipt_email'                      => $co['email'],
-				'description'                        => 'Domain registration, order ' . (int) $co['order_id'],
-				'metadata[type]'                     => 'domainreg',
-				'metadata[whmcs_invoice_id]'         => (string) (int) $inv['id'],
-				'metadata[whmcs_order_id]'           => (string) (int) $co['order_id'],
-				'metadata[checkout_id]'              => $co['id'],
-			),
-			'dbdr-' . $co['id'] . '-' . (int) $cents . '-' . (int) floor( time() / 1800 )
+		$body = array(
+			'amount'                             => (int) $cents,
+			'currency'                           => 'usd',
+			'automatic_payment_methods[enabled]' => 'true',
+			'receipt_email'                      => $co['email'],
+			'description'                        => 'Domain Brothers, invoice ' . (int) $inv['id'],
+			'metadata[type]'                     => 'domainreg',
+			'metadata[whmcs_invoice_id]'         => (string) (int) $inv['id'],
+			'metadata[whmcs_order_id]'           => (string) (int) $co['order_id'],
+			'metadata[checkout_id]'              => $co['id'],
 		);
+		// Automatic renewals: the customer opted in, so this payment also saves the card.
+		$cus = function_exists( 'db_dr_autopay_customer' ) ? db_dr_autopay_customer( $co['email'], $mode ) : '';
+		if ( '' !== $cus ) {
+			$body['customer']           = $cus;
+			$body['setup_future_usage'] = 'off_session';
+		}
+		$pi = db_dr_stripe( 'POST', '/v1/payment_intents', $body, 'dbdr-' . $co['id'] . '-' . (int) $cents . '-' . (int) floor( time() / 1800 ) . ( '' !== $cus ? '-s' : '' ) );
 		if ( is_wp_error( $pi ) || empty( $pi['id'] ) || empty( $pi['client_secret'] ) ) {
 			return is_wp_error( $pi ) ? $pi : new WP_Error( 'db_dr_stripe', 'We could not start the payment. Please try again.' );
 		}
