@@ -139,8 +139,9 @@ if ( ! function_exists( 'db_dr_showcase' ) ) {
 	 * (home sections, menus, search, extensions, tools) before selling is switched
 	 * on, so the owner and designer can review them without signing in. Nothing can
 	 * be ordered: availability comes from public registry data, no prices are shown
-	 * that we do not have, and the cart stays closed. Never on production. Turn it
-	 * off on staging with the option db_dr_showcase = 0.
+	 * that we do not have, and the cart stays closed. Never on production. It starts
+	 * when the Register a domain page is published (WP Admin > Pages); turn it off
+	 * on staging with the option db_dr_showcase = 0 or by making that page private.
 	 *
 	 * @return bool
 	 */
@@ -148,6 +149,11 @@ if ( ! function_exists( 'db_dr_showcase' ) ) {
 		static $memo = null;
 		if ( null === $memo ) {
 			$memo = function_exists( 'db_is_staging_host' ) && db_is_staging_host() && '0' !== (string) get_option( 'db_dr_showcase', '1' ) && ! db_dr_is_on();
+			// The search page must be public first: every menu link and search box leads to it.
+			if ( $memo ) {
+				$pid  = (int) get_option( 'db_dr_page_id' );
+				$memo = $pid > 0 && 'publish' === get_post_status( $pid );
+			}
 		}
 		return $memo;
 	}
