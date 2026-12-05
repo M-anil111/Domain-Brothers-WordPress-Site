@@ -103,6 +103,9 @@ add_filter(
 		}
 		$reg = array(
 			array( 'Register a domain', db_dr_url(), 'Search new names and see real prices' ),
+			array( 'Bulk domain search', db_dr_url( 'bulk' ), 'Check up to 50 names at once' ),
+			array( 'Business name generator', db_dr_url( 'namegen' ), 'Name ideas with free .com domains' ),
+			array( 'Domain extensions', db_dr_url( 'extensions' ), '.com, .ca, .io and more, with prices' ),
 			array( 'Transfer to us', db_dr_url( 'transfer' ), 'Move names from GoDaddy or any registrar' ),
 			array( 'My domains', db_dr_url( 'domains' ), 'Name servers, renewals and transfer codes' ),
 		);
@@ -151,7 +154,13 @@ add_filter(
 			if ( isset( $p['label'], $p['cols'] ) && 'Domains' === $p['label'] && is_array( $p['cols'] ) ) {
 				foreach ( $p['cols'] as $j => $col ) {
 					if ( is_array( $col ) && isset( $col[0], $col[1] ) && 'Find and follow' === $col[0] && is_array( $col[1] ) ) {
-						array_splice( $panels[ $i ]['cols'][ $j ][1], 1, 0, array( array( 'WHOIS lookup', db_tp_url( 'whois-lookup' ), 'Registrar, dates and status of any domain' ) ) );
+						$add = array( array( 'WHOIS lookup', db_tp_url( 'whois-lookup' ), 'Registrar, dates and status of any domain' ) );
+						// The name generator works before registrations open, once its page is published.
+						$ng = (int) get_option( 'db_dr_namegen_page_id' );
+						if ( '1' !== (string) get_option( 'db_dr_on_flag' ) && $ng && 'publish' === get_post_status( $ng ) ) {
+							$add[] = array( 'Business name generator', get_permalink( $ng ), 'Name ideas with free .com domains' );
+						}
+						array_splice( $panels[ $i ]['cols'][ $j ][1], 1, 0, $add );
 					}
 				}
 				break;

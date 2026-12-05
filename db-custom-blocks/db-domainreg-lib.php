@@ -1356,6 +1356,129 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * Names for a bulk search: one per line or separated by commas or spaces; a word
+	 * without an extension gets the default one (".com"), as registrars do.
+	 *
+	 * @param string $text Pasted text.
+	 * @param string $tld  Default extension, with the dot.
+	 * @param int    $max  Most names.
+	 * @return array{names:string[],invalid:string[],more:bool}
+	 */
+	function db_dr_bulk_names( $text, $tld = '.com', $max = 50 ) {
+		$parts = preg_split( '/[\s,;]+/', strtolower( (string) $text ), -1, PREG_SPLIT_NO_EMPTY );
+		$fixed = array();
+		foreach ( (array) $parts as $p ) {
+			$bare = preg_replace( '#^[a-z]+://#', '', (string) $p );
+			$bare = rtrim( preg_replace( '#[/?\#].*$#', '', (string) $bare ), '.' );
+			$fixed[] = ( '' !== $bare && false === strpos( $bare, '.' ) ) ? $bare . $tld : $bare;
+		}
+		return db_dr_parse_name_list( implode( "\n", $fixed ), $max );
+	}
+
+	/**
+	 * Business name ideas from one to three keywords: the words themselves, joined
+	 * pairs, common prefixes and suffixes, and short blends. Deterministic, so a
+	 * search always shows the same ideas; each idea is 3 to 20 letters.
+	 *
+	 * @param string $text Keywords as typed.
+	 * @param int    $max  Most ideas.
+	 * @return string[] Names without an extension.
+	 */
+	function db_dr_name_ideas( $text, $max = 24 ) {
+		$words = array();
+		foreach ( preg_split( '/[^a-z0-9]+/', strtolower( (string) $text ), -1, PREG_SPLIT_NO_EMPTY ) as $w ) {
+			if ( strlen( $w ) >= 2 && ! in_array( $w, array( 'the', 'and', 'for', 'of', 'a', 'an', 'my' ), true ) && ! in_array( $w, $words, true ) ) {
+				$words[] = $w;
+			}
+			if ( count( $words ) >= 3 ) {
+				break;
+			}
+		}
+		if ( ! $words ) {
+			return array();
+		}
+		$ideas = array();
+		$add   = function ( $n ) use ( &$ideas ) {
+			if ( strlen( $n ) >= 3 && strlen( $n ) <= 20 && ! in_array( $n, $ideas, true ) ) {
+				$ideas[] = $n;
+			}
+		};
+		$add( implode( '', $words ) );
+		foreach ( $words as $i => $a ) {
+			foreach ( $words as $j => $b ) {
+				if ( $i !== $j ) {
+					$add( $a . $b );
+				}
+			}
+		}
+		$main = $words[0];
+		foreach ( array( 'hq', 'hub', 'labs', 'co', 'works', 'studio', 'now', 'pro', 'ly', 'ify', 'base', 'spot' ) as $s ) {
+			$add( $main . $s );
+		}
+		foreach ( array( 'get', 'try', 'go', 'my', 'the', 'hey', 'join', 'use' ) as $p ) {
+			$add( $p . $main );
+		}
+		if ( count( $words ) > 1 ) {
+			$a = $words[0];
+			$b = $words[1];
+			$add( substr( $a, 0, max( 3, (int) ceil( strlen( $a ) / 2 ) ) ) . $b );
+			$add( $a . substr( $b, 0, max( 3, (int) ceil( strlen( $b ) / 2 ) ) ) );
+			foreach ( array( 'hq', 'hub', 'co' ) as $s ) {
+				$add( $words[1] . $s );
+			}
+		}
+		$add( $main );
+		return array_slice( $ideas, 0, max( 1, (int) $max ) );
+	}
+
+	/**
+	 * Rows for the domain extensions page: every extension with a one-year register
+	 * price, its renewal and transfer price, and a group (popular, country, generic).
+	 * Prices are WHMCS's own; nothing is shown without a register price.
+	 *
+	 * @param array<string,array> $pricing  From db_dr_pricing().
+	 * @param string[]            $promoted Promoted extensions, shown first in that order.
+	 * @return array<int,array{tld:string,group:string,register:float,renew:float|null,transfer:float|null}>
+	 */
+	function db_dr_extension_rows( array $pricing, array $promoted ) {
+		$rows = array();
+		foreach ( $pricing as $t => $p ) {
+			$t = (string) $t;
+			if ( empty( $p['register'] ) || ! is_array( $p['register'] ) ) {
+				continue;
+			}
+			$reg = isset( $p['register'][1] ) ? (float) $p['register'][1] : (float) reset( $p['register'] );
+			if ( $reg <= 0 ) {
+				continue;
+			}
+			$bare  = ltrim( $t, '.' );
+			$group = in_array( $t, $promoted, true ) ? 'popular' : ( preg_match( '/^[a-z]{2}$/', $bare ) || preg_match( '/\.[a-z]{2}$/', $bare ) ? 'country' : 'generic' );
+			$rows[] = array(
+				'tld'      => $t,
+				'group'    => $group,
+				'register' => $reg,
+				'renew'    => isset( $p['renew'][1] ) ? (float) $p['renew'][1] : null,
+				'transfer' => isset( $p['transfer'][1] ) ? (float) $p['transfer'][1] : null,
+			);
+		}
+		$order = array_flip( array_values( $promoted ) );
+		$gw    = array( 'popular' => 0, 'generic' => 1, 'country' => 2 );
+		usort(
+			$rows,
+			function ( $a, $b ) use ( $order, $gw ) {
+				if ( $gw[ $a['group'] ] !== $gw[ $b['group'] ] ) {
+					return $gw[ $a['group'] ] - $gw[ $b['group'] ];
+				}
+				if ( 'popular' === $a['group'] ) {
+					return ( $order[ $a['tld'] ] ?? 0 ) - ( $order[ $b['tld'] ] ?? 0 );
+				}
+				return strcmp( $a['tld'], $b['tld'] );
+			}
+		);
+		return $rows;
+	}
+
+	/**
 	 * Whether an authorisation (EPP) code looks usable: 4 to 64 visible characters,
 	 * no spaces. Registrars use letters, digits and symbols, so nothing else is assumed.
 	 *
@@ -2655,6 +2778,14 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		if ( 'hosting' === $view ) {
 			return array( 'title' => 'Web Hosting Plans' . $brand, 'description' => 'Web hosting plans with clear monthly and yearly prices. Add hosting to the same order as your domain.', 'index' => true );
+		}
+		$pages = array(
+			'extensions' => array( 'Domain Extensions and Prices: .com, .ca, .io and More', 'Every domain extension we sell, with first-year, renewal and transfer prices in US dollars. Find your name on .com, .ca, .io, .co and more.' ),
+			'bulk'       => array( 'Bulk Domain Search: Check Up to 50 Names at Once', 'Check up to 50 domain names at once. See which are free to register, which are premium, and add every available name to your cart in one click.' ),
+			'namegen'    => array( 'Business Name Generator With Free .com Check', 'Describe your business in a few words and get name ideas with free .com domains checked for you, plus premium names that match.' ),
+		);
+		if ( isset( $pages[ $view ] ) ) {
+			return array( 'title' => $pages[ $view ][0] . $brand, 'description' => $pages[ $view ][1], 'index' => '' === trim( (string) $q ) );
 		}
 		if ( 'transfer' === $view ) {
 			return array(

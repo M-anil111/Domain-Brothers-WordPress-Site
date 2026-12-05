@@ -512,5 +512,26 @@ check( 'DNS copy: zone-style lines for this name only', false !== strpos( $dz, '
 check( 'DNS copy: TXT parts joined and quoted', false !== strpos( $dz, '"v=spf1 include:_spf.example.net ~all"' ) );
 check( 'DNS copy: empty answer says so', false !== strpos( db_dr_dns_copy_text( 'none.com', array(), 0 ), 'No public records' ) );
 
+// ---- Domain extensions page.
+$ep = array(
+	'.xyz'   => array( 'register' => array( 1 => 2.99 ), 'renew' => array( 1 => 14.99 ), 'transfer' => array() ),
+	'.com'   => array( 'register' => array( 1 => 12.99 ), 'renew' => array( 1 => 14.99 ), 'transfer' => array( 1 => 11.99 ) ),
+	'.ca'    => array( 'register' => array( 1 => 13.5 ), 'renew' => array( 1 => 13.5 ), 'transfer' => array( 1 => 13.5 ) ),
+	'.co.uk' => array( 'register' => array( 1 => 9.0 ), 'renew' => array(), 'transfer' => array() ),
+	'.io'    => array( 'register' => array( 1 => 45.0 ), 'renew' => array( 1 => 45.0 ), 'transfer' => array() ),
+	'.dead'  => array( 'register' => array(), 'renew' => array( 1 => 9.0 ), 'transfer' => array() ),
+);
+$er = db_dr_extension_rows( $ep, array( '.com', '.ca' ) );
+check( 'extensions: popular first in their order, then generic, then country (.io is a country code)', array( '.com', '.ca', '.xyz', '.co.uk', '.io' ) === array_column( $er, 'tld' ) && 'country' === $er[3]['group'] && 'generic' === $er[2]['group'] );
+check( 'extensions: no register price, no row; missing prices are null', 5 === count( $er ) && null === $er[3]['renew'] && null === $er[2]['transfer'] && 11.99 === $er[0]['transfer'] );
+
+// ---- Bulk search and name generator.
+$bn = db_dr_bulk_names( "acme\nacme.ca, https://www.Zeta.io/x  bad_name  acme", '.com', 50 );
+check( 'bulk: words get .com, addresses reduced, duplicates and bad names dropped', array( 'acme.com', 'acme.ca', 'zeta.io' ) === $bn['names'] && array( 'bad_name.com' ) === $bn['invalid'] );
+check( 'bulk: cap', 2 === count( db_dr_bulk_names( 'a1 b2 c3', '.com', 2 )['names'] ) && db_dr_bulk_names( 'a1 b2 c3', '.com', 2 )['more'] );
+$ni = db_dr_name_ideas( 'Green Coffee for the city', 24 );
+check( 'name ideas: joined words first, stop words left out, 3 to 20 letters, no repeats', 'greencoffeecity' === $ni[0] && in_array( 'coffeegreen', $ni, true ) && in_array( 'greenhq', $ni, true ) && in_array( 'trygreen', $ni, true ) && count( $ni ) === count( array_unique( $ni ) ) && count( $ni ) <= 24 && ! array_filter( $ni, function ( $n ) { return strlen( $n ) < 3 || strlen( $n ) > 20 || false !== strpos( $n, 'the' . 'for' ); } ) );
+check( 'name ideas: nothing for nothing, same input same ideas', array() === db_dr_name_ideas( '?? !!' ) && db_dr_name_ideas( 'bakery' ) === db_dr_name_ideas( 'bakery' ) && in_array( 'bakery', db_dr_name_ideas( 'bakery' ), true ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

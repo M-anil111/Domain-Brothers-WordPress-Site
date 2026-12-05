@@ -248,7 +248,7 @@ add_action(
 			exit;
 		}
 		nocache_headers();
-		$names   = isset( $_POST['names'] ) && is_array( $_POST['names'] ) ? array_slice( array_map( 'sanitize_text_field', wp_unslash( $_POST['names'] ) ), 0, 12 ) : array();
+		$names   = isset( $_POST['names'] ) && is_array( $_POST['names'] ) ? array_slice( array_map( 'sanitize_text_field', wp_unslash( $_POST['names'] ) ), 0, 20 ) : array();
 		$pricing = db_dr_get_pricing();
 		$lines   = db_dr_cart();
 		$added   = 0;

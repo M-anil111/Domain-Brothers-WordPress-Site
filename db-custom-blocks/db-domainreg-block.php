@@ -51,6 +51,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-hosting-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-transfer-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-transfer-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-pages-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-pages-block.php';
+}
 if ( is_readable( __DIR__ . '/db-domainreg-search-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-search-block.php';
 }
@@ -525,6 +528,9 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 		}
 		if ( function_exists( 'db_dr_admin_transfer_section' ) ) {
 			db_dr_admin_transfer_section();
+		}
+		if ( function_exists( 'db_dr_admin_pages_section' ) ) {
+			db_dr_admin_pages_section();
 		}
 		if ( function_exists( 'db_dr_admin_hosting_section' ) ) {
 			db_dr_admin_hosting_section();

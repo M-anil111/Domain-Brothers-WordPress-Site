@@ -52,6 +52,11 @@ if ( ! function_exists( 'db_dr_seo_ctx' ) ) {
 		if ( 'transfer' === $view && ( ! db_dr_is_on() || isset( $_GET['tnames'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$meta['index'] = false; // a preview, or a check of someone's names
 		}
+		// Results of a bulk search or of the generator are never indexed; the extensions
+		// page and bulk search only once selling is on (the generator works before).
+		if ( in_array( $view, array( 'extensions', 'bulk', 'namegen' ), true ) && ( isset( $_GET['bnames'] ) || isset( $_GET['kw'] ) || ( 'namegen' !== $view && ! db_dr_is_on() ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$meta['index'] = false;
+		}
 		$memo = array( 'view' => $view, 'q' => $q, 'meta' => $meta );
 		return $memo;
 	}
@@ -87,7 +92,7 @@ add_filter(
 		if ( ! $c ) {
 			return $url;
 		}
-		return in_array( $c['view'], array( 'hosting', 'transfer' ), true ) ? db_dr_url( $c['view'] ) : db_dr_url();
+		return in_array( $c['view'], array( 'hosting', 'transfer', 'extensions', 'bulk', 'namegen' ), true ) ? db_dr_url( $c['view'] ) : db_dr_url();
 	},
 	30
 );
