@@ -582,5 +582,20 @@ check( 'typeahead: words are joined, odd characters dropped, cap applied', array
 check( 'typeahead: nothing for one letter or no letters', array() === db_dr_typeahead( 'a', array( '.com' ) )['names'] && array() === db_dr_typeahead( '?? !!', array( '.com' ) )['names'] );
 check( 'typeahead: markup never survives', ! preg_match( '/[<>"\']/', implode( '', db_dr_typeahead( '<b>x"y\'z</b>', array( '.com' ) )['names'] ) ) );
 
+// ---- My domains portfolio.
+$now = strtotime( '2027-01-01 00:00:00 UTC' );
+$pf  = db_dr_portfolio(
+	array(
+		array( 'domain' => 'a.com', 'status' => 'Active', 'expirydate' => '2027-01-11', 'autorenew' => true ),
+		array( 'domain' => 'b.com', 'status' => 'Active', 'expirydate' => '2027-06-01', 'autorenew' => false ),
+		array( 'domain' => 'c.com', 'status' => 'Expired', 'expirydate' => '2026-12-20', 'autorenew' => false ),
+		array( 'domain' => 'd.com', 'status' => 'Pending', 'expirydate' => '0000-00-00', 'autorenew' => true ),
+	),
+	$now
+);
+check( 'portfolio: totals, expiring in 30 days, auto-renew off (active only), expired', 4 === $pf['total'] && 1 === $pf['soon'] && 1 === $pf['off'] && 1 === $pf['expired'] );
+check( 'portfolio: days per name, none without a date', 10 === $pf['rows'][0]['days'] && -12 === $pf['rows'][2]['days'] && null === $pf['rows'][3]['days'] && $pf['rows'][0]['soon'] && ! $pf['rows'][2]['soon'] );
+check( 'days label', 'in 10 days' === db_dr_days_label( 10 ) && 'today' === db_dr_days_label( 0 ) && '1 day ago' === db_dr_days_label( -1 ) && '' === db_dr_days_label( null ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

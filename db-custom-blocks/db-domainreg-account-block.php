@@ -252,14 +252,33 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		if ( ! $list ) {
 			return $h . '<div class="dbdr-empty"><p>You have no domains yet.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Find a domain</a></div>';
 		}
-		$h .= '<div class="dbdr-table-wrap"><table class="dbdr-table"><thead><tr><th scope="col">Domain</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Auto-renew</th><th scope="col"><span class="screen-reader-text">Actions</span></th></tr></thead><tbody>';
-		foreach ( $list as $d ) {
-			$soon = 'Active' === $d['status'] && strtotime( $d['expirydate'] . ' UTC' ) && strtotime( $d['expirydate'] . ' UTC' ) < time() + 30 * DAY_IN_SECONDS;
-			$h   .= '<tr><th scope="row">' . esc_html( $d['domain'] ) . '</th><td><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $d['status'] ) ) ) . '">' . esc_html( db_dr_domain_status_label( $d['status'] ) ) . '</span></td>'
-				. '<td>' . esc_html( db_dr_date( $d['expirydate'] ) ) . ( $soon ? ' <span class="dbdr-soon">Soon</span>' : '' ) . '</td><td>' . ( $d['autorenew'] ? 'On' : 'Off' ) . '</td>'
-				. '<td><a class="dbdr-btn dbdr-btn--sm" href="' . esc_url( db_dr_url( 'domain', array( 'id' => $d['id'] ) ) ) . '">Manage<span class="screen-reader-text"> ' . esc_html( $d['domain'] ) . '</span></a></td></tr>';
+		$pf  = db_dr_portfolio( $list, time() );
+		$tile = function ( $n, $label, $tone = '' ) {
+			return '<li class="dbpf-tile' . ( '' !== $tone ? ' dbpf-tile--' . $tone : '' ) . '"><b>' . (int) $n . '</b><span>' . esc_html( $label ) . '</span></li>';
+		};
+		$h .= '<ul class="dbpf-sum" aria-label="Summary">' . $tile( $pf['total'], 1 === $pf['total'] ? 'domain' : 'domains' )
+			. $tile( $pf['soon'], 'expiring in 30 days', $pf['soon'] ? 'warn' : '' )
+			. $tile( $pf['off'], 'with auto-renew off', $pf['off'] ? 'warn' : '' )
+			. ( $pf['expired'] ? $tile( $pf['expired'], 'expired', 'bad' ) : '' ) . '</ul>';
+		// Search and filters work in the browser over the rows below (no extra requests).
+		$h .= '<div class="dbpf-bar" data-dbpf><label class="screen-reader-text" for="dbpf-q">Search your domains</label><input id="dbpf-q" type="search" placeholder="Search your domains" autocomplete="off" spellcheck="false">'
+			. '<div class="dbpf-chips" role="group" aria-label="Show"><button type="button" class="is-on" aria-pressed="true" data-f="all">All</button><button type="button" aria-pressed="false" data-f="soon">Expiring soon</button><button type="button" aria-pressed="false" data-f="off">Auto-renew off</button></div></div>';
+		$h .= '<div class="dbdr-table-wrap"><table class="dbdr-table dbpf-table"><thead><tr><th scope="col">Domain</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Auto-renew</th><th scope="col"><span class="screen-reader-text">Actions</span></th></tr></thead><tbody>';
+		foreach ( $list as $i => $d ) {
+			$row  = $pf['rows'][ $i ];
+			$days = db_dr_days_label( $row['days'] );
+			$man  = db_dr_url( 'domain', array( 'id' => $d['id'] ) );
+			$h   .= '<tr data-name="' . esc_attr( $d['domain'] ) . '" data-soon="' . ( $row['soon'] ? '1' : '0' ) . '" data-off="' . ( $row['off'] ? '1' : '0' ) . '"><th scope="row"><a href="' . esc_url( $man ) . '">' . esc_html( $d['domain'] ) . '</a></th><td><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $d['status'] ) ) ) . '">' . esc_html( db_dr_domain_status_label( $d['status'] ) ) . '</span></td>'
+				. '<td>' . esc_html( db_dr_date( $d['expirydate'] ) ) . ( '' !== $days && 'Active' === $d['status'] ? '<small class="dbpf-days' . ( $row['soon'] ? ' is-soon' : '' ) . '">' . esc_html( $days ) . '</small>' : '' ) . '</td>'
+				. '<td><span class="dbpf-ar' . ( $d['autorenew'] ? ' is-on' : '' ) . '">' . ( $d['autorenew'] ? 'On' : 'Off' ) . '</span></td>'
+				. '<td class="dbpf-act">' . ( $row['soon'] || $row['off'] ? '<a class="dbdr-link" href="' . esc_url( $man . '#dbdr-ren' ) . '">Renew<span class="screen-reader-text"> ' . esc_html( $d['domain'] ) . '</span></a>' : '' )
+				. '<a class="dbdr-btn dbdr-btn--sm" href="' . esc_url( $man ) . '">Manage<span class="screen-reader-text"> ' . esc_html( $d['domain'] ) . '</span></a></td></tr>';
 		}
-		return $h . '</tbody></table></div>' . $ap;
+		$h .= '</tbody></table><p class="dbpf-none" hidden>No domains match.</p></div>';
+		$h .= '<script>(function(){var b=document.querySelector("[data-dbpf]");if(!b){return;}var q=b.querySelector("input"),f="all",rows=[].slice.call(document.querySelectorAll(".dbpf-table tbody tr")),none=document.querySelector(".dbpf-none");'
+			. 'function run(){var t=q.value.trim().toLowerCase(),n=0;rows.forEach(function(r){var ok=(!t||r.dataset.name.indexOf(t)>-1)&&(f==="all"||r.dataset[f]==="1");r.hidden=!ok;n+=ok?1:0;});none.hidden=n>0;}'
+			. 'q.addEventListener("input",run);[].forEach.call(b.querySelectorAll("[data-f]"),function(c){c.addEventListener("click",function(){f=c.dataset.f;[].forEach.call(b.querySelectorAll("[data-f]"),function(x){x.classList.toggle("is-on",x===c);x.setAttribute("aria-pressed",x===c?"true":"false");});run();});});})();</script>';
+		return $h . $ap;
 	}
 
 	/**
@@ -287,6 +306,14 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			. '<dl class="dbdr-facts"><div><dt>Status</dt><dd><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $d['status'] ) ) ) . '">' . esc_html( db_dr_domain_status_label( $d['status'] ) ) . '</span></dd></div>'
 			. '<div><dt>Registered</dt><dd>' . esc_html( db_dr_date( $d['regdate'] ) ) . '</dd></div><div><dt>Expires</dt><dd>' . esc_html( db_dr_date( $d['expirydate'] ) ) . '</dd></div>'
 			. '<div><dt>Renewal price</dt><dd>' . ( $d['renewal'] > 0 ? esc_html( db_dr_money( $d['renewal'] ) ) . ' / ' . (int) max( 1, $d['regperiod'] ) . ' yr' : '—' ) . '</dd></div></dl>';
+		if ( $active ) {
+			// Quick links to each setting, as on a registrar's domain page.
+			$h .= '<nav class="dbpf-quick" aria-label="Settings for ' . esc_attr( $d['domain'] ) . '">'
+				. '<a href="#dbdr-ren"><b>Renew</b><span>Auto-renew ' . ( $d['autorenew'] ? 'on' : 'off' ) . '</span></a>'
+				. '<a href="#dbdr-nsh"><b>Name servers</b><span>Point to your website host</span></a>'
+				. '<a href="#dbdr-ch"><b>Contact details</b><span>Registrant and admin</span></a>'
+				. '<a href="#dbdr-lh"><b>Transfer</b><span>Lock and transfer code</span></a></nav>';
+		}
 
 		if ( ! $active && ! in_array( $d['status'], array( 'Grace' ), true ) ) {
 			return $h . '<p class="dbdr-help">Changes are available once the domain is active. Registration usually completes within a few minutes; transfers take 5 to 7 days.</p>';

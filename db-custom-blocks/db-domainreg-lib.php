@@ -3373,4 +3373,48 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$out['names'] = array_slice( $out['names'], 0, max( 1, (int) $max ) );
 		return $out;
 	}
+
+	/* ------------------------------------------------ My domains: portfolio summary */
+
+	/**
+	 * Counts and per-name expiry facts for the My domains list.
+	 *
+	 * @param array<int,array<string,mixed>> $list Names from db_dr_domains().
+	 * @param int                            $now  Current time.
+	 * @return array{total:int,soon:int,off:int,expired:int,rows:array<int,array{days:int|null,soon:bool,off:bool}>}
+	 */
+	function db_dr_portfolio( array $list, $now ) {
+		$out = array( 'total' => 0, 'soon' => 0, 'off' => 0, 'expired' => 0, 'rows' => array() );
+		foreach ( $list as $i => $d ) {
+			$exp  = isset( $d['expirydate'] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $d['expirydate'] ) && '0000-00-00' !== $d['expirydate'] ? strtotime( $d['expirydate'] . ' 00:00:00 UTC' ) : false;
+			$days = $exp ? (int) floor( ( $exp - (int) $now ) / 86400 ) : null;
+			$st   = (string) ( $d['status'] ?? '' );
+			$act  = 'Active' === $st;
+			$soon = $act && null !== $days && $days >= 0 && $days <= 30;
+			$off  = $act && empty( $d['autorenew'] );
+			$out['total']++;
+			$out['soon']    += $soon ? 1 : 0;
+			$out['off']     += $off ? 1 : 0;
+			$out['expired'] += in_array( $st, array( 'Expired', 'Grace', 'Redemption' ), true ) ? 1 : 0;
+			$out['rows'][ $i ] = array( 'days' => $days, 'soon' => $soon, 'off' => $off );
+		}
+		return $out;
+	}
+
+	/**
+	 * "in 23 days", "today", "3 days ago", or ''.
+	 *
+	 * @param int|null $days Days until expiry.
+	 * @return string
+	 */
+	function db_dr_days_label( $days ) {
+		if ( null === $days ) {
+			return '';
+		}
+		if ( 0 === $days ) {
+			return 'today';
+		}
+		$n = abs( (int) $days );
+		return $days > 0 ? 'in ' . $n . ' day' . ( 1 === $n ? '' : 's' ) : $n . ' day' . ( 1 === $n ? '' : 's' ) . ' ago';
+	}
 }
