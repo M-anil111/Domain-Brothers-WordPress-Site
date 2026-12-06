@@ -337,6 +337,94 @@ if ( ! function_exists( 'db_acct_icon' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_notify_deals' ) ) {
+	/**
+	 * Deals for the Notifications panel. Each item: title, text, url, link. Sites can add items
+	 * with the db_notify_deals filter. Only offers we can actually make are listed by default.
+	 *
+	 * @return array<int,array{title:string,text:string,url:string,link:string}>
+	 */
+	function db_notify_deals() {
+		$items = array(
+			array(
+				'title' => 'Pay over time',
+				'text'  => 'Premium names can be paid over 3, 6, 9 or 12 months.',
+				'url'   => home_url( '/all-domains/' ),
+				'link'  => 'Browse premium domains',
+			),
+			array(
+				'title' => 'Make an offer',
+				'text'  => 'Not sure of the price? Make an offer and our team replies by e-mail.',
+				'url'   => home_url( '/make-an-offer/' ),
+				'link'  => 'Make an offer',
+			),
+		);
+		return (array) apply_filters( 'db_notify_deals', $items );
+	}
+}
+
+if ( ! function_exists( 'db_header_notes_html' ) ) {
+	/**
+	 * The bell and its Notifications panel (signed in only): a Deals tab and a Your account tab
+	 * with the latest alerts. Styles and the small script print once per page.
+	 *
+	 * @param string $email  Signed-in e-mail.
+	 * @param int    $unread Unread alerts.
+	 * @return string
+	 */
+	function db_header_notes_html( $email, $unread ) {
+		static $printed = false;
+		$notes = function_exists( 'db_acct_notes' ) ? array_slice( (array) db_acct_notes( $email ), 0, 8 ) : array();
+		$h     = '';
+		if ( ! $printed ) {
+			$printed = true;
+			$h .= '<style id="db-hd-notes-css">.db-hd-bell-wrap{position:relative;display:inline-flex}'
+				. '.db-hd-bell{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:10px;cursor:pointer;color:inherit}'
+				. '.db-hd-bell:focus-visible{outline:3px solid #9bd14b;outline-offset:2px}'
+				. '.db-hd-bell-dot{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}'
+				. '.db-hd-bell-dot[hidden],.db-hd-notes[hidden],.db-hd-notes [role=tabpanel][hidden]{display:none}'
+				. '.db-hd-notes{position:absolute;right:0;top:calc(100% + 10px);width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;background:#fff;color:#0f172a;border:1px solid #d9dee7;border-radius:14px;box-shadow:0 18px 40px rgba(13,27,54,.18);z-index:100001;text-align:left}'
+				. '.db-hd-notes-h{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 6px;font-size:18px;font-weight:800}'
+				. '.db-hd-notes-x{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;padding:4px 8px}'
+				. '.db-hd-notes-tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid #e5e7eb}'
+				. '.db-hd-notes-tabs [role=tab]{border:0;background:none;padding:12px 10px;font-weight:700;color:#4b5563;cursor:pointer}'
+				. '.db-hd-notes-tabs [role=tab].is-on{color:#0f172a;box-shadow:inset 0 -3px 0 #22d3ee}'
+				. '.db-hd-notes-tabs [role=tab]:focus-visible{outline:3px solid #9bd14b;outline-offset:-3px}'
+				. '.db-hd-notes-dot{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:#22d3ee;vertical-align:middle}'
+				. '.db-hd-notes ul{list-style:none;margin:0;padding:6px 0}'
+				. '.db-hd-notes li{padding:12px 18px;border-bottom:1px solid #f1f5f9;font-size:15px;line-height:1.45}'
+				. '.db-hd-notes li.is-new{background:#f0fdfa}.db-hd-notes li small{display:block;margin-top:4px;color:#64748b;font-size:13px}'
+				. '.db-hd-notes p{margin:0;padding:14px 18px;color:#475569}.db-hd-notes .db-hd-notes-foot{display:block;padding:12px 18px 16px;font-weight:700;color:#0f172a}'
+				. '.db-hd-notes li a,.db-hd-notes p a{color:#0f172a;text-decoration:underline}'
+				. '</style>';
+		}
+		$h .= '<div class="db-hd-bell-wrap"><button type="button" class="db-hd-bell" id="db-hd-bell" aria-expanded="false" aria-controls="db-hd-notes" aria-label="' . esc_attr( 'Notifications' . ( $unread ? ', ' . (int) $unread . ' new' : '' ) ) . '">'
+			. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
+			. '<span class="db-hd-bell-dot"' . ( $unread ? '' : ' hidden' ) . '>' . ( $unread ? (int) min( 99, $unread ) : '' ) . '</span></button>'
+			. '<div class="db-hd-notes" id="db-hd-notes" hidden><div class="db-hd-notes-h"><span>Notifications</span><button type="button" class="db-hd-notes-x" aria-label="Close notifications">&times;</button></div>'
+			. '<div class="db-hd-notes-tabs" role="tablist" aria-label="Notifications">'
+			. '<button type="button" role="tab" id="db-hd-t1" aria-controls="db-hd-p1" aria-selected="true" class="is-on">Deals</button>'
+			. '<button type="button" role="tab" id="db-hd-t2" aria-controls="db-hd-p2" aria-selected="false" tabindex="-1">Your account' . ( $unread ? '<span class="db-hd-notes-dot" aria-hidden="true"></span>' : '' ) . '</button></div>'
+			. '<div role="tabpanel" id="db-hd-p1" aria-labelledby="db-hd-t1"><ul>';
+		foreach ( db_notify_deals() as $d ) {
+			$h .= '<li><strong>' . esc_html( (string) $d['title'] ) . '</strong><br>' . esc_html( (string) $d['text'] ) . '<small><a href="' . esc_url( (string) $d['url'] ) . '">' . esc_html( (string) $d['link'] ) . '</a></small></li>';
+		}
+		$h .= '</ul></div><div role="tabpanel" id="db-hd-p2" aria-labelledby="db-hd-t2" hidden>';
+		if ( $notes ) {
+			$h .= '<ul>';
+			foreach ( $notes as $n ) {
+				$new = empty( $n->read_at );
+				$h  .= '<li' . ( $new ? ' class="is-new"' : '' ) . '>' . esc_html( (string) $n->message ) . '<small>' . esc_html( function_exists( 'db_acct_time_ago' ) ? db_acct_time_ago( (string) $n->created_at ) : '' ) . '</small></li>';
+			}
+			$h .= '</ul>';
+		} else {
+			$h .= '<p>No alerts yet. Alerts appear here when a name you watch changes, an offer gets a reply or a payment is due.</p>';
+		}
+		$h .= '<a class="db-hd-notes-foot" href="' . esc_url( home_url( '/my-wishlist/?tab=alerts' ) ) . '">See all alerts</a></div></div></div>';
+		return $h;
+	}
+}
+
 if ( ! function_exists( 'db_header_account_html' ) ) {
 	/**
 	 * Signed out: Sign in and Create account. Signed in: one "My account" button
@@ -360,7 +448,7 @@ if ( ! function_exists( 'db_header_account_html' ) ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$unread = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}db_wl_notes WHERE email = %s AND read_at IS NULL", $email ) );
 		}
-		$h  = '<div class="db-hd-acct">'
+		$h  = '<div class="db-hd-acct">' . ( function_exists( 'db_header_notes_html' ) ? db_header_notes_html( $email, $unread ) : '' )
 			. '<button type="button" class="db-hd-acct-btn" aria-label="My account" aria-expanded="false" aria-controls="db-hd-acct-menu"><span class="db-hd-av" aria-hidden="true">' . esc_html( $initial ) . '</span><span class="db-hd-acct-l">' . ( '' !== $first ? esc_html( $first ) : 'My account' ) . '</span>'
 			. ( $unread ? '<span class="db-hd-dot"><span class="screen-reader-text">, ' . (int) $unread . ' new alerts</span></span>' : '' )
 			. '<svg class="db-hd-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.500 4.500 6 8l3.500-3.500" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg></button>'
@@ -612,6 +700,19 @@ add_action( 'wp_footer', function () {
 (function () {
 	/* Account dropdown: click or keyboard toggles, Escape and outside clicks close. */
 	var wire = function (ac) {
+		var bell = ac.querySelector('#db-hd-bell'), np = ac.querySelector('#db-hd-notes');
+		if (bell && np) {
+			var setN = function (o) { np.hidden = !o; bell.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+			bell.addEventListener('click', function (e) { e.stopPropagation(); setN(np.hidden); });
+			var tabs = [].slice.call(np.querySelectorAll('[role=tab]'));
+			tabs.forEach(function (t, i) {
+				t.addEventListener('click', function () { tabs.forEach(function (x) { var on = x === t; x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; x.classList.toggle('is-on', on); document.getElementById(x.getAttribute('aria-controls')).hidden = !on; }); });
+				t.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click(); } });
+			});
+			np.querySelector('.db-hd-notes-x').addEventListener('click', function () { setN(false); bell.focus(); });
+			document.addEventListener('click', function (e) { if (!np.hidden && !np.contains(e.target) && !bell.contains(e.target)) { setN(false); } });
+			document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !np.hidden) { setN(false); bell.focus(); } });
+		}
 		var btn = ac.querySelector('.db-hd-acct-btn'), menu = ac.querySelector('.db-hd-acct-menu'), hoverT;
 		var setA = function (open) { ac.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
 		var hoverAt = 0;
