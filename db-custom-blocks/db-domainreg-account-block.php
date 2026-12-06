@@ -303,63 +303,102 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( $d->get_error_message() ) . '</p>';
 		}
 		$active = 'Active' === $d['status'];
-		$url    = db_dr_url( 'domain', array( 'id' => $d['id'] ) );
+		$tabs   = array( 'overview' => 'Overview', 'dns' => 'DNS', 'products' => 'Products', 'settings' => 'Settings' );
+		$tab    = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) && isset( $tabs[ $_GET['tab'] ] ) ? (string) $_GET['tab'] : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		$base   = db_dr_url( 'domain', array( 'id' => $d['id'] ) );
+		$url    = add_query_arg( 'tab', $tab, $base );
 		$form   = function ( $action, $inner, $extra = '' ) use ( $url, $d ) {
 			return '<form method="post" action="' . esc_url( $url ) . '"' . $extra . '>' . db_dr_form_fields( $action ) . '<input type="hidden" name="dbdr_domain_id" value="' . (int) $d['id'] . '">' . $inner . '</form>';
 		};
 
+		$h .= '<style>.dbdr-dh{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin:0 0 6px}.dbdr-dh .dbdr-h{margin:0}'
+			. '.dbdr-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid #d9dee7;margin:18px 0 22px}.dbdr-tabs a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;font-weight:700;color:#475569;text-decoration:none;border-bottom:4px solid transparent;white-space:nowrap}'
+			. '.dbdr-tabs a[aria-current=page]{color:#0f172a;border-bottom-color:#14b8a6}.dbdr-tabs a:focus-visible{outline:3px solid #9bd14b;outline-offset:-3px}'
+			. '.dbdr-ns{list-style:none;margin:0 0 16px;padding:0;border-top:1px solid #d9dee7}.dbdr-ns li{padding:14px 4px;border-bottom:1px solid #d9dee7;font-size:17px}'
+			. '.dbdr-bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:16px 20px;border-radius:12px;background:#f4f6f9;margin:0 0 16px}.dbdr-bar span{font-weight:700}'
+			. '.dbdr-more{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.dbdr-more a{display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid #d9dee7;border-radius:20px;background:#fff;color:#0f172a;text-decoration:none}'
+			. '.dbdr-more b{font-size:20px}.dbdr-more span{color:#475569;line-height:1.5}.dbdr-more em{font-style:normal;font-weight:700;text-decoration:underline;margin-top:auto}.dbdr-more a:focus-visible{outline:3px solid #9bd14b;outline-offset:2px}</style>';
 		$h .= '<p class="dbdr-crumb"><a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a> / ' . esc_html( $d['domain'] ) . '</p>'
-			. '<h2 class="dbdr-h">' . esc_html( $d['domain'] ) . '</h2>'
-			. '<dl class="dbdr-facts"><div><dt>Status</dt><dd><span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $d['status'] ) ) ) . '">' . esc_html( db_dr_domain_status_label( $d['status'] ) ) . '</span></dd></div>'
-			. '<div><dt>Registered</dt><dd>' . esc_html( db_dr_date( $d['regdate'] ) ) . '</dd></div><div><dt>Expires</dt><dd>' . esc_html( db_dr_date( $d['expirydate'] ) ) . '</dd></div>'
-			. '<div><dt>Renewal price</dt><dd>' . ( $d['renewal'] > 0 ? esc_html( db_dr_money( $d['renewal'] ) ) . ' / ' . (int) max( 1, $d['regperiod'] ) . ' yr' : '—' ) . '</dd></div></dl>';
-		if ( $active ) {
-			// Quick links to each setting, as on a registrar's domain page.
-			$h .= '<nav class="dbpf-quick" aria-label="Settings for ' . esc_attr( $d['domain'] ) . '">'
-				. '<a href="#dbdr-ren"><b>Renew</b><span>Auto-renew ' . ( $d['autorenew'] ? 'on' : 'off' ) . '</span></a>'
-				. '<a href="#dbdr-nsh"><b>Name servers</b><span>Point to your website host</span></a>'
-				. '<a href="#dbdr-ch"><b>Contact details</b><span>Registrant and admin</span></a>'
-				. '<a href="#dbdr-lh"><b>Transfer</b><span>Lock and transfer code</span></a></nav>';
-		}
+			. '<div class="dbdr-dh"><h2 class="dbdr-h">' . esc_html( $d['domain'] ) . '</h2>'
+			. ( $active ? '<a class="dbdr-btn" href="' . esc_url( add_query_arg( 'tab', 'products', $base ) ) . '">Use my domain</a>' : '' ) . '</div>'
+			. '<p>Domain status: <span class="dbdr-pill dbdr-pill--' . esc_attr( sanitize_html_class( strtolower( $d['status'] ) ) ) . '">' . esc_html( db_dr_domain_status_label( $d['status'] ) ) . '</span></p>';
 
 		if ( ! $active && ! in_array( $d['status'], array( 'Grace' ), true ) ) {
 			return $h . '<p class="dbdr-help">Changes are available once the domain is active. Registration usually completes within a few minutes; transfers take 5 to 7 days.</p>';
 		}
 
-		// Transfer code shown once, in this response only.
+		// Transfer code shown once, in this response only (on whatever tab the visitor is on).
 		if ( is_array( $db_dr_epp_once ) && (int) $db_dr_epp_once['id'] === $d['id'] ) {
 			$h .= '<div class="dbdr-epp" role="status">' . ( '' !== $db_dr_epp_once['code']
 				? '<p><strong>Transfer code for ' . esc_html( $d['domain'] ) . ':</strong></p><p><code class="dbdr-code">' . esc_html( $db_dr_epp_once['code'] ) . '</code></p><p class="dbdr-help">Copy it now. We do not keep it, and it will not be shown again.</p>'
 				: '<p>The transfer code has been sent to the registrant e-mail address.</p>' ) . '</div>';
 		}
 
-		// Renew now (Active or Grace).
-		$h .= '<section class="dbdr-card" aria-labelledby="dbdr-ren"><h3 id="dbdr-ren">Renew</h3>'
-			. '<p class="dbdr-help">Auto-renew ' . ( $d['autorenew'] ? '<strong>on</strong>: we create a renewal invoice before the expiry date and e-mail you to pay it.' : '<strong>off</strong>: the domain expires on ' . esc_html( db_dr_date( $d['expirydate'] ) ) . ' unless you renew it.' ) . ' There is no automatic card charge.</p>'
-			. '<div class="dbdr-actions">' . $form( 'acct_renew', '<label for="dbdr-ry">Renew for</label> <select id="dbdr-ry" name="years">' . implode( '', array_map( function ( $y ) { return '<option value="' . $y . '">' . $y . ' year' . ( 1 === $y ? '' : 's' ) . '</option>'; }, array( 1, 2, 3, 5 ) ) ) . '</select> <button class="dbdr-btn dbdr-btn--sm">Renew now</button>', ' class="dbdr-inline"' )
-			. ( $active ? $form( 'acct_autorenew', '<input type="hidden" name="on" value="' . ( $d['autorenew'] ? '0' : '1' ) . '"><button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">Turn auto-renew ' . ( $d['autorenew'] ? 'off' : 'on' ) . '</button>', ' class="dbdr-inline"' ) : '' )
-			. '</div></section>';
-		if ( ! $active ) {
-			return $h . '<p class="dbdr-help">Renew the domain to manage its settings again.</p>';
+		if ( $active ) {
+			$h .= '<nav class="dbdr-tabs" aria-label="' . esc_attr( $d['domain'] ) . '">';
+			foreach ( $tabs as $k => $label ) {
+				$h .= '<a href="' . esc_url( add_query_arg( 'tab', $k, $base ) ) . '"' . ( $k === $tab ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a>';
+			}
+			$h .= '</nav>';
+		} else {
+			$tab = 'overview';
 		}
 
-		// Name servers.
-		$ns    = db_dr_call( 'DomainGetNameservers', array( 'domainid' => $d['id'] ) );
-		$cur   = array();
-		if ( ! is_wp_error( $ns ) ) {
-			for ( $i = 1; $i <= 5; $i++ ) {
-				if ( ! empty( $ns[ 'ns' . $i ] ) ) {
-					$cur[] = strtolower( (string) $ns[ 'ns' . $i ] );
+		if ( 'overview' === $tab ) {
+			$h .= '<dl class="dbdr-facts"><div><dt>Registered</dt><dd>' . esc_html( db_dr_date( $d['regdate'] ) ) . '</dd></div><div><dt>Expires</dt><dd>' . esc_html( db_dr_date( $d['expirydate'] ) ) . '</dd></div>'
+				. '<div><dt>Renewal price</dt><dd>' . ( $d['renewal'] > 0 ? esc_html( db_dr_money( $d['renewal'] ) ) . ' / ' . (int) max( 1, $d['regperiod'] ) . ' yr' : '—' ) . '</dd></div></dl>';
+			$h .= '<section class="dbdr-card" aria-labelledby="dbdr-ren"><h3 id="dbdr-ren">Renew</h3>'
+				. '<p class="dbdr-help">Auto-renew ' . ( $d['autorenew'] ? '<strong>on</strong>: we create a renewal invoice before the expiry date and e-mail you to pay it.' : '<strong>off</strong>: the domain expires on ' . esc_html( db_dr_date( $d['expirydate'] ) ) . ' unless you renew it.' ) . ' There is no automatic card charge.</p>'
+				. '<div class="dbdr-actions">' . $form( 'acct_renew', '<label for="dbdr-ry">Renew for</label> <select id="dbdr-ry" name="years">' . implode( '', array_map( function ( $y ) { return '<option value="' . $y . '">' . $y . ' year' . ( 1 === $y ? '' : 's' ) . '</option>'; }, array( 1, 2, 3, 5 ) ) ) . '</select> <button class="dbdr-btn dbdr-btn--sm">Renew now</button>', ' class="dbdr-inline"' )
+				. ( $active ? $form( 'acct_autorenew', '<input type="hidden" name="on" value="' . ( $d['autorenew'] ? '0' : '1' ) . '"><button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">Turn auto-renew ' . ( $d['autorenew'] ? 'off' : 'on' ) . '</button>', ' class="dbdr-inline"' ) : '' )
+				. '</div></section>';
+			return $h . ( $active ? '' : '<p class="dbdr-help">Renew the domain to manage its settings again.</p>' );
+		}
+
+		if ( 'dns' === $tab ) {
+			$ns  = db_dr_call( 'DomainGetNameservers', array( 'domainid' => $d['id'] ) );
+			$cur = array();
+			if ( ! is_wp_error( $ns ) ) {
+				for ( $i = 1; $i <= 5; $i++ ) {
+					if ( ! empty( $ns[ 'ns' . $i ] ) ) {
+						$cur[] = strtolower( (string) $ns[ 'ns' . $i ] );
+					}
 				}
 			}
+			$def   = db_dr_settings()['nameservers'];
+			$ours  = $def && $cur && ! array_diff( $cur, array_map( 'strtolower', (array) $def ) );
+			$h    .= '<section class="dbdr-card" aria-labelledby="dbdr-nsh"><h3 id="dbdr-nsh">Name servers</h3>'
+				. '<p class="dbdr-help">Name servers decide where your DNS is hosted and where you add, edit or delete DNS records (A, MX, TXT).</p>'
+				. ( is_wp_error( $ns ) ? '<p class="dbdr-msg">We could not read the name servers right now.</p>' : '<div class="dbdr-bar"><span>' . ( $ours ? 'Using Domain Brothers name servers' : 'Using custom name servers' ) . '</span></div><h4>Name servers</h4><ul class="dbdr-ns">' . implode( '', array_map( function ( $n ) { return '<li>' . esc_html( $n ) . '</li>'; }, $cur ) ) . '</ul>' )
+				. '<details class="dbdr-det"><summary class="dbdr-btn dbdr-btn--sm">Change name servers</summary>'
+				. $form( 'acct_ns', '<p class="dbdr-field"><label for="dbdr-nsf">Name servers, one per line (2 to 5)</label><textarea id="dbdr-nsf" name="ns" rows="4">' . esc_textarea( implode( "\n", $cur ) ) . '</textarea></p><div class="dbdr-actions"><button class="dbdr-btn dbdr-btn--sm">Save name servers</button>' . ( $def ? '<button class="dbdr-link" name="use_default" value="1">Use Domain Brothers name servers</button>' : '' ) . '</div>' )
+				. '</details><p class="dbdr-help">Changes can take up to 48 hours to spread.</p></section>';
+			$h    .= '<section class="dbdr-card" aria-labelledby="dbdr-rec"><h3 id="dbdr-rec">DNS records</h3><p>Your domain is registered with us, and its DNS is managed where its name servers point'
+				. ( $cur ? ': <strong>' . esc_html( implode( ', ', $cur ) ) . '</strong>' : '' ) . '. To change DNS records there, sign in to that provider. To manage DNS records elsewhere, change the name servers above.</p></section>';
+			return $h;
 		}
-		$def = db_dr_settings()['nameservers'];
-		$h  .= '<section class="dbdr-card" aria-labelledby="dbdr-nsh"><h3 id="dbdr-nsh">Name servers</h3>'
-			. ( is_wp_error( $ns ) ? '<p class="dbdr-msg">We could not read the name servers right now.</p>' : '' )
-			. $form( 'acct_ns', '<p class="dbdr-field"><label for="dbdr-nsf">Name servers, one per line (2 to 5)</label><textarea id="dbdr-nsf" name="ns" rows="4">' . esc_textarea( implode( "\n", $cur ) ) . '</textarea></p><div class="dbdr-actions"><button class="dbdr-btn dbdr-btn--sm">Save name servers</button>' . ( $def ? '<button class="dbdr-link" name="use_default" value="1">Use Domain Brothers name servers</button>' : '' ) . '</div>' )
-			. '<p class="dbdr-help">DNS records (A, MX, TXT) are managed wherever these name servers point. Changes can take up to 48 hours to spread.</p></section>';
 
-		// Contacts.
+		if ( 'products' === $tab ) {
+			$name  = esc_html( $d['domain'] );
+			$items = array();
+			$vis   = function_exists( 'db_hc_visible' ) && db_hc_visible() && function_exists( 'db_hc_url' );
+			if ( $vis ) {
+				$items[] = array( 'E-mail', 'Get custom e-mail with @' . $name . '.', 'Get started', db_hc_url( 'email/google-workspace' ) );
+				$items[] = array( 'Web hosting', 'Put a website on ' . $name . ' with fast, affordable hosting.', 'See plans', db_hc_url( 'hosting/shared' ) );
+				$items[] = array( 'WordPress hosting', 'Set up a WordPress site that stays fast for ' . $name . '.', 'Get started', db_hc_url( 'hosting/wordpress' ) );
+				$items[] = array( 'Website builder', 'Build a site for ' . $name . ' without writing code.', 'Learn more', db_hc_url( 'website-builder' ) );
+				$items[] = array( 'SSL certificate', 'Build trust by adding an SSL certificate to ' . $name . '.', 'Get started', db_hc_url( 'ssl-certificates' ) );
+			}
+			$items[] = array( 'Connect domain', 'Point ' . $name . ' to an existing website by changing its name servers.', 'Connect domain', add_query_arg( 'tab', 'dns', $base ) );
+			$items[] = array( 'Digital marketing', 'Get discovered online with search, ads and content.', 'Start marketing', home_url( '/digital-marketing-services/' ) );
+			$h .= '<h3>More ways to grow</h3><div class="dbdr-more">';
+			foreach ( $items as $it ) {
+				$h .= '<a href="' . esc_url( $it[3] ) . '"><b>' . esc_html( $it[0] ) . '</b><span>' . wp_kses( $it[1], array() ) . '</span><em>' . esc_html( $it[2] ) . ' &rarr;</em></a>';
+			}
+			return $h . '</div>';
+		}
+
+		// Settings: contact details, transfer lock and transfer code.
 		$wi = db_dr_call( 'DomainGetWhoisInfo', array( 'domainid' => $d['id'] ) );
 		$h .= '<section class="dbdr-card" aria-labelledby="dbdr-ch"><h3 id="dbdr-ch">Contact details</h3>';
 		if ( is_wp_error( $wi ) || ! db_dr_contact_groups( $wi ) ) {
@@ -379,17 +418,16 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		}
 		$h .= '</section>';
 
-		// Transfer lock and code.
 		$lk     = db_dr_call( 'DomainGetLockingStatus', array( 'domainid' => $d['id'] ) );
 		$locked = ! is_wp_error( $lk ) && in_array( strtolower( (string) ( $lk['lockstatus'] ?? '' ) ), array( 'locked', '1' ), true );
-		$h     .= '<section class="dbdr-card" aria-labelledby="dbdr-lh"><h3 id="dbdr-lh">Transfer to another registrar</h3>'
-			. ( is_wp_error( $lk ) ? '<p class="dbdr-msg">We could not read the transfer lock right now.</p>' : '<p>Transfer lock: <strong>' . ( $locked ? 'On' : 'Off' ) . '</strong>. ' . ( $locked ? 'The lock stops anyone moving the domain away.' : 'The domain can be transferred away. Turn the lock back on when you are not transferring.' ) . '</p>'
+		$h     .= '<section class="dbdr-card" aria-labelledby="dbdr-lh"><h3 id="dbdr-lh">Transfer</h3>'
+			. ( is_wp_error( $lk ) ? '<p class="dbdr-msg">We could not read the transfer lock right now.</p>' : '<div class="dbdr-bar"><span>Domain lock: ' . ( $locked ? 'On' : 'Off' ) . '</span></div><p>' . ( $locked ? 'The lock stops anyone moving the domain away.' : 'The domain can be transferred away. Turn the lock back on when you are not transferring.' ) . '</p>'
 			. $form( 'acct_lock', '<input type="hidden" name="lock" value="' . ( $locked ? '0' : '1' ) . '">' . ( $locked ? '<label class="dbdr-check"><input type="checkbox" name="confirm" value="1" required> <span>Yes, unlock ' . esc_html( $d['domain'] ) . ' so it can be transferred.</span></label>' : '' ) . '<button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">' . ( $locked ? 'Unlock' : 'Lock' ) . ' the domain</button>' ) );
 		$block  = db_dr_epp_block_reason( $d, time(), false );
 		if ( '' !== $block ) {
 			$h .= '<p class="dbdr-help">Transfer code: ' . esc_html( $block ) . '</p>';
 		} else {
-			$h .= '<h4>Transfer code</h4><p class="dbdr-help">For your security we e-mail you a 6-digit code first.</p><div class="dbdr-actions">'
+			$h .= '<h4>Transfer to another registrar</h4><p class="dbdr-help">For your security we e-mail you a 6-digit code first.</p><div class="dbdr-actions">'
 				. $form( 'acct_epp_code', '<button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">E-mail me a code</button>', ' class="dbdr-inline"' )
 				. $form( 'acct_epp', '<label for="dbdr-ec">Code</label> <input id="dbdr-ec" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required class="dbdr-codein"> <button class="dbdr-btn dbdr-btn--sm">Show transfer code</button>', ' class="dbdr-inline"' )
 				. '</div>';
@@ -557,6 +595,9 @@ add_action(
 
 		$did  = isset( $in['dbdr_domain_id'] ) ? absint( $in['dbdr_domain_id'] ) : 0;
 		$back = db_dr_url( 'domain', array( 'id' => $did ) );
+		if ( isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) && in_array( $_GET['tab'], array( 'overview', 'dns', 'products', 'settings' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$back = add_query_arg( 'tab', (string) $_GET['tab'], $back ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		}
 		$d    = db_dr_owned_domain( $cid, $did );
 		if ( is_wp_error( $d ) ) {
 			db_dr_flash( $d->get_error_message() );
