@@ -26,7 +26,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action(
 	'template_redirect',
 	function () {
-		if ( is_admin() || ! is_search() || is_paged() || ! db_dr_is_on() ) {
+		// On the staging showcase the registration search is open to everyone too, so a
+		// header search for a name must reach it as well (db_dr_is_on() is off there).
+		$open = db_dr_is_on() || ( function_exists( 'db_dr_showcase' ) && db_dr_showcase() );
+		if ( is_admin() || ! is_search() || is_paged() || ! $open ) {
 			return;
 		}
 		$s  = (string) get_search_query( false );

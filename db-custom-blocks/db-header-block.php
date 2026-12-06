@@ -470,7 +470,13 @@ add_action( 'rest_api_init', function () {
 		'methods'             => WP_REST_Server::READABLE,
 		'permission_callback' => '__return_true',
 		'callback'            => function () {
-			$res = new WP_REST_Response( db_header_search_hints(), 200 );
+			$hints = db_header_search_hints();
+			// Where a name we do not list goes: the registration search (standard and premium).
+			if ( function_exists( 'db_dr_url' ) && function_exists( 'db_dr_can_search' ) && function_exists( 'db_dr_scope' ) && db_dr_scope()['register'] && db_dr_can_search() ) {
+				$hints['reg']  = db_dr_url( '' );
+				$hints['tlds'] = function_exists( 'db_dr_typeahead_tlds' ) ? array_values( db_dr_typeahead_tlds() ) : array( '.com', '.net', '.org' );
+			}
+			$res = new WP_REST_Response( $hints, 200 );
 			$res->header( 'Cache-Control', 'public, max-age=600' );
 			return $res;
 		},
@@ -725,7 +731,21 @@ add_action( 'wp_footer', function () {
 			html += '</ul></section>';
 			if (scored.length > top.length) { html += '<a class="db-hd-sp-all" href="' + esc(f.action + '?s=' + encodeURIComponent(term) + '&post_type=domain') + '">See all ' + scored.length + ' results</a>'; }
 		} else {
-			html += '<p class="db-hd-sp-empty">No listed name matches “' + esc(term) + '” yet. Try a shorter word, <a href="' + esc((hints && hints.all) || '/all-domains/') + '">browse every domain</a>, or ask us to find one with the <a href="/find-a-domain/">domain finder</a>.</p>';
+			var sld = t.replace(/\.[a-z.]*$/, '').replace(/[^a-z0-9\-]/g, '');
+			if (hints && hints.reg && sld.length >= 2) {
+				/* Not one of our listings: the name may still be free to register, so offer the
+				   registration search (standard and premium names) and each extension to check. */
+				var sep = hints.reg.indexOf('?') < 0 ? '?' : '&';
+				html += '<p class="db-hd-sp-empty">“' + esc(term) + '” is not one of our listings, but it may be free to register.</p>';
+				html += '<section><h3>Check availability</h3><ul class="db-hd-sp-list" role="listbox" aria-label="Names to check">';
+				html += link({ u: hints.reg + sep + 'q=' + encodeURIComponent(sld) }, 'db-hd-sp-all') + '<b>' + esc(sld) + '</b><span>All extensions, standard and premium</span></a></li>';
+				(hints.tlds || []).slice(0, 4).forEach(function (tld) {
+					html += link({ u: hints.reg + sep + 'q=' + encodeURIComponent(sld + tld) }) + '<b>' + esc(sld + tld) + '</b><span>Check now</span></a></li>';
+				});
+				html += '</ul></section>';
+			} else {
+				html += '<p class="db-hd-sp-empty">No listed name matches “' + esc(term) + '” yet. Try a shorter word, <a href="' + esc((hints && hints.all) || '/all-domains/') + '">browse every domain</a>, or ask us to find one with the <a href="/find-a-domain/">domain finder</a>.</p>';
+			}
 			if (hints && hints.popular && hints.popular.length) {
 				html += '<section><h3>Popular right now</h3><ul class="db-hd-sp-grid" role="listbox" aria-label="Popular domains">';
 				hints.popular.slice(0, 4).forEach(function (r) { html += link(r) + '<b>' + esc(r.n) + '</b><span>' + money(r.p) + '</span></a></li>'; });
