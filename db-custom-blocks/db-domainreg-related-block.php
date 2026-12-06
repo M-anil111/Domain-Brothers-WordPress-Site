@@ -170,6 +170,18 @@ if ( ! function_exists( 'db_dr_tokens' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_family_caps' ) ) {
+	/**
+	 * Most names one family may contribute to the recommendations, so one kind of idea
+	 * (all the sports words, say) cannot fill the list.
+	 *
+	 * @return array<string,int>
+	 */
+	function db_dr_family_caps() {
+		return array( 'tld' => 6, 'cat' => 4, 'syn' => 4, 'ord' => 2, 'pre' => 3, 'term' => 3 );
+	}
+}
+
 if ( ! function_exists( 'db_dr_idea_families' ) ) {
 	/**
 	 * Recommendation candidates for a taken name, in the order they are checked. Shaped by
@@ -180,12 +192,12 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 	 *  4. the words in another order, and initials (fantasyfinal, ff)
 	 *  5. the word with get, go, my, try, the or join in front (getextension)
 	 *  6. close-meaning single words on .com (excellent.com for extraordinary)
-	 * Pairs of [name, extension], unique, valid labels only.
+	 * Triples of [name, extension, family] (family: tld, cat, syn, ord, pre, term), unique, valid labels only.
 	 *
 	 * @param string   $sld   Typed name without extension.
 	 * @param string[] $terms Close-meaning words for the whole name.
 	 * @param string[] $sold  Extensions with a USD price.
-	 * @return array<int,array{0:string,1:string}>
+	 * @return array<int,array{0:string,1:string,2:string}>
 	 */
 	function db_dr_idea_families( $sld, array $terms, array $sold ) {
 		$com   = '.com';
@@ -195,13 +207,13 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 		$tok   = db_dr_tokens( $sld );
 		$pairs = array();
 		foreach ( array_slice( $other, 0, 8 ) as $t ) {
-			$pairs[] = array( $sld, $t );
+			$pairs[] = array( $sld, $t, 'tld' );
 		}
 		foreach ( array_slice( $cats, 0, 14 ) as $c ) {
-			$pairs[] = array( $sld . $c, $com );
+			$pairs[] = array( $sld . $c, $com, 'cat' );
 		}
 		foreach ( array_slice( $cats, 14, 6 ) as $c ) {
-			$pairs[] = array( $sld . '-' . $c, $com );
+			$pairs[] = array( $sld . '-' . $c, $com, 'cat' );
 		}
 		if ( $tok ) {
 			// Each word swapped for a close meaning, one at a time.
@@ -209,17 +221,17 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 				foreach ( db_dr_synonyms_of( $w ) as $alt ) {
 					$words       = $tok;
 					$words[ $i ] = $alt;
-					$pairs[]     = array( implode( '', $words ), $com );
+					$pairs[]     = array( implode( '', $words ), $com, 'syn' );
 				}
 			}
-			$pairs[] = array( implode( '', array_reverse( $tok ) ), $com );
-			$pairs[] = array( implode( '', array_map( function ( $w ) { return substr( $w, 0, 1 ); }, $tok ) ), $com );
+			$pairs[] = array( implode( '', array_reverse( $tok ) ), $com, 'ord' );
+			$pairs[] = array( implode( '', array_map( function ( $w ) { return substr( $w, 0, 1 ); }, $tok ) ), $com, 'ord' );
 		}
 		foreach ( $pre as $p ) {
-			$pairs[] = array( $p . $sld, $com );
+			$pairs[] = array( $p . $sld, $com, 'pre' );
 		}
 		foreach ( array_slice( $terms, 0, 4 ) as $t ) {
-			$pairs[] = array( $t, $com );
+			$pairs[] = array( $t, $com, 'term' );
 		}
 		$out  = array();
 		$seen = array();
@@ -274,9 +286,16 @@ if ( ! function_exists( 'db_dr_idea_rows' ) ) {
 	 */
 	function db_dr_idea_rows( $sld, array $terms, array $sold, array $pr, array $skip ) {
 		$cands = array();
+		$per   = array();
+		$caps  = db_dr_family_caps();
 		foreach ( db_dr_idea_families( $sld, $terms, $sold ) as $pair ) {
 			$d = $pair[0] . $pair[1];
 			if ( isset( $skip[ $d ] ) || ! isset( $pr[ $pair[1] ] ) ) {
+				continue;
+			}
+			// Each family is checked up to twice its share, so there are free names to choose from.
+			$per[ $pair[2] ] = ( $per[ $pair[2] ] ?? 0 ) + 1;
+			if ( $per[ $pair[2] ] > 2 * (int) ( $caps[ $pair[2] ] ?? 3 ) ) {
 				continue;
 			}
 			$cands[ $d ] = $pair[1];

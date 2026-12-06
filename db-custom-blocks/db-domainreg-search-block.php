@@ -151,7 +151,8 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 				if ( 'domain' === $in['kind'] && $n === $in['name'] ) {
 					continue;
 				}
-				$st   = db_dr_search_rdap_status( $n );
+				// Name servers only: instant, and no registry quota. The typed full name above keeps the registry check.
+				$st   = db_dr_dns_looks_free( $n );
 				$dot  = strpos( $n, '.' );
 				$nm   = esc_html( substr( $n, 0, $dot ) ) . '<b>' . esc_html( substr( $n, $dot ) ) . '</b>';
 				$rows .= '<li class="dbrw dbrw--' . ( 'free' === $st ? 'available' : ( 'taken' === $st ? 'unavailable' : 'unknown' ) ) . '"><div class="dbrw-main"><p class="dbrw-name">' . $nm . '</p>'
@@ -283,7 +284,7 @@ if ( ! function_exists( 'db_dr_idea_names_registry' ) ) {
 	/**
 	 * Recommended names that look free, from registry data (DNS first, cached 10 minutes,
 	 * capped site-wide) for the page that has no price list yet. Names are checked in family
-	 * order; checking stops after ten free names or thirty checks.
+	 * order, with a limit per family; checking stops after twelve free names, thirty checks or about two and a half seconds.
 	 *
 	 * @param string   $sld   Typed name without extension.
 	 * @param string[] $terms Close-meaning words.
@@ -294,18 +295,24 @@ if ( ! function_exists( 'db_dr_idea_names_registry' ) ) {
 	function db_dr_idea_names_registry( $sld, array $terms, array $tlds, array $skip ) {
 		$out    = array();
 		$checks = 0;
+		$per    = array();
+		$caps   = db_dr_family_caps();
+		$t0     = microtime( true );
 		foreach ( db_dr_idea_families( $sld, $terms, $tlds ) as $pair ) {
-			$n = $pair[0] . $pair[1];
+			$n   = $pair[0] . $pair[1];
+			$fam = $pair[2];
 			// The typed word on other extensions is already in the main list.
-			if ( in_array( $n, $skip, true ) || $pair[0] === $sld ) {
+			if ( in_array( $n, $skip, true ) || $pair[0] === $sld || ( $per[ $fam ] ?? 0 ) >= (int) ( $caps[ $fam ] ?? 3 ) ) {
 				continue;
 			}
-			if ( ++$checks > 30 ) {
+			// At most thirty checks and about two and a half seconds, whatever DNS is doing.
+			if ( ++$checks > 30 || microtime( true ) - $t0 > 2.5 ) {
 				break;
 			}
 			if ( 'free' === db_dr_dns_looks_free( $n ) ) {
-				$out[] = $n;
-				if ( count( $out ) >= 10 ) {
+				$out[]         = $n;
+				$per[ $fam ]   = ( $per[ $fam ] ?? 0 ) + 1;
+				if ( count( $out ) >= 12 ) {
 					break;
 				}
 			}
