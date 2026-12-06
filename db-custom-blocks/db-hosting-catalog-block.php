@@ -85,6 +85,58 @@ if ( ! function_exists( 'db_hc_pages' ) ) {
 			'hosting/windows' => array( 'title' => 'Windows hosting', 'lead' => 'Hosting for ASP.NET and .NET Core applications, with Microsoft SQL Server, Plesk and fast NVMe storage.', 'kind' => 'windows',
 				'features' => array( 'ASP.NET, .NET Core, classic ASP and IIS support', 'Microsoft SQL Server and MySQL databases', 'Plesk control panel', 'Git integration', 'Free SSL certificate and daily backups', 'DDoS protection and web shield' ),
 				'faq' => array( 'What is Windows hosting?' => 'Hosting on Windows Server. It runs ASP.NET, .NET Core and Microsoft SQL Server natively.', 'Can I run PHP on it?' => 'Yes. Current PHP versions are available.', 'Which control panel do I get?' => 'Plesk, to manage sites, mail, databases and files.', 'Is e-mail included?' => 'Yes. Create mailboxes on your own domain.' ) ),
+			'email/google-workspace' => array( 'title' => 'Google Workspace', 'lead' => 'Business e-mail on your own domain with Gmail, Meet, Drive, Docs and Gemini AI. We set it up with you and can move your existing mail.', 'kind' => 'cards', 'unit' => 'per user per month',
+				'cards' => array(
+					array( 'Business Starter', '$2.90', 'Introductory price for new customers; regular price $4.60.', array( 'Custom business e-mail you@your-company.com', '30 GB pooled storage per person', 'Gemini AI assistant in Gmail', 'Video meetings', 'Up to 300 users' ) ),
+					array( 'Business Standard', '$12.90', 'Introductory price for new customers; regular price $15.60.', array( '2 TB pooled storage per person', 'Gemini across Gmail, Docs and Meet', 'Meetings with recording and noise cancellation, 150 participants', 'Appointment booking pages', 'eSignature and migration tool' ), true ),
+					array( 'Business Plus', '$21.90', 'Introductory price for new customers; regular price $25.60.', array( '5 TB pooled storage per person', '500-participant meetings with attendance tracking', 'Vault and advanced endpoint management', 'Standard support' ) ),
+					array( 'Enterprise', 'Talk to us', 'Pricing on request.', array( 'S/MIME encryption and data loss prevention', 'In-domain live streaming, 1,000 participants', 'Enterprise data regions and endpoint management', 'No limit on users' ) ),
+				),
+				'features' => array( 'Phishing and spam protection that blocks more than 99.9% of attacks', 'Shared drives, real-time Docs, Sheets and Slides', 'Meet video and voice, Chat and Calendar in one place', 'Gemini, NotebookLM and AppSheet on supported plans', 'Setup help: domain verification, DNS records and user accounts', 'Migration of existing e-mail and data' ),
+				'note' => 'Introductory prices apply for the first 12 months to new customers and the first 20 users; standard prices apply after. Plans cover up to 300 users. Taxes are extra.',
+				'faq' => array( 'Can I use my own domain?' => 'Yes. Your addresses look like you@yourcompany.com.', 'What is a user?' => 'One person with a mailbox and their own storage.', 'Can I keep my existing mail?' => 'Yes. We can migrate your e-mail, contacts and calendar.', 'How is it different from a free Gmail account?' => 'You get your own domain, admin controls, more storage, support and business security features.' ) ),
+			'email/microsoft-365' => array( 'title' => 'Microsoft 365 e-mail', 'lead' => 'Exchange e-mail, Teams, OneDrive and Office apps for your team, with setup and migration help.', 'kind' => 'cards', 'unit' => 'per user per month',
+				'cards' => array(
+					array( 'Business Basic', '$2.30', '', array( 'Web and mobile Office apps', 'Exchange, OneDrive, SharePoint and Teams', '1 TB OneDrive storage', 'Up to 300 users', '5 phones and 5 tablets per user' ) ),
+					array( 'Business Standard', '$9.80', '', array( 'Outlook, Word, Excel, PowerPoint and Access (PC) installed apps', '1 TB OneDrive storage', 'Up to 300 users', '5 PCs or Macs, 5 phones and 5 tablets per user' ), true ),
+					array( 'Business Premium', '$20.40', '', array( 'Everything in Standard', 'Advanced security and device management', '1 TB OneDrive storage', 'Up to 300 users' ) ),
+				),
+				'features' => array( 'Real-time collaboration on documents from any device', 'Teams, Outlook and SharePoint together', 'Cloud storage and sharing', 'Secure migration of your existing mailboxes', 'Onboarding help for your team' ),
+				'faq' => array( 'Is it a one-time purchase?' => 'No. Microsoft 365 is a subscription, billed per user.', 'Can I move from another provider?' => 'Yes. We can transfer your e-mail, data and settings.', 'How many users can I have?' => 'Up to 300 users on these plans.' ) ),
+			'servers/managed-vps' => array( 'title' => 'Managed VPS hosting', 'lead' => 'A VPS on KVM virtualisation that our team looks after: updates, firewall, monitoring and control-panel tasks.', 'kind' => 'cards', 'unit' => 'per month',
+				'cards' => array(
+					array( 'VPS M1', '$41.90', '2 vCPU, 2 GB RAM', array( '40 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
+					array( 'VPS M2', '$46.40', '2 vCPU, 4 GB RAM', array( '60 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ), true ),
+					array( 'VPS M3', '$50.30', '4 vCPU, 4 GB RAM', array( '80 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
+					array( 'VPS M4', '$55.50', '4 vCPU, 8 GB RAM', array( '100 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
+					array( 'VPS M5', '$61.40', '6 vCPU, 8 GB RAM', array( '120 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
+					array( 'VPS M6', '$67.90', '6 vCPU, 12 GB RAM', array( '160 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
+					array( 'VPS M7', '$72.40', '8 vCPU, 12 GB RAM', array( '200 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
+					array( 'VPS M8', '$80.90', '8 vCPU, 16 GB RAM', array( '250 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
+				),
+				'features' => array( 'Full root access and one-click software installs', 'KVM virtualisation with live migration', 'DDoS protection and network redundancy', 'RAID 6 optimised storage', 'No overselling: the resources you buy are yours', 'Optional backup at $1.50 a month for 10 GB', 'Choice of web panels: Webuzo, DirectAdmin, cPanel and Plesk' ),
+				'faq' => array( 'What is managed VPS hosting?' => 'A VPS where our team handles server setup, updates, firewall and control-panel tasks for you.', 'Managed or self-managed?' => 'Choose managed if you do not want to run the server yourself. Choose self-managed for full control and a lower price.', 'Can I install my own software?' => 'Yes. You have full root access.' ) ),
+			'servers/windows-vps' => array( 'title' => 'Windows VPS hosting', 'lead' => 'A self-managed Windows Server VPS with remote desktop access, a Windows licence and KVM virtualisation.', 'kind' => 'cards', 'unit' => 'per month, 12-month term',
+				'cards' => array(
+					array( 'Win VPS SM1', '$11.70', '$140.40 for 12 months (regular $280.80); renews at $18.70/month', array( '1 vCPU, 4 GB RAM', '50 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP' ) ),
+					array( 'Win VPS SM2', '$18.10', '$217.20 for 12 months (regular $434.40); renews at $29/month', array( '2 vCPU, 8 GB RAM', '100 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP' ), true ),
+					array( 'Win VPS SM3', '$37.80', '$453.60 for 12 months (regular $826.80); renews at $55.10/month', array( '4 vCPU, 16 GB RAM', '200 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP' ) ),
+					array( 'Win VPS SM4', '$73.70', '$884.40 for 12 months (regular $1,610.40); renews at $107.30/month', array( '8 vCPU, 32 GB RAM', '400 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP' ) ),
+				),
+				'features' => array( 'Windows licence and secure RDP access included', 'Windows Server 2019, 2022 and 2025', 'ASP.NET, .NET Core, PHP, MySQL and MSSQL', 'Free migration help and firewall setup', 'RAID 6 disk arrays and DDR4 RAM', 'Optional Plesk: Web Admin $14, Web Pro $21.50, Web Host $34 a month', 'Optional backup at $1.50 a month for 10 GB' ),
+				'faq' => array( 'What is a Windows VPS?' => 'A virtual server running Windows Server that you control through remote desktop.', 'Can I upgrade later?' => 'Yes. Resources can be increased without rebuilding your applications.', 'Can I run several sites?' => 'Yes. Run as many sites and applications as the resources allow.' ) ),
+			'servers/dedicated' => array( 'title' => 'Dedicated servers', 'lead' => 'Bare-metal servers in a US data centre with full root access, no setup fees and free reboots.', 'kind' => 'cards', 'unit' => 'per month',
+				'cards' => array(
+					array( 'D1', '$48.70', '2x Intel L5420 2.5 GHz, 8 cores', array( '16 GB DDR2', '500 GB SATA', '30 TB on a 1 Gbps port' ) ),
+					array( 'D2', '$66.80', '2x Intel L5520 2.26 GHz, 8 cores', array( '24 GB DDR3', '500 GB SATA', '30 TB on a 1 Gbps port' ) ),
+					array( 'D3', '$74.43', '2x Intel L5520 2.26 GHz, 8 cores', array( '48 GB DDR3', '1,000 GB SATA', '30 TB on a 1 Gbps port' ) ),
+					array( 'D4', '$76.34', '2x Intel L5520 2.26 GHz, 8 cores', array( '48 GB DDR3', '2,000 GB SATA', '30 TB on a 1 Gbps port' ) ),
+					array( 'D5', '$78.25', '2x Intel L5520 2.26 GHz, 8 cores', array( '48 GB DDR3', '2 x 1 TB SATA', '30 TB on a 1 Gbps port' ) ),
+					array( 'D6', '$80.16', '2x Intel L5520 2.26 GHz, 8 cores', array( '64 GB DDR3', '1 TB SATA', '30 TB on a 1 Gbps port' ), true ),
+					array( 'D7', '$118.33', '2x E5-2660 2.20 GHz, 16 cores', array( '64 GB DDR3', '2 TB SATA', '30 TB on a 1 Gbps port' ) ),
+				),
+				'features' => array( 'Bare metal: all resources are yours', 'Full root access and a choice of operating systems', 'Dedicated IPv4 address; extra IPs available', 'RAID 1 storage and DDoS protection', 'Redundant network connectivity', 'Optional control panels: Webuzo from $6.11, cPanel and Plesk', 'Optional backup at $1.50 a month for 10 GB' ),
+				'faq' => array( 'What is a dedicated server?' => 'A whole physical server rented to you alone, with no sharing.', 'Do I get root access?' => 'Yes.', 'Which control panels are available?' => 'Webuzo, cPanel and Plesk as paid add-ons.', 'Can I move up from a VPS?' => 'Yes. We can help you migrate.' ) ),
 			'ssl-certificates' => array( 'title' => 'SSL certificates', 'lead' => 'Encrypt your site, show the padlock and avoid "Not secure" warnings. Certificates are issued after domain validation.', 'kind' => 'ssl',
 				'features' => array( 'Help with Google rankings: secure sites are favoured', '2048-bit SHA-2 encryption between visitor and server', 'The padlock tells visitors they are in safe hands', 'Support by people, around the clock' ),
 				'faq' => array( 'What is an SSL certificate?' => 'A file that lets browsers open an encrypted connection to your site, so logins and payments cannot be read in transit.', 'Do I need one?' => 'Yes for any site with forms, logins or payments. Browsers also warn visitors about sites without one.', 'DV, OV or EV?' => 'DV proves control of the domain and is issued fast. OV and EV also verify the organisation.', 'What is a wildcard certificate?' => 'One certificate for your main domain and all its subdomains.', 'What happens when it expires?' => 'Browsers show a warning until you renew, so renew before the end date.' ) ),
@@ -128,7 +180,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			. '<div class="dbhc"><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
 		if ( 'hub' === $p['kind'] ) {
 			$h .= '<div class="dbhc-grid">';
-			foreach ( array( 'hosting/web', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'ssl-certificates' ) as $k ) {
+			foreach ( array( 'hosting/web', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
 				$h .= '<div class="dbhc-card"><h3>' . esc_html( $pages[ $k ]['title'] ) . '</h3><p class="dbhc-note">' . esc_html( $pages[ $k ]['lead'] ) . '</p><a class="dbhc-btn" href="' . esc_url( home_url( '/' . $k . '/' ) ) . '">See plans</a></div>';
 			}
 			return $h . '</div></div>';
@@ -143,6 +195,21 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 				$h .= '</ul>' . $soon . '</div>';
 			}
 			$h .= '</div>';
+		} elseif ( 'cards' === $p['kind'] ) {
+			$h .= '<h2>Compare plans</h2><div class="dbhc-grid">';
+			foreach ( $p['cards'] as $c ) {
+				$h .= '<div class="dbhc-card' . ( ! empty( $c[4] ) ? ' is-pop' : '' ) . '">' . ( ! empty( $c[4] ) ? '<span class="dbhc-pop">Most popular</span>' : '' ) . '<h3>' . esc_html( $c[0] ) . '</h3>'
+					. '<div class="dbhc-price">' . esc_html( $c[1] ) . ( 0 === strpos( $c[1], '$' ) ? '<small> ' . esc_html( $p['unit'] ) . '</small>' : '' ) . '</div>';
+				if ( '' !== $c[2] ) {
+					$h .= '<p class="dbhc-note">' . esc_html( $c[2] ) . '</p>';
+				}
+				$h .= '<ul>';
+				foreach ( $c[3] as $pt ) {
+					$h .= '<li>' . esc_html( $pt ) . '</li>';
+				}
+				$h .= '</ul>' . $soon . '</div>';
+			}
+			$h .= '</div>' . ( ! empty( $p['note'] ) ? '<p class="dbhc-note">' . esc_html( $p['note'] ) . '</p>' : '' );
 		} else {
 			$h .= '<h2>Compare plans</h2><div class="dbhc-grid">';
 			foreach ( db_hc_plans( $p['kind'] ) as $pl ) {
