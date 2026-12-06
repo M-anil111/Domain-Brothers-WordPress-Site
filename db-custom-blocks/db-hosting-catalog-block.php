@@ -293,6 +293,222 @@ if ( ! function_exists( 'db_hc_sitemap_xml' ) ) {
 	}
 }
 
+
+if ( ! function_exists( 'db_hc_sections' ) ) {
+	/**
+	 * Extra sections per page, shown between "What is included" and the questions.
+	 * Each: [ heading, type, items ]. Types: cards (title + text), steps (ordered), list, table (header row first).
+	 * Only facts we were given are used; nothing is invented.
+	 *
+	 * @param string $slug Page slug.
+	 * @return array<int,array{0:string,1:string,2:array}>
+	 */
+	function db_hc_sections( $slug ) {
+		$shared_cp = array( 'One-click installs of WordPress and other apps', 'Manage domains, subdomains and DNS', 'Upload and organise files quickly', 'Create business e-mail accounts', 'Database management tools', 'Visitor and performance statistics', 'Built-in security tools', 'Several programming environments' );
+		$all = array(
+			'hosting/shared' => array(
+				array( 'Why choose our cheap web hosting', 'cards', array(
+					array( 'Light on your pocket', 'Powerful features and dependable performance at a price that fits a small budget.' ),
+					array( 'Fair renewal pricing', 'Renewal prices are shown on every plan, so there are no surprises later.' ),
+					array( 'Easy setup', 'From activation to your first page, setup is simple and quick.' ),
+					array( 'Enterprise hardware', 'Servers built on enterprise-grade hardware for speed and reliability.' ),
+					array( 'NVMe-based servers', 'Faster page loads and smoother performance than older disks.' ),
+					array( 'Malware protection', 'Continuous monitoring to catch threats early.' ),
+					array( 'No overselling', 'Balanced server use keeps performance steady for every customer.' ),
+					array( 'Uptime commitment', 'We aim for 99.9% uptime so your site stays online.' ),
+				) ),
+				array( 'A control panel that does the work', 'list', $shared_cp ),
+			),
+			'hosting/wordpress' => array(
+				array( 'From blank page to published in five steps', 'steps', array(
+					'Register your domain: a unique, memorable name that fits your topic.',
+					'Choose your hosting plan: pick the size that fits your traffic.',
+					'Install WordPress: the one-click installer sets it up in minutes.',
+					'Pick a theme: choose a design that suits your brand.',
+					'Start publishing: write posts, add images and grow your audience.',
+				) ),
+				array( 'Hosting that helps your search rankings', 'cards', array(
+					array( 'Faster load times', 'Search engines favour quick sites, and NVMe storage with caching keeps pages fast.' ),
+					array( 'Reliable uptime', 'A site that is online when crawlers visit builds trust and ranking.' ),
+					array( 'Well-placed servers', 'Servers close to your visitors reduce delay.' ),
+					array( 'Free SSL for HTTPS', 'HTTPS is a ranking signal, and it keeps visitors safe.' ),
+				) ),
+				array( 'How we protect your website', 'cards', array(
+					array( 'Security scanning', 'Constant scans for malware, hacking attempts and injection attacks.' ),
+					array( 'DDoS protection', 'Traffic is watched around the clock and suspicious floods are blocked.' ),
+					array( 'Web application firewall', 'Requests are checked and suspicious ones blocked before they reach your site.' ),
+				) ),
+			),
+			'hosting/ecommerce' => array(
+				array( 'Pick a plan for the size of your store', 'table', array(
+					array( 'Plan', 'Best for', 'Monthly visits' ),
+					array( 'Basic', 'New stores and local businesses', 'Up to 10,000' ),
+					array( 'Essential', 'Expanding brands and campaign spikes', 'Up to 25,000' ),
+					array( 'Professional', 'Established stores with a large catalogue', 'Up to 50,000' ),
+					array( 'Enterprise', 'High-traffic and large stores', 'Up to 100,000' ),
+				) ),
+				array( 'Built for selling', 'cards', array(
+					array( 'Ready to sell', 'A pre-configured platform you can launch with one click.' ),
+					array( 'Optimised for WooCommerce', 'Stable performance and quick pages for your store.' ),
+					array( 'Several carts', 'Run more than one cart or store on the same plan.' ),
+					array( 'Payment-friendly', 'Set up for secure checkouts and PCI-minded payment processing.' ),
+				) ),
+				array( 'Protection for your store', 'list', array( 'Free SSL certificate for a trusted checkout', 'Password-protected directories', 'Hotlink protection for your images and files', 'IP blocker for unwanted visitors', 'Built-in DDoS protection', 'Firewall that filters threats and intrusions' ) ),
+			),
+			'hosting/windows' => array(
+				array( 'Who Windows hosting is for', 'cards', array(
+					array( 'ASP.NET and .NET Core developers', 'Full support means fewer compatibility problems.' ),
+					array( 'MSSQL database users', 'Microsoft SQL Server works best on Windows.' ),
+					array( 'Teams in the Microsoft ecosystem', 'Fits your existing Microsoft tools and workflow.' ),
+					array( 'Enterprise applications', 'A solid base for demanding business software.' ),
+					array( 'Classic ASP and VBScript apps', 'Keep older applications running without a rebuild.' ),
+					array( 'Full .NET Framework apps', 'All .NET components are supported.' ),
+				) ),
+				array( 'More Windows hosting features', 'list', array( 'Plesk control panel', 'Business e-mail accounts', '1-click script installs', 'Free website migration help', 'Web shield protection with DDoS filtering', 'HTTP/2 for faster delivery', 'Latest stable Windows Server, .NET and MSSQL versions', 'Support around the clock' ) ),
+			),
+			'servers/managed-vps' => array(
+				array( 'Managed or self-managed', 'cards', array(
+					array( 'Self-managed', 'You run the server. We still provision it, fix hardware issues, install the control panel, upgrade resources, set up the firewall and give standard support.' ),
+					array( 'Fully managed', 'We also look after maintenance and updates, control-panel tasks, firewall management, domain support, service support and technical help from a senior technician.' ),
+				) ),
+				array( 'Powerful, safe and flexible', 'cards', array(
+					array( 'No overselling', 'The resources you buy are the resources you get.' ),
+					array( 'Live migration', 'KVM can move a running server between hosts without interrupting it.' ),
+					array( 'Fast network', 'Up to 250 Mb/s connectivity.' ),
+					array( 'Free SSL', 'Secure connections to your site.' ),
+					array( 'SSH and SFTP', 'Secure remote access to manage files.' ),
+					array( 'Instant setup', 'Your server is prepared as soon as you order.' ),
+					array( 'RAID 6 storage', 'Two parity blocks for data protection and speed.' ),
+					array( 'Strong isolation', 'KVM with SELinux and sVirt keeps virtual servers separate and secure.' ),
+				) ),
+				array( 'Control panels', 'list', array( 'Webuzo: simple app management with Softaculous, from $3.05 a month', 'DirectAdmin', 'cPanel', 'Plesk' ) ),
+			),
+			'servers/windows-vps' => array(
+				array( 'Why a Windows VPS', 'cards', array(
+					array( 'Familiar and easy', 'If you use Windows on your computer, managing the server feels natural.' ),
+					array( 'Reach it from anywhere', 'Remote desktop lets you manage the server securely while you travel.' ),
+					array( 'Built for Microsoft apps', 'Ideal for ASP.NET, MSSQL and other Microsoft technologies.' ),
+					array( 'Easy to scale', 'Add resources as you grow without disrupting your applications.' ),
+					array( 'Fits the Microsoft ecosystem', 'Works with Office, Outlook and other Microsoft tools.' ),
+					array( 'Secure and steady', 'Regular updates, a firewall and full administrator control.' ),
+				) ),
+				array( 'What you can do with it', 'list', array( 'Host your website or blog', 'Run an online store', 'Host applications', 'Remote desktop access', 'Secure data storage', 'Team collaboration', 'Backup and recovery', 'Run CRM software' ) ),
+				array( 'Plesk add-on prices', 'table', array(
+					array( 'Edition', 'Per month' ),
+					array( 'Web Admin', '$14.00' ),
+					array( 'Web Pro', '$21.50' ),
+					array( 'Web Host', '$34.00' ),
+				) ),
+				array( 'Self-managed, with help', 'list', array( 'Server provisioning and setup', 'Hardware-related fixes', 'Control panel installation', 'Server resource upgrades', 'Security firewall setup', 'Standard support' ) ),
+			),
+			'servers/dedicated' => array(
+				array( 'What dedicated servers are used for', 'list', array( 'Website hosting', 'eCommerce platforms', 'Database management', 'ERP systems', 'Application hosting', 'Media streaming', 'Data analytics software', 'Data storage', 'IoT back-end infrastructure', 'Machine learning' ) ),
+				array( 'Self-managed, with help', 'list', array( 'Server provisioning and setup', 'Hardware-related fixes', 'Control panel installation', 'Server resource upgrades', 'Security firewall setup', 'Standard support' ) ),
+				array( 'Built for performance', 'cards', array(
+					array( 'Bare metal', 'Dedicated resources for your workload.' ),
+					array( 'Xeon processors', 'Strong CPUs for demanding tasks.' ),
+					array( 'Remote management', 'Reach your server from anywhere.' ),
+					array( 'Choice of operating system', 'Set the server up the way you need.' ),
+					array( 'Network redundancy', 'High availability and minimal downtime.' ),
+					array( 'US data centre', 'Low latency for visitors in the United States.' ),
+				) ),
+			),
+			'email/google-workspace' => array(
+				array( 'Compare the plans', 'table', array(
+					array( '', 'Starter', 'Standard', 'Plus', 'Enterprise' ),
+					array( 'Storage per user', '30 GB', '2 TB', '5 TB', '5 TB, more on request' ),
+					array( 'Video meeting size', '100', '150', '500', '1,000' ),
+					array( 'Meeting length', '24 hours', '24 hours', '24 hours', '24 hours' ),
+					array( 'Maximum users', '300', '300', '300', 'No limit' ),
+				) ),
+				array( 'Why Google Workspace', 'cards', array(
+					array( 'Look professional', 'Use you@yourcompany.com instead of a free address.' ),
+					array( 'Communicate anywhere', 'Gmail, Meet and Chat work in the office and on the move.' ),
+					array( 'Collaborate easily', 'Shared drives and live editing keep teams in step.' ),
+					array( 'Stay productive', 'Secure storage and connected tools speed up everyday work.' ),
+				) ),
+			),
+			'email/microsoft-365' => array(
+				array( 'Compare the plans', 'table', array(
+					array( '', 'Business Basic', 'Business Standard', 'Business Premium' ),
+					array( 'Users', '1 to 300', '1 to 300', '1 to 300' ),
+					array( 'Devices', 'Web and mobile apps', 'Up to 5 PCs or Macs, 5 tablets, 5 phones', 'Up to 5 PCs or Macs, 5 tablets, 5 phones' ),
+					array( 'Storage per user', '1 TB', '1 TB', '1 TB' ),
+				) ),
+				array( 'Why Microsoft 365 e-mail', 'cards', array(
+					array( 'Powerful tools', 'Industry-standard apps that keep your business organised.' ),
+					array( 'Real-time collaboration', 'Work together on documents from anywhere.' ),
+					array( 'Every device', 'Files sync across desktop, tablet and phone.' ),
+					array( 'Cloud access', 'Store, edit and share without local storage limits.' ),
+					array( 'One place for communication', 'Teams, Outlook and SharePoint bring chat, meetings, mail and files together.' ),
+				) ),
+			),
+			'ssl-certificates' => array(
+				array( 'How an SSL certificate keeps a site safe', 'steps', array(
+					'A visitor arrives. Your certificate builds an encrypted tunnel between their browser and your server.',
+					'The padlock appears next to your address, telling visitors they can trust the site.',
+					'Data is protected. Personal details turn into unreadable code in transit, so attackers cannot read them.',
+				) ),
+				array( 'Why SSL matters', 'cards', array(
+					array( 'Protects data everywhere', 'Logins and payments are encrypted.' ),
+					array( 'Builds visitor confidence', 'A secure site shows you value privacy.' ),
+					array( 'Boosts SEO', 'Search engines favour secure sites.' ),
+					array( 'Secures every form', 'Logins, sign-ups and contact forms stay encrypted.' ),
+					array( 'Essential for payments', 'Card details are protected in transit.' ),
+					array( 'No "Not secure" warnings', 'Browsers warn about sites without SSL.' ),
+				) ),
+			),
+		);
+		return $all[ $slug ] ?? array();
+	}
+}
+
+if ( ! function_exists( 'db_hc_sections_html' ) ) {
+	/** @return string HTML of the extra sections for a page. */
+	function db_hc_sections_html( $slug ) {
+		$h = '';
+		foreach ( db_hc_sections( $slug ) as $sec ) {
+			$h .= '<h2>' . esc_html( $sec[0] ) . '</h2>';
+			if ( 'cards' === $sec[1] ) {
+				$h .= '<ul class="dbhc-feat">';
+				foreach ( $sec[2] as $c ) {
+					$h .= '<li><strong>' . esc_html( $c[0] ) . '</strong><br>' . esc_html( $c[1] ) . '</li>';
+				}
+				$h .= '</ul>';
+			} elseif ( 'steps' === $sec[1] ) {
+				$h .= '<ol class="dbhc-steps">';
+				foreach ( $sec[2] as $t ) {
+					$h .= '<li>' . esc_html( $t ) . '</li>';
+				}
+				$h .= '</ol>';
+			} elseif ( 'list' === $sec[1] ) {
+				$h .= '<ul class="dbhc-feat dbhc-tick">';
+				foreach ( $sec[2] as $t ) {
+					$h .= '<li>' . esc_html( $t ) . '</li>';
+				}
+				$h .= '</ul>';
+			} elseif ( 'table' === $sec[1] ) {
+				$rows = $sec[2];
+				$head = array_shift( $rows );
+				$h   .= '<div class="dbhc-tw"><table class="dbhc-t"><thead><tr>';
+				foreach ( $head as $c ) {
+					$h .= '<th scope="col">' . esc_html( $c ) . '</th>';
+				}
+				$h .= '</tr></thead><tbody>';
+				foreach ( $rows as $r ) {
+					$h .= '<tr>';
+					foreach ( $r as $i => $c ) {
+						$h .= 0 === $i ? '<th scope="row">' . esc_html( $c ) . '</th>' : '<td>' . esc_html( $c ) . '</td>';
+					}
+					$h .= '</tr>';
+				}
+				$h .= '</tbody></table></div>';
+			}
+		}
+		return $h;
+	}
+}
+
 if ( ! function_exists( 'db_hc_slug' ) ) {
 	function db_hc_slug() {
 		if ( is_admin() || ! function_exists( 'db_sales_request_path' ) ) {
@@ -318,7 +534,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		$pages = db_hc_pages();
 		$p     = $pages[ $slug ];
 		$soon  = '<span class="dbhc-soon" role="note">Coming soon</span>';
-		$h     = '<style>.dbhc{max-width:1200px;margin:0 auto;padding:0 20px 56px;color:#374151}.dbhc h2{font-size:clamp(22px,2.6vw,30px);margin:40px 0 12px;color:#0f172a}.dbhc-p{font-size:17px;line-height:1.65;max-width:760px;margin:0 0 14px}.dbhc-rel{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}.dbhc-rel a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid #0b1f3a;border-radius:999px;color:#0b1f3a;font-weight:700;text-decoration:none}.dbhc-lead{font-size:18px;line-height:1.6;max-width:760px;margin:0 0 24px}'
+		$h     = '<style>.dbhc{max-width:1200px;margin:0 auto;padding:0 20px 56px;color:#374151}.dbhc h2{font-size:clamp(22px,2.6vw,30px);margin:40px 0 12px;color:#0f172a}.dbhc-steps{margin:0;padding-left:22px;display:grid;gap:10px;max-width:760px}.dbhc-tick li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}.dbhc-tw{overflow-x:auto}.dbhc-t{border-collapse:collapse;min-width:480px;width:100%;background:#fff}.dbhc-t th,.dbhc-t td{padding:12px 14px;border:1px solid #d9dee7;text-align:left}.dbhc-t thead th{background:#f1f5f9}.dbhc-p{font-size:17px;line-height:1.65;max-width:760px;margin:0 0 14px}.dbhc-rel{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}.dbhc-rel a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid #0b1f3a;border-radius:999px;color:#0b1f3a;font-weight:700;text-decoration:none}.dbhc-lead{font-size:18px;line-height:1.6;max-width:760px;margin:0 0 24px}'
 			. '.dbhc-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.dbhc-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid #d9dee7;border-radius:16px;background:#fff}'
 			. '.dbhc-card.is-pop{border:2px solid #0b1f3a}.dbhc-pop{align-self:flex-start;padding:2px 10px;border-radius:999px;background:#0b1f3a;color:#fff;font-size:12px;font-weight:700}.dbhc-card h3{margin:0;font-size:22px;color:#0f172a}'
 			. '.dbhc-price{font-size:34px;font-weight:800;color:#0f172a}.dbhc-price small{font-size:15px;font-weight:600;color:#475569}.dbhc-card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dbhc-card li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}'
@@ -384,6 +600,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			}
 			$h .= '</ul>';
 		}
+		$h .= db_hc_sections_html( $slug );
 		if ( ! empty( $p['faq'] ) ) {
 			$h .= '<h2>Questions</h2>';
 			foreach ( $p['faq'] as $q => $a ) {
