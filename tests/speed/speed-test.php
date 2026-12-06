@@ -33,7 +33,7 @@ check( 'AdSense external delayed with data-src', false !== strpos( $out, 'data-s
 check( 'crossorigin kept on delayed tag', (bool) preg_match( '#data-src="https://pagead2[^>]*crossorigin="anonymous"#', $out ) );
 check( 'jQuery untouched', false !== strpos( $out, '<script type="text/javascript" src="https://example.org/wp-includes/js/jquery/jquery.min.js"' ) );
 check( 'JSON-LD untouched', false !== strpos( $out, '<script type="application/ld+json">' ) );
-check( 'HubSpot protocol-relative delayed, type replaced', false !== strpos( $out, '<script type="text/db-delay" id="hs-script-loader" async defer data-src="//js.hs-scripts.com/1.js">' ) );
+check( 'HubSpot protocol-relative delayed, type replaced', false !== strpos( $out, '<script type="text/db-delay" id="hs-script-loader" data-async data-defer data-src="//js.hs-scripts.com/1.js">' ) );
 check( 'adsbygoogle push queue left to run', false !== strpos( $out, '<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>' ) );
 check( 'data-no-delay respected', false !== strpos( $out, '<script data-no-delay src="https://www.googletagmanager.com/keep.js">' ) );
 check( 'AddToAny delayed', false !== strpos( $out, 'data-src="https://static.addtoany.com/menu/page.js"' ) );
