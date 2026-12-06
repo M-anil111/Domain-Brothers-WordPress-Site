@@ -323,6 +323,10 @@ if ( ! function_exists( 'db_wl_start_session' ) ) {
 			) );
 		}
 		$_COOKIE[ DB_WL_COOKIE ] = $token;
+		// The code just used counts as confirmation for profile changes (10 minutes).
+		if ( function_exists( 'db_acct_stepup_grant' ) ) {
+			db_acct_stepup_grant();
+		}
 		if ( ! headers_sent() ) {
 			// Readable hint (no secret) so a cached page can tell the browser to load the account menu.
 			setcookie( 'db_in', '1', array( 'expires' => time() + DB_WL_SESSION_TTL, 'path' => '/', 'secure' => is_ssl(), 'httponly' => false, 'samesite' => 'Lax' ) );

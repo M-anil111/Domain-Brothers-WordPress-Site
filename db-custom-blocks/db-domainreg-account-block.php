@@ -223,8 +223,9 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 				. '<input id="dbdr-a-' . esc_attr( $name ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $v[ $name ] ?? '' ) . '" maxlength="' . (int) $max . '"' . ( $req ? ' required' : '' ) . ( '' !== $auto ? ' autocomplete="' . esc_attr( $auto ) . '"' : '' ) . '></p>';
 		};
 		$h .= '<p class="dbdr-help">These details are used for your invoices and as the default contact for new registrations. To change the contacts on a name you already own, open it in <a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a>.</p>'
+			. ( function_exists( 'db_acct_stepup_html' ) ? db_acct_stepup_html( db_dr_customer_email(), db_dr_url( 'account' ) ) : '' )
 			. '<form class="dbdr-details" method="post" action="' . esc_url( db_dr_url( 'account' ) ) . '">' . db_dr_form_fields( 'acct_details' )
-			. '<p class="dbdr-signed">Sign-in e-mail: <strong>' . esc_html( db_dr_customer_email() ) . '</strong>. To change it, <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">contact us</a>.</p>'
+			. '<p class="dbdr-signed">Sign-in e-mail: <strong>' . esc_html( db_dr_customer_email() ) . '</strong> <span class="dbdr-pill dbdr-pill--ok">Verified</span>. To change it, <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">contact us</a>.</p>'
 			. '<div class="dbdr-grid">'
 			. $f( 'firstname', 'First name', true, 'given-name', 60 ) . $f( 'lastname', 'Last name', true, 'family-name', 60 )
 			. $f( 'companyname', 'Company', false, 'organization' ) . $f( 'address1', 'Address', true, 'address-line1' )
@@ -506,7 +507,33 @@ add_action(
 			exit;
 		}
 
+		if ( 'stepup_send' === $action && function_exists( 'db_wl_send_code' ) ) {
+			if ( db_wl_send_code( $email ) ) {
+				db_dr_flash( 'We sent a 6-digit code to your e-mail.', 'ok' );
+			} else {
+				db_dr_flash( 'Too many codes were requested. Please try again later.' );
+			}
+			wp_safe_redirect( db_dr_url( 'account' ), 303 );
+			exit;
+		}
+		if ( 'stepup_check' === $action && function_exists( 'db_wl_check_code' ) && function_exists( 'db_acct_stepup_grant' ) ) {
+			$code = isset( $in['code'] ) && is_string( $in['code'] ) ? $in['code'] : '';
+			if ( db_wl_check_code( $email, $code ) ) {
+				db_acct_stepup_grant();
+				db_acct_audit( $email, 'stepup' );
+				db_dr_flash( 'Confirmed. You can change your details now.', 'ok' );
+			} else {
+				db_dr_flash( 'That code did not work. Check it, or ask for a new one.' );
+			}
+			wp_safe_redirect( db_dr_url( 'account' ), 303 );
+			exit;
+		}
 		if ( 'acct_details' === $action ) {
+			if ( function_exists( 'db_acct_stepup_ok' ) && ! db_acct_stepup_ok() ) {
+				db_dr_flash( 'Confirm it is you with a code before changing your details.' );
+				wp_safe_redirect( db_dr_url( 'account' ), 303 );
+				exit;
+			}
 			// The sign-in e-mail stays as it is: it links this account to its client.
 			list( $f, $err ) = db_dr_client_fields( array_merge( $in, array( 'email' => $email ) ) );
 			if ( $err ) {
@@ -519,6 +546,10 @@ add_action(
 				db_dr_flash( db_dr_customer_wp_error( $r )->get_error_message() );
 			} else {
 				db_dr_flash( 'Your account details are saved.', 'ok' );
+				if ( function_exists( 'db_acct_audit' ) ) {
+					db_acct_audit( $email, 'details' );
+					db_acct_notify_change( $email );
+				}
 			}
 			wp_safe_redirect( db_dr_url( 'account' ), 303 );
 			exit;

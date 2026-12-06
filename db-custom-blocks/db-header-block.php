@@ -359,6 +359,10 @@ if ( ! function_exists( 'db_notify_deals' ) ) {
 				'link'  => 'Make an offer',
 			),
 		);
+		$saved = get_option( 'db_notify_deals_items' );
+		if ( is_array( $saved ) && $saved ) {
+			$items = $saved;
+		}
 		return (array) apply_filters( 'db_notify_deals', $items );
 	}
 }

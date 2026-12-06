@@ -3,7 +3,7 @@
  * Plugin Name: Domain Brothers Custom Blocks
  * Plugin URI:  https://www.domainbrothers.com
  * Description: All Domain Brothers custom functionality — Stripe checkout & webhooks, CRM lead management, branded email system, thank-you flows, SMTP routing, offer flow, payment plans, modern UI, AEO/SEO, performance hardening, honeypot anti-spam, dynamic meta, and service pages.
- * Version:     3.150.121
+ * Version:     3.150.122
  * Author:      Domain Brothers
  * License:     Proprietary
  * Text Domain: db-blocks
@@ -35,7 +35,7 @@ if ( defined( 'DB_BLOCKS_LOADED' ) ) {
 if ( ! defined( 'DBR_ADR_VERSION' ) && is_readable( __DIR__ . '/designer/db-all-domains-redesign.php' ) ) {
 	require_once __DIR__ . '/designer/db-all-domains-redesign.php';
 }
-define( 'DB_BLOCKS_LOADED', '3.150.121' );
+define( 'DB_BLOCKS_LOADED', '3.150.122' );
 $GLOBALS['db_t_plugin_start'] = microtime( true ); // Page timing (db-platform-block.php).
 
 /*
@@ -3352,7 +3352,7 @@ body.page:not(.home) .entry-content > h3 + p { margin-bottom: 20px; }
 
 /* Domain listing card grid (built from the theme's tables by the enhancer) */
 .db-domain-grid {
-	display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	display: grid; grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - 32px) / 3)), 1fr));
 	gap: 16px; margin: 22px 0 8px;
 }
 .db-domain-card {
@@ -3471,6 +3471,14 @@ body.page:not(.home) .entry-content > h3 + p { margin-bottom: 20px; }
 /* The heading span ("By TLD ") is now redundant — its text became the tab
    label above. */
 .db-ui-active .db-browse-panel > span { display: none; }
+/* Browse tiles: a clean two-column grid whatever the table markup, links always readable. */
+.db-ui-active .db-browse-panel table, .db-ui-active .db-browse-panel tbody { display: block; width: 100%; }
+.db-ui-active .db-browse-panel tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.db-ui-active .db-browse-panel tr { display: contents; }
+.db-ui-active .db-browse-panel td { display: block; width: auto !important; }
+.db-ui-active .db-browse-panel td:empty { display: none; }
+.db-ui-active .db-browse-panel td[colspan="12"] { grid-column: 1 / -1; }
+.db-ui-active .db-browse-panel td a { color: #0f172a !important; }
 .db-ui-active .db-browse-panel table { margin: 0; }
 
 /* ==========================================================================
@@ -3567,7 +3575,7 @@ html body.db-ui-active a.db-home-viewall:hover { text-decoration-color: #0f1b2d 
 	font-size: clamp(20px, 3vw, 26px); margin: 0 0 var(--db-sp-5); color: var(--db-navy);
 }
 .db-ui-active .db-news-grid {
-	display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	display: grid; grid-template-columns: repeat(auto-fill, minmax(max(280px, calc((100% - 48px) / 3)), 1fr));
 	gap: var(--db-sp-5);
 }
 /* Each card is a single <button> (see db_render_news()) so the whole card —
@@ -4994,6 +5002,8 @@ require_once __DIR__ . '/db-emails-block.php';
 require_once __DIR__ . '/db-email-thankyou-block.php';
 require_once __DIR__ . '/db-acquire-prefill-block.php';
 require_once __DIR__ . '/db-account-actions-block.php';
+require_once __DIR__ . '/db-account-security-block.php';
+require_once __DIR__ . '/db-notify-admin-block.php';
 
 /* ============================================================
    PHASE 2 — Stripe Checkout, Webhooks & Payment Integration
