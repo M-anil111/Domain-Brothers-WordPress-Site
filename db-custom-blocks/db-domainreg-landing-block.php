@@ -135,19 +135,6 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			$h .= '</ul></div></section>';
 		}
 
-		// 4. Trust strip (facts about how we work; no counts or ratings).
-		$trust = array(
-			array( '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 'Secure payments', 'Card, Apple Pay and Google Pay through Stripe.' ),
-			array( '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', 'Payment plans', 'Premium names over 3 to 12 months.' ),
-			array( '<path d="M12 21s7-3.500 7-9V6l-7-3-7 3v6c0 5.500 7 9 7 9z"/><path d="M9 12l2 2 4-4"/>', 'Accredited registrar', 'New names are registered with an ICANN-accredited registrar.' ),
-			array( '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.500-4 4.500-6 8-6s6.500 2 8 6"/>', 'Real people', 'Brokers and support answer your e-mails.' ),
-		);
-		$h    .= '<section class="dbl-trust" aria-label="How we work"><div class="dbl-in"><ul>';
-		foreach ( $trust as $t ) {
-			$h .= '<li><span class="dbl-ico dbl-ico--sm">' . $svg( $t[0], 20 ) . '</span><div><strong>' . esc_html( $t[1] ) . '</strong><span>' . esc_html( $t[2] ) . '</span></div></li>';
-		}
-		$h .= '</ul></div></section>';
-
 		// 5. How it works.
 		$steps = array(
 			array( 'Search', 'Type a name. You see which extensions are free and which premium names match.' ),
@@ -234,6 +221,7 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			// Steps.
 			. '.dbl-steps{list-style:none;margin:0;padding:0;display:grid;gap:28px 24px;grid-template-columns:repeat(4,minmax(0,1fr));counter-reset:none}'
 			. '.dbl-steps li{position:relative;padding-top:22px;border-top:2px solid var(--dbl-line)}.dbl-steps li:before{content:"";position:absolute;top:-2px;left:0;width:56px;height:2px;background:var(--dbl-lime-d)}'
+			. '.dbl-steps{}@media(max-width:760px){.dbl-steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.dbl-steps li{scroll-snap-align:start}}'
 			. '.dbl-n{display:block;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.500px var(--dbl-ink);margin:0 0 12px;font-variant-numeric:tabular-nums}'
 			. '.dbl-steps h3{margin:0 0 6px;font-size:19px;font-weight:800}.dbl-steps p{margin:0;color:var(--dbl-mute);font-size:15.500px;line-height:1.55}'
 			. '@media(max-width:900px){.dbl-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.dbl-steps{grid-template-columns:1fr}}'
