@@ -29,6 +29,28 @@
  * @package DomainBrothers
  */
 
+if ( ! function_exists( 'db_fix_head_body' ) ) {
+	/**
+	 * W3C details the theme gets wrong: the charset meta must sit in the first 1024 bytes, and the body
+	 * may not carry an empty id. Pure function, tested in tests/speed/hoist-test.php.
+	 *
+	 * @param string $html Whole page.
+	 * @return string
+	 */
+	function db_fix_head_body( $html ) {
+		$h = stripos( $html, '<head' );
+		if ( false === $h ) {
+			return $html;
+		}
+		$close = strpos( $html, '>', $h );
+		if ( false !== $close && preg_match( '#<meta\s+charset=["\'][^"\']*["\']\s*/?>#i', $html, $m, PREG_OFFSET_CAPTURE ) && $m[0][1] > $close && $m[0][1] > 1024 ) {
+			$html = substr( $html, 0, $m[0][1] ) . substr( $html, $m[0][1] + strlen( $m[0][0] ) );
+			$html = substr( $html, 0, $close + 1 ) . $m[0][0] . substr( $html, $close + 1 );
+		}
+		return preg_replace( '#(<body\b[^>]*?)\sid=(""|\'\')#i', '$1', $html, 1 );
+	}
+}
+
 if ( ! function_exists( 'db_hoist_body_styles' ) ) {
 	/**
 	 * Moves <style> elements found in the body into the head (W3C: a style element in the body must be
@@ -277,7 +299,7 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	ob_start( function ( $html ) {
-		return db_hoist_body_styles( db_css_combine_page( $html ) );
+		return db_fix_head_body( db_hoist_body_styles( db_css_combine_page( $html ) ) );
 	} );
 }, -998 );
 

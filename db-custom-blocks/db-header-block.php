@@ -238,7 +238,7 @@ if ( ! function_exists( 'db_header_html' ) ) {
 			. '<input type="hidden" name="post_type" value="domain">'
 			. '<kbd class="db-hd-kbd" aria-hidden="true">/</kbd>'
 			. '<button type="submit" class="db-hd-sgo" aria-label="Search">Search</button>'
-			. '<div class="db-hd-sp" id="db-hd-sp" hidden><div class="db-hd-sp-in" id="db-hd-spl" aria-label="Search suggestions" data-sp-body><p class="db-hd-sp-load">Loading popular names…</p></div>'
+			. '<div class="db-hd-sp" id="db-hd-sp" hidden><div class="db-hd-sp-in" id="db-hd-spl" role="group" aria-label="Search suggestions" data-sp-body><p class="db-hd-sp-load">Loading popular names…</p></div>'
 			. '<p class="db-hd-sp-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move, <kbd>Enter</kbd> to open</span><a href="' . esc_url( home_url( '/find-a-domain/' ) ) . '">Not sure? Try the domain finder <span aria-hidden="true">&rarr;</span></a></p></div>'
 			. '</form>'
 			. db_header_account_html()
@@ -694,7 +694,7 @@ add_action( 'wp_footer', function () {
 		. '<form class="db-ms-form" role="search" method="get" action="' . $home . '" data-hints="' . esc_url( add_query_arg( 'ver', DB_BLOCKS_LOADED, rest_url( 'db/v1/search-hints' ) ) ) . '" data-index="' . esc_url( add_query_arg( 'ver', DB_BLOCKS_LOADED, rest_url( 'db/v1/domain-index' ) ) ) . '">'
 		. '<div class="db-ms-bar"><label class="screen-reader-text" for="db-ms-q">Search domains</label><input id="db-ms-q" type="search" name="s" placeholder="Search premium domains" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="db-ms-spl" enterkeyhint="search"><input type="hidden" name="post_type" value="domain">'
 		. '<button type="button" class="db-ms-close">Cancel</button></div>'
-		. '<div class="db-hd-sp" id="db-ms-sp"><div class="db-hd-sp-in" id="db-ms-spl" aria-label="Search suggestions" data-sp-body><p class="db-hd-sp-load">Loading popular names…</p></div></div>'
+		. '<div class="db-hd-sp" id="db-ms-sp"><div class="db-hd-sp-in" id="db-ms-spl" role="group" aria-label="Search suggestions" data-sp-body><p class="db-hd-sp-load">Loading popular names…</p></div></div>'
 		. '</form></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput -- built from escaped parts.
 }, 79 );
 
