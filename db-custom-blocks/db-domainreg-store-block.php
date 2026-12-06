@@ -416,7 +416,7 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 		$out['results'] = db_dr_merge_premium( $rows, $prem['exact'] );
 		$out['premium'] = $prem['related'];
 		// Recommendations: close-meaning and extended names that are free on our extensions.
-		$out['ideas'] = $sold && function_exists( 'db_dr_idea_rows' ) ? db_dr_idea_rows( $p['sld'], $terms, $sold, $pr, $prem['exact'] ) : array();
+		$out['ideas'] = $sold && function_exists( 'db_dr_idea_rows' ) ? db_dr_idea_rows( $p['sld'], $terms, $sold, $pr, $prem['exact'] + array_fill_keys( array_column( (array) $out['results'], 'domain' ), true ) ) : array();
 		/** A finished search (the follow-up e-mail remembers a signed-in customer's free name). */
 		do_action( 'db_dr_search_done', $out );
 		return $out;

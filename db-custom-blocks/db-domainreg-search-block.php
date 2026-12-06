@@ -283,7 +283,7 @@ if ( ! function_exists( 'db_dr_idea_names_registry' ) ) {
 	/**
 	 * Recommended names that look free, from registry data (DNS first, cached 10 minutes,
 	 * capped site-wide) for the page that has no price list yet. Names are checked in family
-	 * order; checking stops after eight free names or twenty checks.
+	 * order; checking stops after ten free names or thirty checks.
 	 *
 	 * @param string   $sld   Typed name without extension.
 	 * @param string[] $terms Close-meaning words.
@@ -296,19 +296,44 @@ if ( ! function_exists( 'db_dr_idea_names_registry' ) ) {
 		$checks = 0;
 		foreach ( db_dr_idea_families( $sld, $terms, $tlds ) as $pair ) {
 			$n = $pair[0] . $pair[1];
-			if ( in_array( $n, $skip, true ) ) {
+			// The typed word on other extensions is already in the main list.
+			if ( in_array( $n, $skip, true ) || $pair[0] === $sld ) {
 				continue;
 			}
-			if ( ++$checks > 20 ) {
+			if ( ++$checks > 30 ) {
 				break;
 			}
-			if ( 'free' === db_dr_search_rdap_status( $n ) ) {
+			if ( 'free' === db_dr_dns_looks_free( $n ) ) {
 				$out[] = $n;
-				if ( count( $out ) >= 8 ) {
+				if ( count( $out ) >= 10 ) {
 					break;
 				}
 			}
 		}
 		return $out;
+	}
+}
+
+if ( ! function_exists( 'db_dr_dns_looks_free' ) ) {
+	/**
+	 * 'free', 'taken' or 'unknown' from name servers alone: a registered, working name has name
+	 * servers in its zone. Instant and uses no registry quota, so it suits recommendations; the
+	 * page says "looks available" and the team confirms before anything is registered. Cached 10 minutes.
+	 *
+	 * @param string $name Domain name.
+	 * @return string
+	 */
+	function db_dr_dns_looks_free( $name ) {
+		$key = 'db_dr_dns_' . md5( $name );
+		$hit = get_transient( $key );
+		if ( is_string( $hit ) && '' !== $hit ) {
+			return $hit;
+		}
+		if ( ! function_exists( 'checkdnsrr' ) || ! checkdnsrr( 'com.', 'NS' ) ) {
+			return 'unknown';
+		}
+		$st = checkdnsrr( $name . '.', 'NS' ) ? 'taken' : 'free';
+		set_transient( $key, $st, 10 * MINUTE_IN_SECONDS );
+		return $st;
 	}
 }

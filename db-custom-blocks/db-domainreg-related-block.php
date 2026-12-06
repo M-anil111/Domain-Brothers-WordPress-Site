@@ -98,12 +98,32 @@ if ( ! function_exists( 'db_dr_related_terms' ) ) {
 
 if ( ! function_exists( 'db_dr_category_words' ) ) {
 	/**
-	 * Words that are added to a name to describe what it is for (finalfantasygaming, dogwalkers).
+	 * Words added to a name to say what it is for, most useful first. Neutral business words
+	 * come first; sports and gaming words lead only for names about games, play or sport
+	 * (finalfantasy -> finalfantasygaming), and clothing words for names about shops and fashion.
 	 *
+	 * @param string $sld Name without extension ('' for the neutral list).
 	 * @return string[]
 	 */
-	function db_dr_category_words() {
-		return array( 'games', 'gaming', 'league', 'sports', 'sport', 'football', 'golf', 'baseball', 'hockey', 'basketball', 'soccer', 'cricket', 'athletics', 'clothing', 'apparel', 'shop', 'store', 'online', 'official', 'usa', 'co', 'podcast', 'tv', 'series', 'merch', 'wear', 'life', 'world', 'team', 'club', 'hub', 'pro', 'now', 'media', 'studio', 'web', 'app', 'group', 'solutions', 'services', 'news', 'blog', 'fan', 'fans' );
+	function db_dr_category_words( $sld = '' ) {
+		$neutral = array( 'online', 'pro', 'hq', 'group', 'solutions', 'services', 'shop', 'store', 'co', 'usa', 'media', 'studio', 'web', 'app', 'hub', 'team', 'club', 'world', 'life', 'official', 'now', 'news', 'blog', 'fan', 'fans' );
+		$play    = array( 'games', 'gaming', 'league', 'sports', 'sport', 'football', 'golf', 'baseball', 'hockey', 'basketball', 'soccer', 'cricket', 'athletics' );
+		$wear    = array( 'clothing', 'apparel', 'wear', 'merch' );
+		$sld     = strtolower( (string) $sld );
+		$lead    = array();
+		foreach ( array( 'game', 'play', 'fantasy', 'sport', 'league', 'arcade' ) as $w ) {
+			if ( '' !== $sld && false !== strpos( $sld, $w ) ) {
+				$lead = array_merge( $lead, $play );
+				break;
+			}
+		}
+		foreach ( array( 'shop', 'store', 'fashion', 'wear', 'cloth' ) as $w ) {
+			if ( '' !== $sld && false !== strpos( $sld, $w ) ) {
+				$lead = array_merge( $lead, $wear );
+				break;
+			}
+		}
+		return array_values( array_unique( array_merge( $lead, $neutral, $play, $wear ) ) );
 	}
 }
 
@@ -170,7 +190,7 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 	function db_dr_idea_families( $sld, array $terms, array $sold ) {
 		$com   = '.com';
 		$other = array_values( array_filter( $sold, function ( $t ) use ( $com ) { return $t !== $com; } ) );
-		$cats  = db_dr_category_words();
+		$cats  = db_dr_category_words( $sld );
 		$pre   = array( 'get', 'go', 'my', 'try', 'the', 'join' );
 		$tok   = db_dr_tokens( $sld );
 		$pairs = array();

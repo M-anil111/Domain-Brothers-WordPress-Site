@@ -29,12 +29,14 @@ $f    = db_dr_idea_families( 'extension', db_dr_related_terms( 'extension' ), $s
 $names = array_map( function ( $p ) { return $p[0] . $p[1]; }, $f );
 check( 'other extensions come first', array( 'extension.net', 'extension.io', 'extension.co' ) === array_slice( $names, 0, 3 ) );
 check( 'typed name on .com is not recommended', ! in_array( 'extension.com', $names, true ) );
-check( 'compounds follow', in_array( 'extensiongaming.com', $names, true ) && in_array( 'extension-store.com', $names, true ) );
+check( 'neutral compounds follow', in_array( 'extensiononline.com', $names, true ) && in_array( 'extension-hub.com', $names, true ) );
+check( 'sports words do not lead for a neutral word', ! in_array( 'extensionfootball.com', array_slice( $names, 0, 12 ), true ) );
 check( 'prefixes are present', in_array( 'getextension.com', $names, true ) && in_array( 'goextension.com', $names, true ) );
 check( 'names are unique', count( $names ) === count( array_unique( $names ) ) );
 
 $ff    = db_dr_idea_families( 'finalfantasy', db_dr_related_terms( 'finalfantasy' ), $sold );
 $ffn   = array_map( function ( $p ) { return $p[0] . $p[1]; }, $ff );
+check( 'gaming compounds lead for a fantasy name', in_array( 'finalfantasygaming.com', array_slice( $ffn, 0, 10 ), true ) );
 check( 'synonym swap lastfantasy', in_array( 'lastfantasy.com', $ffn, true ) );
 check( 'synonym swap finaldream', in_array( 'finaldream.com', $ffn, true ) );
 check( 'word order fantasyfinal', in_array( 'fantasyfinal.com', $ffn, true ) );
