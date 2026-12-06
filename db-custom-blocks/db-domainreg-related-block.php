@@ -264,6 +264,21 @@ if ( ! function_exists( 'db_dr_idea_rows' ) ) {
 				break;
 			}
 		}
+		return db_dr_available_rows( $cands, $pr, 12 );
+	}
+}
+
+if ( ! function_exists( 'db_dr_available_rows' ) ) {
+	/**
+	 * Result rows for the names that are free to register, in the order given. Registry checks
+	 * are cached for two minutes and run in parallel.
+	 *
+	 * @param array<string,string>              $cands Domain => extension.
+	 * @param array<string,array<string,mixed>> $pr    Pricing by extension.
+	 * @param int                               $max   Most rows.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_available_rows( array $cands, array $pr, $max ) {
 		$status = array();
 		$todo   = array();
 		foreach ( $cands as $d => $t ) {
@@ -285,13 +300,44 @@ if ( ! function_exists( 'db_dr_idea_rows' ) ) {
 		}
 		$rows = array();
 		foreach ( $cands as $d => $t ) {
-			if ( 'available' === ( $status[ $d ] ?? '' ) ) {
+			if ( 'available' === ( $status[ $d ] ?? '' ) && isset( $pr[ $t ] ) ) {
 				$rows[] = db_dr_result_row( $d, 'available', $pr[ $t ] );
-				if ( count( $rows ) >= 12 ) {
+				if ( count( $rows ) >= (int) $max ) {
 					break;
 				}
 			}
 		}
 		return $rows;
+	}
+}
+
+if ( ! function_exists( 'db_dr_other_extension_rows' ) ) {
+	/**
+	 * The same name on the other extensions we sell that are free today (for the "book the
+	 * other extensions too" choice). Promoted extensions first; names already in the cart are left out.
+	 *
+	 * @param string   $sld     Name without extension.
+	 * @param string[] $in_cart Domains in the cart.
+	 * @param int      $max     Most rows.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_other_extension_rows( $sld, array $in_cart, $max = 6 ) {
+		if ( ! function_exists( 'db_dr_settings' ) || ! function_exists( 'db_dr_get_pricing' ) ) {
+			return array();
+		}
+		$pr = db_dr_get_pricing();
+		if ( is_wp_error( $pr ) || ! is_array( $pr ) ) {
+			return array();
+		}
+		$s     = db_dr_settings();
+		$order = array_values( array_unique( array_merge( (array) $s['promoted_tlds'], (array) $s['tlds'] ) ) );
+		$cands = array();
+		foreach ( $order as $t ) {
+			$d = $sld . $t;
+			if ( isset( $pr[ $t ] ) && ! in_array( $d, $in_cart, true ) ) {
+				$cands[ $d ] = $t;
+			}
+		}
+		return db_dr_available_rows( array_slice( $cands, 0, 10, true ), $pr, $max );
 	}
 }

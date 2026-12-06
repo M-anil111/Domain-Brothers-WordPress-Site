@@ -382,7 +382,7 @@ if ( ! function_exists( 'db_header_notes_html' ) ) {
 				. '.db-hd-bell{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:0;background:none;border-radius:10px;cursor:pointer;color:inherit}'
 				. '.db-hd-bell:focus-visible{outline:3px solid #9bd14b;outline-offset:2px}'
 				. '.db-hd-bell-dot{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}'
-				. '.db-hd-bell-dot[hidden],.db-hd-notes[hidden],.db-hd-notes [role=tabpanel][hidden]{display:none}'
+				. '.db-hd-bell-dot[hidden],.db-hd-notes-dot[hidden],.db-hd-notes[hidden],.db-hd-notes [role=tabpanel][hidden]{display:none}'
 				. '.db-hd-notes{position:absolute;right:0;top:calc(100% + 10px);width:min(380px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;background:#fff;color:#0f172a;border:1px solid #d9dee7;border-radius:14px;box-shadow:0 18px 40px rgba(13,27,54,.18);z-index:100001;text-align:left}'
 				. '.db-hd-notes-h{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 6px;font-size:18px;font-weight:800}'
 				. '.db-hd-notes-x{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;padding:4px 8px}'
@@ -396,12 +396,13 @@ if ( ! function_exists( 'db_header_notes_html' ) ) {
 				. '.db-hd-notes li.is-new{background:#f0fdfa}.db-hd-notes li small{display:block;margin-top:4px;color:#64748b;font-size:13px}'
 				. '.db-hd-notes p{margin:0;padding:14px 18px;color:#475569}.db-hd-notes .db-hd-notes-foot{display:block;padding:12px 18px 16px;font-weight:700;color:#0f172a}'
 				. '.db-hd-notes li a,.db-hd-notes p a{color:#0f172a;text-decoration:underline}'
+				. '.db-hd-notes-read{display:block;margin:10px 18px 0;padding:8px 14px;border:1.5px solid #0f172a;border-radius:8px;background:#fff;color:#0f172a;font-weight:700;cursor:pointer}'
 				. '</style>';
 		}
 		$h .= '<div class="db-hd-bell-wrap"><button type="button" class="db-hd-bell" id="db-hd-bell" aria-expanded="false" aria-controls="db-hd-notes" aria-label="' . esc_attr( 'Notifications' . ( $unread ? ', ' . (int) $unread . ' new' : '' ) ) . '">'
 			. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
 			. '<span class="db-hd-bell-dot"' . ( $unread ? '' : ' hidden' ) . '>' . ( $unread ? (int) min( 99, $unread ) : '' ) . '</span></button>'
-			. '<div class="db-hd-notes" id="db-hd-notes" hidden><div class="db-hd-notes-h"><span>Notifications</span><button type="button" class="db-hd-notes-x" aria-label="Close notifications">&times;</button></div>'
+			. '<div class="db-hd-notes" id="db-hd-notes" data-read="' . esc_url( rest_url( 'db/v1/account/read' ) ) . '" hidden><div class="db-hd-notes-h"><span>Notifications</span><button type="button" class="db-hd-notes-x" aria-label="Close notifications">&times;</button></div>'
 			. '<div class="db-hd-notes-tabs" role="tablist" aria-label="Notifications">'
 			. '<button type="button" role="tab" id="db-hd-t1" aria-controls="db-hd-p1" aria-selected="true" class="is-on">Deals</button>'
 			. '<button type="button" role="tab" id="db-hd-t2" aria-controls="db-hd-p2" aria-selected="false" tabindex="-1">Your account' . ( $unread ? '<span class="db-hd-notes-dot" aria-hidden="true"></span>' : '' ) . '</button></div>'
@@ -420,7 +421,8 @@ if ( ! function_exists( 'db_header_notes_html' ) ) {
 		} else {
 			$h .= '<p>No alerts yet. Alerts appear here when a name you watch changes, an offer gets a reply or a payment is due.</p>';
 		}
-		$h .= '<a class="db-hd-notes-foot" href="' . esc_url( home_url( '/my-wishlist/?tab=alerts' ) ) . '">See all alerts</a></div></div></div>';
+		$h .= ( $unread ? '<button type="button" class="db-hd-notes-read">Mark all read</button>' : '' )
+			. '<a class="db-hd-notes-foot" href="' . esc_url( home_url( '/my-wishlist/?tab=alerts' ) ) . '">See all alerts</a></div></div></div>';
 		return $h;
 	}
 }
@@ -710,6 +712,20 @@ add_action( 'wp_footer', function () {
 				t.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); n.click(); } });
 			});
 			np.querySelector('.db-hd-notes-x').addEventListener('click', function () { setN(false); bell.focus(); });
+			var rd = np.querySelector('.db-hd-notes-read');
+			if (rd) {
+				rd.addEventListener('click', function () {
+					rd.disabled = true;
+					fetch(np.getAttribute('data-read'), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'text/plain' }, body: '{}' })
+						.then(function (r) { if (!r.ok) { throw new Error('x'); } })
+						.then(function () {
+							[].forEach.call(np.querySelectorAll('li.is-new'), function (li) { li.classList.remove('is-new'); });
+							[].forEach.call(ac.querySelectorAll('.db-hd-bell-dot,.db-hd-notes-dot,.db-hd-dot'), function (d) { d.hidden = true; d.textContent = ''; });
+							rd.remove();
+						})
+						.catch(function () { rd.disabled = false; });
+				});
+			}
 			document.addEventListener('click', function (e) { if (!np.hidden && !np.contains(e.target) && !bell.contains(e.target)) { setN(false); } });
 			document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !np.hidden) { setN(false); bell.focus(); } });
 		}

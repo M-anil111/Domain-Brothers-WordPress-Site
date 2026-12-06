@@ -72,6 +72,49 @@ if ( ! function_exists( 'db_dr_cart_side_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_bundle_html' ) ) {
+	/**
+	 * "Protect your name": the same name on the other extensions we sell that are free today,
+	 * as checkboxes with a live total. Shows nothing when none are free. No discount is
+	 * applied or claimed: the total is the sum of each name's first-year price.
+	 *
+	 * @param array<int,array<string,mixed>> $reg Registration lines in the cart.
+	 * @return string
+	 */
+	function db_dr_bundle_html( array $reg ) {
+		if ( ! $reg || ! function_exists( 'db_dr_other_extension_rows' ) ) {
+			return '';
+		}
+		$last    = end( $reg );
+		$name    = (string) $last['d'];
+		$sld     = (string) strtok( $name, '.' );
+		$in_cart = array_map( function ( $l ) { return (string) $l['d']; }, $reg );
+		$rows    = db_dr_other_extension_rows( $sld . '', $in_cart, 6 );
+		if ( ! $rows ) {
+			return '';
+		}
+		$h = '<section class="dbcz-bd" aria-labelledby="dbcz-bd-h"><h3 id="dbcz-bd-h">Protect your name on other extensions</h3>'
+			. '<p class="dbdr-help">These are free to register today. Book them now so nobody else takes ' . esc_html( $sld ) . ' on another extension.</p>'
+			. '<form method="post" action="' . esc_url( db_dr_url() ) . '" class="dbcz-bd-f">' . db_dr_form_fields( 'add_many' ) . '<ul class="dbcz-bd-l">';
+		foreach ( $rows as $r ) {
+			$p  = isset( $r['price'] ) ? (float) $r['price'] : 0.0;
+			$id = 'dbcz-bd-' . md5( $r['domain'] );
+			$h .= '<li><label for="' . esc_attr( $id ) . '"><input type="checkbox" id="' . esc_attr( $id ) . '" name="dbdr_domains[]" value="' . esc_attr( $r['domain'] ) . '" data-price="' . esc_attr( (string) $p ) . '"> <span class="dbcz-bd-n">' . esc_html( $r['domain'] ) . '</span>'
+				. '<span class="dbcz-bd-p">' . ( $p > 0 ? esc_html( db_dr_money( $p ) ) . ' first year' : '' ) . '</span></label></li>';
+		}
+		$h .= '</ul><p class="dbcz-bd-t" aria-live="polite" data-empty="Select names to see the total">Select names to see the total</p>'
+			. '<button type="submit" class="dbdr-btn dbdr-btn--ghost dbcz-bd-go" disabled>Add selected to cart</button></form>'
+			. '<style>.dbcz-bd{margin:24px 0;padding:20px;border:1px solid #d9dee7;border-radius:16px;background:#fff}.dbcz-bd h3{margin:0 0 6px;font-size:20px}'
+			. '.dbcz-bd-l{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}.dbcz-bd-l label{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1.5px solid #d9dee7;border-radius:10px;cursor:pointer}'
+			. '.dbcz-bd-l label:has(input:checked){border-color:#0b1f3a;background:#f4f9ea}.dbcz-bd-n{font-weight:700;flex:1 1 auto;overflow-wrap:normal}.dbcz-bd-p{color:#4b5563;font-size:14px;white-space:nowrap}'
+			. '.dbcz-bd-t{font-weight:700;margin:0 0 12px}.dbcz-bd-go[disabled]{opacity:.5;cursor:not-allowed}</style>'
+			. '<script>(function(){var f=document.currentScript.parentNode.querySelector(".dbcz-bd-f");if(!f){return;}var t=f.querySelector(".dbcz-bd-t"),b=f.querySelector(".dbcz-bd-go"),boxes=[].slice.call(f.querySelectorAll("input[type=checkbox]"));'
+			. 'function up(){var n=0,s=0;boxes.forEach(function(x){if(x.checked){n++;s+=parseFloat(x.getAttribute("data-price"))||0;}});b.disabled=!n;t.textContent=n?n+" name"+(n===1?"":"s")+" selected: $"+s.toFixed(2)+" first year":t.getAttribute("data-empty");}'
+			. 'boxes.forEach(function(x){x.addEventListener("change",up);});up();})();</script></section>';
+		return $h;
+	}
+}
+
 if ( ! function_exists( 'db_dr_view_customize' ) ) {
 	/**
 	 * "Customize your domain": the step between the results and the cart. The term
@@ -116,6 +159,7 @@ if ( ! function_exists( 'db_dr_view_customize' ) ) {
 		}
 		$h .= '<div class="dbcz-inc"><strong>Included with every domain</strong><ul><li>Name server and contact management in My domains</li><li>Transfer lock against unwanted transfers</li><li>Renewal reminders by e-mail before the name expires</li></ul></div>'
 			. '<button type="submit" class="dbdr-btn dbcz-go">Continue to cart</button></form>';
+		$h .= db_dr_bundle_html( $reg );
 		if ( function_exists( 'db_dr_hosting_upsell_html' ) ) {
 			$h .= db_dr_hosting_upsell_html( $reg[0]['d'] );
 		}

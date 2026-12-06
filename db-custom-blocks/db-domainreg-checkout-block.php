@@ -504,6 +504,34 @@ add_action(
 				wp_safe_redirect( '' !== $back ? db_dr_url( '', array( 'q' => $back, 'added' => $d ) ) : db_dr_url( 'cart' ), 303 );
 				exit;
 
+			case 'add_many':
+				// The same name on other extensions: up to 8 names, each checked and priced by db_dr_cart_add().
+				$want  = isset( $in['dbdr_domains'] ) && is_array( $in['dbdr_domains'] ) ? array_slice( $in['dbdr_domains'], 0, 8 ) : array();
+				$lines = db_dr_cart();
+				$first = '';
+				$err   = 'Choose at least one name to add.';
+				foreach ( $want as $d ) {
+					$d = is_string( $d ) ? strtolower( trim( $d ) ) : '';
+					if ( ! preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $d ) ) {
+						continue;
+					}
+					list( $try, $e ) = db_dr_cart_add( $lines, $d, 1 );
+					if ( '' === $e ) {
+						$lines = $try;
+						$first = '' === $first ? $d : $first;
+						$err   = '';
+					} elseif ( '' !== $err && 0 === strpos( $err, 'Choose' ) ) {
+						$err = $e;
+					}
+				}
+				if ( '' === $err ) {
+					db_dr_cart_save( $lines );
+				} else {
+					db_dr_flash( $err );
+				}
+				wp_safe_redirect( '' !== $first ? db_dr_url( 'customize', array( 'added' => $first ) ) : db_dr_url( 'cart' ), 303 );
+				exit;
+
 			case 'update':
 				$lines = db_dr_cart();
 				$years = isset( $in['years'] ) && is_array( $in['years'] ) ? $in['years'] : array();

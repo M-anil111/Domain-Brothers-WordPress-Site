@@ -55,7 +55,8 @@ if ( ! function_exists( 'db_acct_products_html' ) ) {
 		$sc    = function_exists( 'db_dr_scope' ) ? db_dr_scope() : array( 'register' => false, 'hosting' => false );
 		$cards = array();
 		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
-			$cards[] = array( 'domains', 'My domains', 'Names registered with us: DNS, auto-renew, contacts, transfer codes.', db_dr_url( 'domains' ), 'Manage domains' );
+			$dom     = function_exists( 'db_acct_domains_cached' ) ? db_acct_domains_cached( $email ) : null;
+			$cards[] = array( 'domains', 'My domains' . ( is_array( $dom ) ? ' (' . count( $dom ) . ')' : '' ), 'Names registered with us: DNS, auto-renew, contacts, transfer codes.', db_dr_url( 'domains' ), 'Manage domains' );
 		}
 		if ( ! empty( $sc['hosting'] ) && function_exists( 'db_dr_url' ) ) {
 			$cards[] = array( 'hosting', 'Web hosting', 'Your hosting plans, control panel and renewals.', db_dr_url( 'myhosting' ), 'Manage hosting' );
