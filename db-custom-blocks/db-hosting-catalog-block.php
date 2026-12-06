@@ -331,7 +331,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			$h .= '<p class="dbhc-p">' . esc_html( $para ) . '</p>';
 		}
 		if ( 'hub' === $p['kind'] ) {
-			$h .= '<div class="dbhc-grid">';
+			$h .= '<h2>Choose a hosting type</h2><div class="dbhc-grid">';
 			foreach ( array( 'hosting/shared', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'servers/linux-vps', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
 				$h .= '<div class="dbhc-card"><h3>' . esc_html( $pages[ $k ]['title'] ) . '</h3><p class="dbhc-note">' . esc_html( $pages[ $k ]['lead'] ) . '</p><a class="dbhc-btn" href="' . esc_url( home_url( '/' . $k . '/' ) ) . '">See plans</a></div>';
 			}

@@ -57,6 +57,18 @@ if ( ! function_exists( 'db_autolink_map' ) ) {
 			array( 'payment plans?|pay (?:for a domain )?in (?:monthly )?instal?ments', '/payment-terms/' ),
 			array( 'sell (?:my|your) domains?(?: names?)?|list (?:your|my) domains? for sale', '/sell-your-domains/' ),
 			array( 'social media handles?', '/acquire-social-media-handles/' ),
+			// Hosting and security pages exist only while the catalog is visible (staging or hosting on sale).
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'cheap web hosting|shared hosting', '/hosting/shared/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'wordpress hosting', '/hosting/wordpress/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'ecommerce hosting', '/hosting/ecommerce/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'windows hosting', '/hosting/windows/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'linux vps(?: hosting)?', '/servers/linux-vps/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'managed vps(?: hosting)?', '/servers/managed-vps/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'windows vps(?: hosting)?', '/servers/windows-vps/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'dedicated servers?(?: hosting)?', '/servers/dedicated/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'google workspace', '/email/google-workspace/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'microsoft 365(?: e-?mail)?', '/email/microsoft-365/' ) : null,
+			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'ssl certificates?', '/ssl-certificates/' ) : null,
 			// Learn: guides and reference pages.
 			array( 'premium domain names?', '/premium-domain-names-complete-guide/' ),
 			array( 'value (?:a|your) (?:premium )?domain(?: name)?|domain valuations?', '/how-to-value-a-premium-domain-name/' ),
@@ -217,8 +229,8 @@ if ( ! function_exists( 'db_autolink_live_map' ) ) {
 		if ( null !== $live ) {
 			return $live;
 		}
-		$map = db_autolink_map();
-		$key = 'db_autolink_ok_' . md5( wp_json_encode( $map ) . ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ? 's' : '' ) );
+		$map = array_values( array_filter( db_autolink_map() ) );
+		$key = 'db_autolink_ok_' . md5( wp_json_encode( $map ) . ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ? 's' : '' ) . ( function_exists( 'db_hc_visible' ) && db_hc_visible() ? 'h' : '' ) );
 		$ok  = get_transient( $key );
 		if ( ! is_array( $ok ) ) {
 			$ok     = array();
@@ -230,6 +242,11 @@ if ( ! function_exists( 'db_autolink_live_map' ) ) {
 			}
 			if ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
 				$routes[] = '/sell-your-domains/';
+			}
+			if ( function_exists( 'db_hc_pages' ) && function_exists( 'db_hc_visible' ) && db_hc_visible() ) {
+				foreach ( array_keys( db_hc_pages() ) as $slug ) {
+					$routes[] = '/' . $slug . '/';
+				}
 			}
 			foreach ( $map as $row ) {
 				$path = (string) preg_replace( '/#.*$/', '', $row[1] );
