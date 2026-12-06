@@ -148,11 +148,31 @@ if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
 			$h .= db_dr_transfer_results_html( $list );
 		}
 
-		$h .= '<section class="dbt-sec" aria-labelledby="dbt-how"><h3 id="dbt-how">How a transfer works</h3><ol class="dbt-steps">'
+		$h .= '<section class="dbt-sec" aria-labelledby="dbt-how"><h3 id="dbt-how">How a domain transfer works</h3><ol class="dbt-steps">'
 			. '<li><strong>Prepare the name at your current registrar.</strong> Turn off the transfer lock and get the authorisation code. After you check your names here, save a copy of each name\'s DNS records, so you always have your website and e-mail settings.</li>'
 			. '<li><strong>Check and order here.</strong> Paste your names above, add the ones that are ready, and enter each code at checkout.</li>'
 			. '<li><strong>Approve and wait.</strong> Your current registrar may e-mail you to approve. The transfer finishes within 5 to 7 days, and the name appears in My domains.</li>'
 			. '</ol></section>';
+		$h .= '<section class="dbt-sec" aria-labelledby="dbt-pre"><h3 id="dbt-pre">Before a domain transfer: your checklist</h3><ol class="dbt-steps">'
+			. '<li><strong>Check eligibility.</strong> The name must be at least 60 days old and not recently transferred.</li>'
+			. '<li><strong>Verify the contact details.</strong> The registrant e-mail address must be active and readable.</li>'
+			. '<li><strong>Unlock the domain.</strong> Turn off the domain lock at your current registrar.</li>'
+			. '<li><strong>Get the authorisation (EPP) code.</strong> Your current registrar provides it; it is required for every domain transfer.</li>'
+			. '<li><strong>Turn off privacy for now.</strong> Switching WHOIS privacy off briefly lets verification e-mails reach you.</li>'
+			. '<li><strong>Check the expiry date.</strong> Renew a name that is about to expire so the domain transfer does not fail.</li>'
+			. '<li><strong>Note your settings.</strong> Write down DNS records, e-mail settings and name servers before you start.</li>'
+			. '<li><strong>Confirm there is no dispute.</strong> A name in a legal or ownership dispute cannot move.</li>'
+			. '<li><strong>Keep the name active.</strong> Do not cancel the old service until the domain transfer is complete.</li>'
+			. '</ol></section>';
+		$h .= '<section class="dbt-sec" aria-labelledby="dbt-why"><h3 id="dbt-why">Why transfer your domain to us</h3><ul class="dbt-steps">'
+			. '<li><strong>A simple process.</strong> A clear domain transfer with no technical detours.</li>'
+			. '<li><strong>Help from real people.</strong> We guide you through each step of the domain transfer.</li>'
+			. '<li><strong>One place for every name.</strong> Manage domains, DNS, renewals and security from one dashboard.</li>'
+			. '<li><strong>Security and control.</strong> Strong protection and full control over ownership and settings.</li>'
+			. '<li><strong>Clear pricing.</strong> The price you see is the price you pay at checkout.</li>'
+			. '<li><strong>An extra year.</strong> Every domain transfer adds one year to the expiry date.</li>'
+			. '<li><strong>Renewal reminders.</strong> We remind you before a name expires.</li>'
+			. '</ul></section>';
 		$h .= '<section class="dbt-sec" id="dbdr-godaddy" aria-labelledby="dbt-gd"><h3 id="dbt-gd">Moving from GoDaddy</h3>'
 			. '<ol class="dbt-steps">'
 			. '<li>Sign in to your GoDaddy account and open your domain list (Domain Portfolio).</li>'
