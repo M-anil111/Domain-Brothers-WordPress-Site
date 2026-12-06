@@ -29,6 +29,54 @@
  * @package DomainBrothers
  */
 
+if ( ! function_exists( 'db_hoist_body_styles' ) ) {
+	/**
+	 * Moves <style> elements found in the body into the head (W3C: a style element in the body must be
+	 * a first child and may not hold page-wide rules). Styles inside svg, noscript, template and script
+	 * are left alone. Pure function, tested in tests/speed/hoist-test.php.
+	 *
+	 * @param string $html Whole page.
+	 * @return string
+	 */
+	function db_hoist_body_styles( $html ) {
+		$b = stripos( $html, '<body' );
+		$h = stripos( $html, '</head>' );
+		if ( false === $b || false === $h || $h > $b ) {
+			return $html;
+		}
+		$moved = array();
+		$tail  = preg_replace_callback(
+			'#(<script\b.*?</script>|<svg\b.*?</svg>|<noscript\b.*?</noscript>|<template\b.*?</template>)|(<style\b[^>]*>.*?</style>)#is',
+			function ( $m ) use ( &$moved ) {
+				if ( isset( $m[2] ) && '' !== $m[2] ) {
+					$moved[] = $m[2];
+					return '';
+				}
+				return $m[0];
+			},
+			substr( $html, $b )
+		);
+		if ( ! $moved || null === $tail ) {
+			return $html;
+		}
+		return substr( $html, 0, $h ) . implode( '', $moved ) . substr( $html, $h, $b - $h ) . $tail;
+	}
+}
+
+if ( ! function_exists( 'db_delay_safe_attrs' ) ) {
+	/**
+	 * A data-block script (type text/db-delay) may not carry async, defer, crossorigin or integrity
+	 * (W3C): keep them as data- attributes; the loader puts the real ones back when it starts the script.
+	 *
+	 * @param string $attrs Attribute string of the script tag.
+	 * @return string
+	 */
+	function db_delay_safe_attrs( $attrs ) {
+		$attrs = preg_replace( '#(?<=\s)(async|defer)(?=[\s=>]|$)#i', 'data-$1', $attrs );
+		return preg_replace( '#(?<=\s)(crossorigin|integrity|referrerpolicy)(?==|\s|$)#i', 'data-$1', $attrs );
+	}
+}
+
 defined( 'ABSPATH' ) || exit;
 
 if ( ! function_exists( 'db_delay_hosts' ) ) {
@@ -88,12 +136,14 @@ if ( ! function_exists( 'db_delay_rewrite' ) ) {
 				}
 				$attrs = preg_replace( '#\s*\btype\s*=\s*(["\'])[^"\']*\1#i', '', $attrs );
 				$attrs = preg_replace( '#\bsrc\s*=\s*(["\'])([^"\']+)\1#i', 'data-src=$1$2$1', $attrs, 1 );
+				$attrs = db_delay_safe_attrs( $attrs );
 				++$count;
 				return '<script type="text/db-delay"' . $attrs . '>' . $body . '</script>';
 			}
 			// Inline loaders of the same services (GTM snippet, gtag config, Clarity, Meta pixel).
 			if ( '' !== trim( $body ) && preg_match( '#(' . $hosts_re . ')|\bgtag\s*\(|\bfbq\s*\(|\bclarity\s*\(#i', $body ) && ! preg_match( '#adsbygoogle\s*=\s*window\.adsbygoogle#i', $body ) ) {
 				$attrs = preg_replace( '#\s*\btype\s*=\s*(["\'])[^"\']*\1#i', '', $attrs );
+				$attrs = db_delay_safe_attrs( $attrs );
 				++$count;
 				return '<script type="text/db-delay"' . $attrs . '>' . $body . '</script>';
 			}
@@ -125,8 +175,8 @@ if ( ! function_exists( 'db_delay_rewrite' ) ) {
 			// run (one 500 ms+ task on a mid-range phone). Now the handler only schedules: each
 			// script runs in its own task, in document order, after the browser has painted.
 			. 'function run(o){var n=document.createElement("script");'
-			. 'for(var i=0;i<o.attributes.length;i++){var a=o.attributes[i];if(a.name==="type"||a.name==="data-src")continue;n.setAttribute(a.name,a.value);}'
-			. 'var s=o.getAttribute("data-src");if(s){n.src=s;if(!o.hasAttribute("defer"))n.async=true;}else{n.text=o.text;}o.parentNode.replaceChild(n,o);}'
+			. 'for(var i=0;i<o.attributes.length;i++){var a=o.attributes[i];if(a.name==="type"||a.name==="data-src")continue;n.setAttribute(a.name.replace(/^data-(async|defer|crossorigin|integrity|referrerpolicy)$/,"$1"),a.value);}'
+			. 'var s=o.getAttribute("data-src");if(s){n.src=s;if(!o.hasAttribute("data-defer"))n.async=true;}else{n.text=o.text;}o.parentNode.replaceChild(n,o);}'
 			. 'function go(){if(done||!ok())return;done=true;ev.forEach(function(e){removeEventListener(e,go,{passive:true});});'
 			. 'var q=[].slice.call(document.querySelectorAll(\'script[type="text/db-delay"]\')),k=0;'
 			. 'function step(){if(k>=q.length)return;run(q[k++]);setTimeout(step,0);}'
@@ -226,7 +276,9 @@ add_action( 'template_redirect', function () {
 	if ( is_admin() || is_feed() || is_robots() || is_embed() || is_customize_preview() ) {
 		return;
 	}
-	ob_start( 'db_css_combine_page' );
+	ob_start( function ( $html ) {
+		return db_hoist_body_styles( db_css_combine_page( $html ) );
+	} );
 }, -998 );
 
 add_action( 'template_redirect', function () {
