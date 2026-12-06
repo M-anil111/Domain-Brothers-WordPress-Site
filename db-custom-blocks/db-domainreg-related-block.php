@@ -23,6 +23,8 @@ if ( ! function_exists( 'db_dr_concept_groups' ) ) {
 	 */
 	function db_dr_concept_groups() {
 		return array(
+			array( 'final', 'last', 'closing', 'finishing', 'ultimate', 'end' ),
+			array( 'fantasy', 'dream', 'imagination', 'vision', 'daydream', 'realm', 'realms', 'rpg', 'awakening' ),
 			array( 'extraordinary', 'excellent', 'exceptional', 'remarkable', 'outstanding', 'superb', 'stellar', 'wonderful', 'amazing', 'fantastic', 'incredible', 'superior', 'premier', 'supreme' ),
 			array( 'fast', 'quick', 'rapid', 'swift', 'speedy', 'express' ),
 			array( 'smart', 'clever', 'bright', 'wise', 'genius' ),
@@ -94,36 +96,104 @@ if ( ! function_exists( 'db_dr_related_terms' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_category_words' ) ) {
+	/**
+	 * Words that are added to a name to describe what it is for (finalfantasygaming, dogwalkers).
+	 *
+	 * @return string[]
+	 */
+	function db_dr_category_words() {
+		return array( 'games', 'gaming', 'league', 'sports', 'sport', 'football', 'golf', 'baseball', 'hockey', 'basketball', 'soccer', 'cricket', 'athletics', 'clothing', 'apparel', 'shop', 'store', 'online', 'official', 'usa', 'co', 'podcast', 'tv', 'series', 'merch', 'wear', 'life', 'world', 'team', 'club', 'hub', 'pro', 'now', 'media', 'studio', 'web', 'app', 'group', 'solutions', 'services', 'news', 'blog', 'fan', 'fans' );
+	}
+}
+
+if ( ! function_exists( 'db_dr_tokens' ) ) {
+	/**
+	 * Splits a name into known words ("finalfantasy" -> final, fantasy) using the word groups
+	 * and category words. Returns an empty array when the name cannot be split fully.
+	 *
+	 * @param string $sld Name without extension.
+	 * @return string[]
+	 */
+	function db_dr_tokens( $sld ) {
+		$vocab = array();
+		foreach ( db_dr_concept_groups() as $g ) {
+			foreach ( $g as $w ) {
+				$vocab[ $w ] = true;
+			}
+		}
+		foreach ( db_dr_category_words() as $w ) {
+			$vocab[ $w ] = true;
+		}
+		$memo = array();
+		$split = function ( $str ) use ( &$split, &$memo, $vocab ) {
+			if ( '' === $str ) {
+				return array();
+			}
+			if ( isset( $memo[ $str ] ) ) {
+				return $memo[ $str ];
+			}
+			$res = null;
+			for ( $n = min( 12, strlen( $str ) ); $n >= 2 && null === $res; $n-- ) {
+				$w = substr( $str, 0, $n );
+				if ( isset( $vocab[ $w ] ) ) {
+					$rest = $split( (string) substr( $str, $n ) );
+					if ( null !== $rest ) {
+						$res = array_merge( array( $w ), $rest );
+					}
+				}
+			}
+			return $memo[ $str ] = $res;
+		};
+		$out = $split( strtolower( (string) $sld ) );
+		return is_array( $out ) && count( $out ) >= 2 ? $out : array();
+	}
+}
+
 if ( ! function_exists( 'db_dr_idea_families' ) ) {
 	/**
-	 * Recommendation candidates for a taken name, in the order they are checked:
-	 *  1. the same word on other extensions we sell (extension.nyc, extension.space)
-	 *  2. hyphen and joined compounds on .com (extension-media, extensionandmore, extensiontraining)
-	 *  3. the word with get, go, my, try, the or join in front (getextension)
-	 *  4. close-meaning words on .com (excellent.com for extraordinary)
-	 * Based on how a registrar's results list look for a common word (checked against
-	 * public result pages, see docs). Pairs of [name, extension], unique, valid labels only.
+	 * Recommendation candidates for a taken name, in the order they are checked. Shaped by
+	 * the results a registrar shows for extension.com and finalfantasy.com:
+	 *  1. the same word on other extensions we sell (extension.nyc, finalfantasy.io)
+	 *  2. the word with a category word added on .com (finalfantasygaming, extension-media)
+	 *  3. word-level close meanings in place of one word (lastfantasy, finaldream)
+	 *  4. the words in another order, and initials (fantasyfinal, ff)
+	 *  5. the word with get, go, my, try, the or join in front (getextension)
+	 *  6. close-meaning single words on .com (excellent.com for extraordinary)
+	 * Pairs of [name, extension], unique, valid labels only.
 	 *
 	 * @param string   $sld   Typed name without extension.
-	 * @param string[] $terms Close-meaning words.
+	 * @param string[] $terms Close-meaning words for the whole name.
 	 * @param string[] $sold  Extensions with a USD price.
 	 * @return array<int,array{0:string,1:string}>
 	 */
 	function db_dr_idea_families( $sld, array $terms, array $sold ) {
 		$com   = '.com';
 		$other = array_values( array_filter( $sold, function ( $t ) use ( $com ) { return $t !== $com; } ) );
-		$mods  = array( 'store', 'shop', 'media', 'group', 'online', 'co', 'pro', 'usa', 'tech', 'hq', 'studio', 'solutions', 'services', 'web', 'now', 'app' );
-		$joins = array( 'andmore', 'andco', 'training', 'expert', 'academy', 'world', 'zone' );
+		$cats  = db_dr_category_words();
 		$pre   = array( 'get', 'go', 'my', 'try', 'the', 'join' );
+		$tok   = db_dr_tokens( $sld );
 		$pairs = array();
 		foreach ( array_slice( $other, 0, 8 ) as $t ) {
 			$pairs[] = array( $sld, $t );
 		}
-		foreach ( $mods as $m ) {
-			$pairs[] = array( $sld . '-' . $m, $com );
+		foreach ( array_slice( $cats, 0, 14 ) as $c ) {
+			$pairs[] = array( $sld . $c, $com );
 		}
-		foreach ( $joins as $j ) {
-			$pairs[] = array( $sld . $j, $com );
+		foreach ( array_slice( $cats, 14, 6 ) as $c ) {
+			$pairs[] = array( $sld . '-' . $c, $com );
+		}
+		if ( $tok ) {
+			// Each word swapped for a close meaning, one at a time.
+			foreach ( $tok as $i => $w ) {
+				foreach ( db_dr_synonyms_of( $w ) as $alt ) {
+					$words       = $tok;
+					$words[ $i ] = $alt;
+					$pairs[]     = array( implode( '', $words ), $com );
+				}
+			}
+			$pairs[] = array( implode( '', array_reverse( $tok ) ), $com );
+			$pairs[] = array( implode( '', array_map( function ( $w ) { return substr( $w, 0, 1 ); }, $tok ) ), $com );
 		}
 		foreach ( $pre as $p ) {
 			$pairs[] = array( $p . $sld, $com );
@@ -148,10 +218,32 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_synonyms_of' ) ) {
+	/**
+	 * Close-meaning words for one word (from the word groups), without the word itself.
+	 *
+	 * @param string $w Word.
+	 * @return string[]
+	 */
+	function db_dr_synonyms_of( $w ) {
+		$out = array();
+		foreach ( db_dr_concept_groups() as $g ) {
+			if ( in_array( $w, $g, true ) ) {
+				foreach ( $g as $x ) {
+					if ( $x !== $w && strlen( $x ) >= 3 ) {
+						$out[] = $x;
+					}
+				}
+			}
+		}
+		return array_slice( array_values( array_unique( $out ) ), 0, 6 );
+	}
+}
+
 if ( ! function_exists( 'db_dr_idea_rows' ) ) {
 	/**
 	 * Recommended names that are free to book, in family order. Registry checks are cached
-	 * and run in parallel; at most 24 names are checked per search and 12 are shown.
+	 * and run in parallel; at most 30 names are checked per search and 12 are shown.
 	 *
 	 * @param string                            $sld    Typed name without extension.
 	 * @param string[]                          $terms  Close-meaning words.
@@ -168,7 +260,7 @@ if ( ! function_exists( 'db_dr_idea_rows' ) ) {
 				continue;
 			}
 			$cands[ $d ] = $pair[1];
-			if ( count( $cands ) >= 24 ) {
+			if ( count( $cands ) >= 30 ) {
 				break;
 			}
 		}

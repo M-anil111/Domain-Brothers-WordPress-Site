@@ -382,6 +382,21 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 				$prem['related'][] = $it;
 			}
 		}
+		// Premium names that use every word of the search, in any order (finalfantasy -> fantasyfinal, gamingfantasy).
+		$tok = function_exists( 'db_dr_tokens' ) ? db_dr_tokens( $p['sld'] ) : array();
+		if ( count( $tok ) >= 2 ) {
+			$long = $tok;
+			usort( $long, function ( $a, $b ) { return strlen( $b ) - strlen( $a ); } );
+			foreach ( db_dr_premium_lookup( array(), $long[0] )['related'] as $it ) {
+				foreach ( $tok as $w ) {
+					if ( false === strpos( $it['domain'], $w ) ) {
+						continue 2;
+					}
+				}
+				$it['match'] = implode( ' ', $tok );
+				$prem['related'][] = $it;
+			}
+		}
 		$seen = array();
 		$uniq = array();
 		foreach ( $prem['related'] as $it ) {
