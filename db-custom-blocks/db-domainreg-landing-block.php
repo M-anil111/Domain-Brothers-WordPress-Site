@@ -71,7 +71,8 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 		$h       = '<div class="dbl" id="db-domains-landing">';
 
 		// 1. Hero (home only; the registration page already has its search box).
-		if ( 'home' === $context ) {
+		$top_banner = 'home' === $context && function_exists( 'db_dr_home_banner_html' ) && '' !== db_dr_home_banner_html();
+		if ( 'home' === $context && ! $top_banner ) {
 			$lead = $from ? 'Get a ' . esc_html( $from[0]['tld'] ) . ' from ' . esc_html( db_dr_money( $from[0]['price'] ) ) . ( 1 === $from[0]['years'] ? '/yr' : ' for ' . (int) $from[0]['years'] . ' years' ) : 'Find the name your business will be known by';
 			if ( function_exists( 'db_dr_typeahead_want' ) ) {
 				db_dr_typeahead_want( 'dbl-q' );
@@ -280,3 +281,86 @@ add_action(
 	},
 	5
 );
+
+if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
+	/**
+	 * Top of the home page while registration is on (and in the staging showcase):
+	 * a full-width banner with the search, then two equal cards, "New domain names"
+	 * and "Premium domain names", and hosting as a third card only when it is on sale.
+	 * Empty while registration is off: nothing is advertised before it can be bought.
+	 *
+	 * @return string
+	 */
+	function db_dr_home_banner_html() {
+		if ( ! function_exists( 'db_dr_scope' ) || empty( db_dr_scope()['register'] ) ) {
+			return '';
+		}
+		$s       = db_dr_settings();
+		$pricing = get_transient( 'db_dr_pricing_' . $s['env'] . '_' . (int) $s['currency_id'] );
+		$from    = is_array( $pricing ) ? db_dr_from_prices( $pricing, $s['promoted_tlds'], $s['tlds'], 6 ) : array();
+		$hosting = ! empty( db_dr_scope()['hosting'] );
+		if ( function_exists( 'db_dr_typeahead_want' ) ) {
+			db_dr_typeahead_want( 'dbl-q' );
+		}
+		$chips = '';
+		foreach ( (array) $s['promoted_tlds'] as $t ) {
+			$chips .= '<li>' . esc_html( $t ) . '</li>';
+		}
+		$std = $from
+			? 'from ' . esc_html( db_dr_money( $from[0]['price'] ) ) . ( 1 === (int) $from[0]['years'] ? ' a year' : ' for ' . (int) $from[0]['years'] . ' years' )
+			: 'Prices are shown in search';
+		$h  = '<section class="dbb" aria-labelledby="dbb-h"><div class="dbb-in">'
+			. '<p class="dbb-eyebrow">Domain names and web hosting</p>'
+			. '<h1 id="dbb-h" class="dbb-h1">Find your perfect domain</h1>'
+			. '<p class="dbb-lead">Search once to register a new name, buy a premium name we sell, or ask our brokers to approach an owner.</p>'
+			. '<form class="dbb-search" method="get" action="' . esc_url( db_dr_url() ) . '" role="search"><label class="screen-reader-text" for="dbl-q">Type the domain you want</label>'
+			. '<input id="dbl-q" name="q" type="search" placeholder="Type a name, like yourbrand or yourbrand.com" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required>'
+			. '<button type="submit">Search</button></form>'
+			. ( '' !== $chips ? '<ul class="dbb-chips" aria-label="Extensions we sell">' . $chips . '</ul>' : '' )
+			. '</div></section>';
+		$h .= '<section class="dbb-two" aria-labelledby="dbb-two-h"><h2 id="dbb-two-h" class="screen-reader-text">Two ways to get a domain</h2>'
+			. '<article class="dbb-card"><p class="dbb-tag">New domain names</p><h3 class="dbb-card-h">Register a name nobody owns yet</h3>'
+			. '<p class="dbb-price">' . $std . '</p>'
+			. '<ul><li>The first-year price and the renewal price are shown before you buy</li><li>Register for 1 to 10 years in one checkout</li><li>Add privacy protection to keep your details out of public WHOIS</li><li>Move names you already own from another registrar (a transfer adds a year)</li></ul>'
+			. '<a class="dbb-cta" href="' . esc_url( db_dr_url() ) . '">Search new domains</a></article>'
+			. '<article class="dbb-card"><p class="dbb-tag dbb-tag--gold">Premium domain names</p><h3 class="dbb-card-h">Established names for sale</h3>'
+			. '<p class="dbb-price">Buy now, pay over time, or make an offer</p>'
+			. '<ul><li>Buy now at the listed price, or pay over 3 to 12 months</li><li>Make an offer and get a reply by e-mail</li><li>Brokers approach the owner for names that are not listed</li><li>The name is transferred to your account after payment</li></ul>'
+			. '<a class="dbb-cta" href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse premium domains</a></article>';
+		if ( $hosting ) {
+			$h .= '<article class="dbb-card"><p class="dbb-tag dbb-tag--green">Web hosting</p><h3 class="dbb-card-h">Host your website and e-mail</h3>'
+				. '<p class="dbb-price">Plans with a monthly or yearly price</p>'
+				. '<ul><li>Add hosting to the same checkout as your domain</li><li>Your website and e-mail managed in one account</li></ul>'
+				. '<a class="dbb-cta" href="' . esc_url( db_dr_url( 'hosting' ) ) . '">See hosting plans</a></article>';
+		}
+		return $h . '</section>' . db_dr_home_banner_css();
+	}
+}
+
+if ( ! function_exists( 'db_dr_home_banner_css' ) ) {
+	/** Styles for the top banner and the two cards (printed with the banner, so cached pages have them). */
+	function db_dr_home_banner_css() {
+		return '<style id="dbb-css">'
+			. '.dbb{background:#0b1f3a;color:#fff;padding:clamp(36px,6vw,72px) 0}'
+			. '.dbb-in{max-width:1200px;margin:0 auto;padding:0 16px}'
+			. '.dbb .dbb-eyebrow{margin:0 0 12px;color:#9bd14b;font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}'
+			. 'html body .dbb .dbb-h1{margin:0 0 14px;color:#fff!important;font-size:clamp(36px,5.500vw,64px);line-height:1.02;font-weight:800;letter-spacing:-.025em}'
+			. '.dbb .dbb-lead{margin:0;max-width:60ch;color:#d6dee9;font-size:clamp(16px,1.600vw,19px);line-height:1.55}'
+			. '.dbb-search{display:flex;gap:8px;max-width:820px;margin:26px 0 0;padding:8px;border-radius:14px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.35)}'
+			. '.dbb-search input{flex:1 1 auto;min-width:0;min-height:56px;padding:0 16px;border:0;background:transparent;color:#0b1f3a;font-size:18px}'
+			. '.dbb-search input:focus-visible{outline:0}.dbb-search:focus-within{box-shadow:0 24px 60px rgba(0,0,0,.35),0 0 0 4px #9bd14b}'
+			. 'html body .dbb .dbb-search button{min-height:56px;padding:0 30px;border:0;border-radius:10px;background:#9bd14b!important;color:#0b1f3a!important;font-size:17px;font-weight:800;cursor:pointer}'
+			. '.dbb-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;font-size:15px;font-weight:700}'
+			. '.dbb-chips li{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}'
+			. '.dbb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:1200px;margin:0 auto;padding:clamp(28px,4vw,48px) 16px;background:#fff}'
+			. '.dbb-card{display:flex;flex-direction:column;gap:12px;padding:30px;border:1px solid #d9dee7;border-radius:18px;background:#fff;color:#0b1f3a}'
+			. '.dbb-tag{margin:0;display:inline-block;align-self:flex-start;padding:5px 12px;border-radius:6px;background:#d9f5c9;color:#24420b;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}'
+			. '.dbb-tag--gold{background:#fdecb0;color:#4a3500}.dbb-tag--green{background:#c9f3e4;color:#064e3b}'
+			. 'html body .dbb-card .dbb-card-h{margin:0;color:#0b1f3a!important;font-size:clamp(22px,2.400vw,28px);line-height:1.2;font-weight:800}'
+			. '.dbb-card .dbb-price{margin:0;color:#0b1f3a;font-size:18px;font-weight:800}'
+			. '.dbb-card ul{margin:0;padding-left:20px;display:grid;gap:8px;color:#374151;line-height:1.5}'
+			. 'html body .dbb-card a.dbb-cta{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:52px;padding:0 24px;border-radius:10px;background:#0b1f3a!important;color:#fff!important;font-weight:700;text-decoration:none!important}'
+			. '@media(prefers-reduced-motion:reduce){.dbb-search{transition:none}}'
+			. '</style>';
+	}
+}

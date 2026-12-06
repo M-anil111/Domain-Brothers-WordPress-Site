@@ -292,7 +292,7 @@ add_action( 'wp_enqueue_scripts', function () {
 		. 'body.db-ui-active .dbx-rn-t{display:block;padding:14px 16px 6px;font-size:16px;line-height:1.35;font-weight:700;color:var(--m-ink,#111827)}'
 		. 'body.db-ui-active .dbx-rn-more{display:block;margin-top:auto;padding:0 16px 16px;font-size:14px;font-weight:700;color:var(--m-accent,#0b7a75)}'
 		. '@media (prefers-reduced-motion:reduce){body.db-ui-active .dbx .dbx-rn a{transition:none}}'
-		. '@media (max-width:900px){.dbx-rn ul{grid-template-columns:minmax(0,1fr)}.dbx-rn a{flex-direction:row}.dbx-rn-img{width:38%;flex:none;aspect-ratio:auto}}'
+		. '@media (max-width:900px){.dbx-rn ul{grid-template-columns:minmax(0,1fr)}body.db-ui-active .dbx .dbx-rn-img{width:100%;flex:none;aspect-ratio:1200/630}}'
 		. '.dbx-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0 26px;padding:0;list-style:none;counter-reset:dbx}'
 		. '.dbx-steps li{counter-increment:dbx;display:flex;flex-direction:column;gap:6px;padding:20px;border:1px solid var(--m-line,#e5e7eb);border-radius:18px;background:#fff}'
 		. '.dbx-steps img{width:56px;height:56px;margin:0 0 8px;border-radius:14px}'

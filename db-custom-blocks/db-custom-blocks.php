@@ -445,6 +445,13 @@ if ( ! defined( 'DB_HERO_USE_HOOK' ) )      define( 'DB_HERO_USE_HOOK',      'bu
 
 if ( ! function_exists( 'db_hp_hero_html' ) ) {
 	function db_hp_hero_html() {
+		// Registration on (or the staging showcase): the search banner and the two ways to get a name come first.
+		if ( function_exists( 'db_dr_home_banner_html' ) ) {
+			$banner = db_dr_home_banner_html();
+			if ( '' !== $banner ) {
+				return $banner;
+			}
+		}
 		$browse_href = DB_HERO_BROWSE_URL ? esc_url( DB_HERO_BROWSE_URL ) : '#db-below-hero';
 		$offer_href  = esc_url( home_url( DB_HERO_OFFER_URL ) );
 		// Trust points, shown as a slow scrolling row of pills. Each has a small icon.
