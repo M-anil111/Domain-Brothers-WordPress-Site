@@ -3,7 +3,7 @@
  * Plugin Name: Domain Brothers Custom Blocks
  * Plugin URI:  https://www.domainbrothers.com
  * Description: All Domain Brothers custom functionality — Stripe checkout & webhooks, CRM lead management, branded email system, thank-you flows, SMTP routing, offer flow, payment plans, modern UI, AEO/SEO, performance hardening, honeypot anti-spam, dynamic meta, and service pages.
- * Version:     3.150.132
+ * Version:     3.150.133
  * Author:      Domain Brothers
  * License:     Proprietary
  * Text Domain: db-blocks
@@ -35,7 +35,7 @@ if ( defined( 'DB_BLOCKS_LOADED' ) ) {
 if ( ! defined( 'DBR_ADR_VERSION' ) && is_readable( __DIR__ . '/designer/db-all-domains-redesign.php' ) ) {
 	require_once __DIR__ . '/designer/db-all-domains-redesign.php';
 }
-define( 'DB_BLOCKS_LOADED', '3.150.132' );
+define( 'DB_BLOCKS_LOADED', '3.150.133' );
 $GLOBALS['db_t_plugin_start'] = microtime( true ); // Page timing (db-platform-block.php).
 
 /*
@@ -4109,6 +4109,12 @@ add_action( 'wp_footer', function () {
 			   into a single tabbed widget: one table visible at a time,
 			   switched by tab, instead of a long stack of near-identical
 			   little tables. */
+			/* Empty groups (no numeric names) are hidden; the cells of the others are rebuilt gap-free so a missing link never leaves a hole or a lone tile. */
+			Array.prototype.forEach.call(document.querySelectorAll('.custom-sidebar [id^="browse_by_domain"]'), function (s) {
+				if (!s.querySelector('a')) { s.style.display = 'none'; return; }
+				var cells = Array.prototype.filter.call(s.querySelectorAll('td'), function (td) { return td.querySelector('a'); }), tb = s.querySelector('tbody');
+				if (tb && cells.length) { while (tb.firstChild) { tb.removeChild(tb.firstChild); } cells.forEach(function (td) { var tr = document.createElement('tr'); tr.appendChild(td); tb.appendChild(tr); }); }
+			});
 			var browseSections = Array.prototype.filter.call(document.querySelectorAll('.custom-sidebar [id^="browse_by_domain"]'), function (s) { return s.querySelector('a'); });
 			if (browseSections.length > 1) {
 				var bWrap = document.createElement('div');

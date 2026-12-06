@@ -1110,3 +1110,10 @@ body.category.db-ui-active .pagenav { margin: 28px 0 8px; }
 .db-au--signin .db-au-box--sell { position: relative; z-index: 1; max-width: 520px; margin: 28px auto 0; text-align: center; }
 .db-au--signin .db-au-box--sell p { margin-left: auto; margin-right: auto; }
 .db-au--register .db-au-box--sell { margin-top: 22px; }
+
+/* Stacked buttons never touch: one 12px gap between neighbouring buttons in the same block. */
+html body.db-ui-active a.db-aud-btn + a.db-aud-btn,
+html body.db-ui-active .dbdr-btn + .dbdr-btn,
+html body.db-ui-active a.dbse-btn + a.dbse-btn,
+html body.db-ui-active .dbl-btn + .dbl-btn { margin-top: 12px; }
+@media (min-width: 861px) { html body.db-ui-active a.db-aud-btn + a.db-aud-btn { margin-top: 12px; } }
