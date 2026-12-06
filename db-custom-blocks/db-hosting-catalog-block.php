@@ -103,12 +103,15 @@ if ( ! function_exists( 'db_hc_pages' ) ) {
 				),
 				'features' => array( 'Real-time collaboration on documents from any device', 'Teams, Outlook and SharePoint together', 'Cloud storage and sharing', 'Secure migration of your existing mailboxes', 'Onboarding help for your team' ),
 				'faq' => array( 'Is it a one-time purchase?' => 'No. Microsoft 365 is a subscription, billed per user.', 'Can I move from another provider?' => 'Yes. We can transfer your e-mail, data and settings.', 'How many users can I have?' => 'Up to 300 users on these plans.' ) ),
-			'servers/linux-vps' => array( 'title' => 'Linux VPS hosting', 'lead' => 'Linux VPS hosting with your own resources, full root access and KVM virtualisation, starting at $4.08 a month.', 'kind' => 'cards', 'unit' => 'per month, from',
+			'servers/linux-vps' => array( 'title' => 'Linux VPS hosting', 'lead' => 'Linux VPS hosting with your own resources, full root access and KVM virtualisation, starting at $4.08 a month.', 'kind' => 'cards', 'unit' => 'per month, 24-month term',
 				'cards' => array(
-					array( 'Linux VPS', '$4.08', 'Starting price. Configure CPU, memory and storage when you order.', array( 'KVM virtualisation', 'Full root access', 'Dedicated IP address', 'Choice of Linux distribution and control panel', 'Instant setup' ), true ),
+					array( 'VPS SM1', '$4.08', '$97.92 for 24 months (regular $242.40); renews at $7.80/month', array( '1 vCPU, 4 GB RAM', '50 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP', 'Linux OS' ) ),
+					array( 'VPS SM2', '$6.46', '$155.04 for 24 months (regular $307.20); renews at $10.10/month', array( '2 vCPU, 8 GB RAM', '100 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP', 'Linux OS' ), true ),
+					array( 'VPS SM3', '$9.45', '$226.80 for 24 months (regular $638.40); renews at $20.70/month', array( '4 vCPU, 16 GB RAM', '200 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP', 'Linux OS' ) ),
+					array( 'VPS SM4', '$18.61', '$446.64 for 24 months (regular $1,262.40); renews at $41.10/month', array( '8 vCPU, 32 GB RAM', '400 GB enterprise SSD', '2 TB bandwidth', '1 dedicated IP', 'Linux OS' ) ),
 				),
-				'features' => array( 'Your resources are never oversold', 'SSD storage and a fast network', 'DDoS protection', 'Optional managed service and backup', 'Web panels such as Webuzo from $3.05 a month, DirectAdmin, cPanel and Plesk' ),
-				'faq' => array( 'What is Linux VPS hosting?' => 'A virtual server running Linux with its own CPU, memory and storage, so other customers cannot slow it down.', 'Managed or self-managed?' => 'Self-managed gives you full control; our managed VPS plans add server care by our team.', 'Can I install my own software?' => 'Yes, you have full root access.' ) ),
+				'features' => array( 'Enterprise-grade hardware and low latency', 'Full root access and one-click software installs', 'DDoS protection and built-in network redundancy', 'Optimised storage for better performance', 'Support by phone, chat, WhatsApp and ticket', 'We aim for 99.9% uptime' ),
+				'faq' => array( 'What is Linux VPS hosting?' => 'A virtual server running Linux with its own CPU, memory and storage, so other customers cannot slow it down.', 'What is the benefit of a VPS over shared hosting?' => 'Reserved resources, root access and room to run your own software, while still costing far less than a dedicated server.', 'Can I install a control panel?' => 'Yes. Webuzo, DirectAdmin, cPanel and Plesk are available.', 'Are backups included?' => 'Backup is optional: $1.50 a month for 10 GB.', 'Managed or self-managed?' => 'These plans are self-managed. For a server we look after, see managed VPS hosting.', 'Which Linux systems can I choose?' => 'Ubuntu, CentOS and AlmaLinux.' ) ),
 			'servers/managed-vps' => array( 'title' => 'Managed VPS hosting', 'lead' => 'A VPS on KVM virtualisation that our team looks after: updates, firewall, monitoring and control-panel tasks.', 'kind' => 'cards', 'unit' => 'per month',
 				'cards' => array(
 					array( 'VPS M1', '$41.90', '2 vCPU, 2 GB RAM', array( '40 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
@@ -380,6 +383,26 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 					array( 'Full .NET Framework apps', 'All .NET components are supported.' ),
 				) ),
 				array( 'More Windows hosting features', 'list', array( 'Plesk control panel', 'Business e-mail accounts', '1-click script installs', 'Free website migration help', 'Web shield protection with DDoS filtering', 'HTTP/2 for faster delivery', 'Latest stable Windows Server, .NET and MSSQL versions', 'Support around the clock' ) ),
+			),
+			'servers/linux-vps' => array(
+				array( 'A VPS for every kind of project', 'cards', array(
+					array( 'Developers and coders', 'Host development environments, run Docker containers, deploy Node.js, Python and Laravel, manage Git repositories and build staging sites.' ),
+					array( 'Growing businesses', 'High-traffic websites, CRM and ERP applications, company portals, eCommerce stores and internal tools.' ),
+					array( 'Agencies and multi-site managers', 'Host several client websites, run reseller hosting with WHM and cPanel, and keep client backups together.' ),
+					array( 'Demanding applications', 'Trading bots, AI tools, VPN hosting, automation tools and custom server applications.' ),
+				) ),
+				array( 'Choose your Linux', 'list', array( 'Ubuntu', 'CentOS', 'AlmaLinux' ) ),
+				array( 'Everything a high-performance VPS needs', 'cards', array(
+					array( 'Instant setup', 'Your VPS is ready in minutes.' ),
+					array( 'No resource overselling', 'Your resources are reserved for you.' ),
+					array( 'Live migration', 'A running server can move between hosts without downtime.' ),
+					array( 'Fast network', 'Up to 250 Mb/s connectivity.' ),
+					array( 'Free SSL certificate', 'Secure connections to your site.' ),
+					array( 'SSH and SFTP access', 'Secure file and server management.' ),
+					array( 'Strong isolation', 'KVM with SELinux and sVirt keeps virtual servers separate.' ),
+					array( 'RAID 6 storage', 'Better fault tolerance and faster data handling.' ),
+				) ),
+				array( 'Control panels and backup', 'list', array( 'Webuzo with Softaculous, from $3.05 a month', 'DirectAdmin, cPanel and Plesk', 'Backup: $1.50 a month for 10 GB' ) ),
 			),
 			'servers/managed-vps' => array(
 				array( 'Managed or self-managed', 'cards', array(
