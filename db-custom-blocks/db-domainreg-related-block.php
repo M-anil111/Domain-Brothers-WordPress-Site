@@ -94,82 +94,84 @@ if ( ! function_exists( 'db_dr_related_terms' ) ) {
 	}
 }
 
-if ( ! function_exists( 'db_dr_name_variants' ) ) {
+if ( ! function_exists( 'db_dr_idea_families' ) ) {
 	/**
-	 * Names to recommend when the typed name is taken: the same word with a short
-	 * word added before or after (getword, wordnow), and the close-meaning words on
-	 * their own and with the same additions. Without extensions; unique; the typed
-	 * name itself is left out.
+	 * Recommendation candidates for a taken name, in the order they are checked:
+	 *  1. the same word on other extensions we sell (extension.nyc, extension.space)
+	 *  2. hyphen and joined compounds on .com (extension-media, extensionandmore, extensiontraining)
+	 *  3. the word with get, go, my, try, the or join in front (getextension)
+	 *  4. close-meaning words on .com (excellent.com for extraordinary)
+	 * Based on how a registrar's results list look for a common word (checked against
+	 * public result pages, see docs). Pairs of [name, extension], unique, valid labels only.
 	 *
 	 * @param string   $sld   Typed name without extension.
-	 * @param string[] $terms Close-meaning words from db_dr_related_terms().
-	 * @param int      $max   Most names to return.
-	 * @return string[]
+	 * @param string[] $terms Close-meaning words.
+	 * @param string[] $sold  Extensions with a USD price.
+	 * @return array<int,array{0:string,1:string}>
 	 */
-	function db_dr_name_variants( $sld, array $terms, $max = 24 ) {
-		$pre  = array( 'get', 'go', 'my', 'try', 'the', 'join', 'use' );
-		$suf  = array( 'now', 'hq', 'app', 'hub', 'online', 'pro', 'direct', 'today' );
-		$base = array( (string) $sld );
+	function db_dr_idea_families( $sld, array $terms, array $sold ) {
+		$com   = '.com';
+		$other = array_values( array_filter( $sold, function ( $t ) use ( $com ) { return $t !== $com; } ) );
+		$mods  = array( 'store', 'shop', 'media', 'group', 'online', 'co', 'pro', 'usa', 'tech', 'hq', 'studio', 'solutions', 'services', 'web', 'now', 'app' );
+		$joins = array( 'andmore', 'andco', 'training', 'expert', 'academy', 'world', 'zone' );
+		$pre   = array( 'get', 'go', 'my', 'try', 'the', 'join' );
+		$pairs = array();
+		foreach ( array_slice( $other, 0, 8 ) as $t ) {
+			$pairs[] = array( $sld, $t );
+		}
+		foreach ( $mods as $m ) {
+			$pairs[] = array( $sld . '-' . $m, $com );
+		}
+		foreach ( $joins as $j ) {
+			$pairs[] = array( $sld . $j, $com );
+		}
+		foreach ( $pre as $p ) {
+			$pairs[] = array( $p . $sld, $com );
+		}
+		foreach ( array_slice( $terms, 0, 4 ) as $t ) {
+			$pairs[] = array( $t, $com );
+		}
 		$out  = array();
-		foreach ( array_slice( $terms, 0, 3 ) as $t ) {
-			$base[] = (string) $t;
+		$seen = array();
+		foreach ( $pairs as $pair ) {
+			$d = $pair[0] . $pair[1];
+			if ( isset( $seen[ $d ] ) || $d === $sld . $com || strlen( $d ) > 253 ) {
+				continue;
+			}
+			if ( ! preg_match( '/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', $pair[0] ) ) {
+				continue;
+			}
+			$seen[ $d ] = true;
+			$out[]      = $pair;
 		}
-		foreach ( $base as $i => $b ) {
-			if ( $i > 0 ) {
-				$out[] = $b; // a close-meaning name on its own, e.g. excellent.com
-			}
-			foreach ( $pre as $p ) {
-				$out[] = $p . $b;
-			}
-			foreach ( $suf as $s ) {
-				$out[] = $b . $s;
-			}
-			if ( 0 === $i ) {
-				$out[] = 'get' . $b . 'now';
-				$out[] = 'go' . $b . 'now';
-			}
-		}
-		$out = array_values( array_unique( array_filter( $out, function ( $n ) use ( $sld ) {
-			return $n !== $sld && strlen( $n ) >= 3 && strlen( $n ) <= 63 && preg_match( '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/', $n );
-		} ) ) );
-		return array_slice( $out, 0, max( 1, (int) $max ) );
+		return $out;
 	}
 }
 
 if ( ! function_exists( 'db_dr_idea_rows' ) ) {
 	/**
-	 * Recommended names that are free to book: the close-meaning and extended names on the
-	 * first two extensions we sell (.com first). Registry checks are cached and run in parallel,
-	 * capped at 20 names per search.
+	 * Recommended names that are free to book, in family order. Registry checks are cached
+	 * and run in parallel; at most 24 names are checked per search and 12 are shown.
 	 *
-	 * @param string                       $sld    Typed name without extension.
-	 * @param string[]                     $terms  Close-meaning words.
-	 * @param string[]                     $sold   Extensions with a USD price.
-	 * @param array<string,array<string,mixed>> $pr Pricing by extension.
-	 * @param array<string,array<string,mixed>> $skip Premium exact names (not repeated here).
+	 * @param string                            $sld    Typed name without extension.
+	 * @param string[]                          $terms  Close-meaning words.
+	 * @param string[]                          $sold   Extensions with a USD price.
+	 * @param array<string,array<string,mixed>> $pr     Pricing by extension.
+	 * @param array<string,array<string,mixed>> $skip   Premium exact names (not repeated here).
 	 * @return array<int,array<string,mixed>> Result rows (status available).
 	 */
 	function db_dr_idea_rows( $sld, array $terms, array $sold, array $pr, array $skip ) {
-		$tlds = array();
-		if ( in_array( '.com', $sold, true ) ) {
-			$tlds[] = '.com';
-		}
-		foreach ( array_slice( $sold, 0, 3 ) as $t ) {
-			if ( ! in_array( $t, $tlds, true ) ) {
-				$tlds[] = $t;
-			}
-		}
-		$tlds  = array_slice( $tlds, 0, 2 );
 		$cands = array();
-		foreach ( $tlds as $t ) {
-			foreach ( db_dr_name_variants( $sld, $terms, 14 ) as $n ) {
-				$d = $n . $t;
-				if ( ! isset( $skip[ $d ] ) && isset( $pr[ $t ] ) ) {
-					$cands[ $d ] = $t;
-				}
+		foreach ( db_dr_idea_families( $sld, $terms, $sold ) as $pair ) {
+			$d = $pair[0] . $pair[1];
+			if ( isset( $skip[ $d ] ) || ! isset( $pr[ $pair[1] ] ) ) {
+				continue;
+			}
+			$cands[ $d ] = $pair[1];
+			if ( count( $cands ) >= 24 ) {
+				break;
 			}
 		}
-		$cands  = array_slice( $cands, 0, 20, true );
 		$status = array();
 		$todo   = array();
 		foreach ( $cands as $d => $t ) {
@@ -193,7 +195,7 @@ if ( ! function_exists( 'db_dr_idea_rows' ) ) {
 		foreach ( $cands as $d => $t ) {
 			if ( 'available' === ( $status[ $d ] ?? '' ) ) {
 				$rows[] = db_dr_result_row( $d, 'available', $pr[ $t ] );
-				if ( count( $rows ) >= 9 ) {
+				if ( count( $rows ) >= 12 ) {
 					break;
 				}
 			}
