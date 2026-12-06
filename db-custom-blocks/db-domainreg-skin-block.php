@@ -342,7 +342,7 @@ add_action(
 			. '.dbrw-list{list-style:none;margin:8px 0 0;padding:0}'
 			. '.dbrw{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:22px 0;border-bottom:1px solid var(--line)}.dbrw[hidden]{display:none}'
 			. '.dbrw-main{min-width:0;flex:1 1 auto}.dbrw-main p{margin:0}'
-			. '.dbdr .dbrw-name,.dbdr .dbhx-name{font-weight:800;color:var(--dk);overflow-wrap:anywhere;letter-spacing:-.01em}'
+			. '.dbdr .dbrw-name,.dbdr .dbhx-name{font-weight:800;color:var(--dk);overflow-wrap:normal;word-break:normal;letter-spacing:-.01em}'
 			. '.dbdr .dbrw-name{font-size:24px;line-height:1.2}.dbdr .dbhx-name{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:10px 0 12px}'
 			. '.dbrw-name b,.dbhx-name b{font-weight:800;color:#087443}.dbrw--premium .dbrw-name b,.dbhx--prem .dbhx-name b{color:#5b3fd6}'
 			. '.dbrw--unavailable .dbrw-name,.dbrw--unavailable .dbrw-name b,.dbrw--unknown .dbrw-name,.dbrw--unknown .dbrw-name b{color:#667085}'
@@ -376,7 +376,7 @@ add_action(
 			. '.dbdr .dbrw-faq p{margin:0;padding:0 2px 22px;color:var(--mute);max-width:70ch;line-height:1.6}'
 			. '.dbdr a.dbrw-ask{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--dk);border-radius:10px;font-weight:700;color:var(--dk)!important;text-decoration:none!important;white-space:nowrap;background:#fff}'
 			. '.dbrw-state{font-weight:700;color:#087443}.dbrw--unavailable .dbrw-state{color:#667085}'
-			. '@media(max-width:560px){.dbdr .dbrw-cart{width:64px;height:64px}.dbdr a.dbrw-buy{flex:1 1 auto;padding:0 16px}.dbhx-buy .dbdr-addf,.dbhx-buy .dbdr-btn--lg{width:100%}.dbdr .dbhx .dbdr-btn--lg{width:100%}}'
+			. '@media(max-width:560px){.dbrw{flex-direction:column;align-items:stretch;gap:10px;padding:14px 0}.dbdr .dbrw-name{font-size:20px;line-height:1.25}.dbdr .dbrw-price{margin-top:2px;font-size:14px}.dbrw-price b{font-size:18px}.dbdr .dbrw-note{margin-top:0;font-size:13px}.dbdr a.dbrw-ask{align-self:flex-start;min-height:40px;padding:0 14px;font-size:15px}.dbdr .dbrw-cart{align-self:flex-end}.dbdr .dbrw-cart{width:64px;height:64px}.dbdr a.dbrw-buy{flex:1 1 auto;padding:0 16px}.dbhx-buy .dbdr-addf,.dbhx-buy .dbdr-btn--lg{width:100%}.dbdr .dbhx .dbdr-btn--lg{width:100%}}'
 			. '@media(prefers-reduced-motion:reduce){.dbdr .dbdr-btn,.dbdr .dbdr-item{transition:none}}'
 			. '@media(prefers-reduced-motion:reduce){.dbdr .dbrw-cart,.dbrw-faq summary:after{transition:none}}'
 			. '</style>';
