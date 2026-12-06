@@ -406,13 +406,13 @@ if ( ! function_exists( 'db_header_notes_html' ) ) {
 			. '<span class="db-hd-bell-dot"' . ( $unread ? '' : ' hidden' ) . '>' . ( $unread ? (int) min( 99, $unread ) : '' ) . '</span></button>'
 			. '<div class="db-hd-notes" id="db-hd-notes" data-read="' . esc_url( rest_url( 'db/v1/account/read' ) ) . '" hidden><div class="db-hd-notes-h"><span>Notifications</span><button type="button" class="db-hd-notes-x" aria-label="Close notifications">&times;</button></div>'
 			. '<div class="db-hd-notes-tabs" role="tablist" aria-label="Notifications">'
-			. '<button type="button" role="tab" id="db-hd-t1" aria-controls="db-hd-p1" aria-selected="true" class="is-on">Deals</button>'
-			. '<button type="button" role="tab" id="db-hd-t2" aria-controls="db-hd-p2" aria-selected="false" tabindex="-1">Your account' . ( $unread ? '<span class="db-hd-notes-dot" aria-hidden="true"></span>' : '' ) . '</button></div>'
-			. '<div role="tabpanel" id="db-hd-p1" aria-labelledby="db-hd-t1"><ul>';
+			. '<button type="button" role="tab" id="db-nt-t1" aria-controls="db-nt-p1" aria-selected="true" class="is-on">Deals</button>'
+			. '<button type="button" role="tab" id="db-nt-t2" aria-controls="db-nt-p2" aria-selected="false" tabindex="-1">Your account' . ( $unread ? '<span class="db-hd-notes-dot" aria-hidden="true"></span>' : '' ) . '</button></div>'
+			. '<div role="tabpanel" id="db-nt-p1" aria-labelledby="db-nt-t1"><ul>';
 		foreach ( db_notify_deals() as $d ) {
 			$h .= '<li><strong>' . esc_html( (string) $d['title'] ) . '</strong><br>' . esc_html( (string) $d['text'] ) . '<small><a href="' . esc_url( (string) $d['url'] ) . '">' . esc_html( (string) $d['link'] ) . '</a></small></li>';
 		}
-		$h .= '</ul></div><div role="tabpanel" id="db-hd-p2" aria-labelledby="db-hd-t2" hidden>';
+		$h .= '</ul></div><div role="tabpanel" id="db-nt-p2" aria-labelledby="db-nt-t2" hidden>';
 		if ( $notes ) {
 			$h .= '<ul>';
 			foreach ( $notes as $n ) {
