@@ -704,9 +704,9 @@ add_action( 'wp_footer', function () {
 (function () {
 	/* Account dropdown: click or keyboard toggles, Escape and outside clicks close. */
 	var wire = function (ac) {
-		var bell = ac.querySelector('#db-hd-bell'), np = ac.querySelector('#db-hd-notes');
+		var bell = ac.querySelector('#db-hd-bell'), np = ac.querySelector('#db-hd-notes'), setN = function () {}, setA = function () {};
 		if (bell && np) {
-			var setN = function (o) { np.hidden = !o; bell.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+			setN = function (o) { np.hidden = !o; bell.setAttribute('aria-expanded', o ? 'true' : 'false'); if (o) { setA(false); } };
 			bell.addEventListener('click', function (e) { e.stopPropagation(); setN(np.hidden); });
 			var tabs = [].slice.call(np.querySelectorAll('[role=tab]'));
 			tabs.forEach(function (t, i) {
@@ -732,7 +732,7 @@ add_action( 'wp_footer', function () {
 			document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !np.hidden) { setN(false); bell.focus(); } });
 		}
 		var btn = ac.querySelector('.db-hd-acct-btn'), menu = ac.querySelector('.db-hd-acct-menu'), hoverT;
-		var setA = function (open) { ac.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+		setA = function (open) { ac.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { setN(false); } };
 		var hoverAt = 0;
 		btn.addEventListener('click', function () { if (Date.now() - hoverAt < 600) { setA(true); return; } setA(!ac.classList.contains('is-open')); });
 		ac.addEventListener('mouseenter', function () { if (window.matchMedia('(hover: hover)').matches) { clearTimeout(hoverT); if (!ac.classList.contains('is-open')) { hoverAt = Date.now(); } setA(true); } });
