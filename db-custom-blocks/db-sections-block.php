@@ -110,7 +110,7 @@ if ( ! function_exists( 'db_hp_sections_html' ) ) {
 		);
 		$html .= '<section class="db-how" aria-labelledby="db-how-h"><h2 id="db-how-h">How it works</h2>'
 			. '<style>.db-how-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;counter-reset:how}@media(max-width:760px){.db-how-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.db-how-step{scroll-snap-align:start}}</style>'
-			. '<div class="db-how-grid">';
+			. '<div class="db-how-grid" tabindex="0" role="group" aria-label="How it works. Scroll sideways on a phone.">';
 		foreach ( $how as $st ) {
 			$html .= '<div class="db-how-step"><span class="db-how-icon">' . $st[0] . '</span><h3>' . esc_html( $st[1] ) . '</h3><p>' . esc_html( $st[2] ) . '</p></div>';
 		}

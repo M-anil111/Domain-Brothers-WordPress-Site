@@ -26,7 +26,7 @@ if ( ! function_exists( 'db_dr_concept_groups' ) ) {
 			array( 'final', 'last', 'closing', 'finishing', 'ultimate', 'end' ),
 			array( 'grab', 'get', 'take', 'snatch', 'seize', 'catch', 'clutch', 'grasp', 'claim', 'secure' ),
 			array( 'ticket', 'tickets', 'pass', 'passes', 'seat', 'seats', 'entry', 'admission', 'tix' ),
-			array( 'buy', 'purchase', 'acquire', 'order', 'shop', 'pick' ),
+			array( 'buy', 'purchase', 'acquire', 'procure' ),
 			array( 'sell', 'trade', 'offer', 'market', 'list' ),
 			array( 'find', 'search', 'seek', 'locate', 'discover', 'hunt', 'spot', 'explore' ),
 			array( 'make', 'create', 'build', 'craft', 'forge', 'design', 'form', 'shape' ),
@@ -245,7 +245,7 @@ if ( ! function_exists( 'db_dr_category_words' ) ) {
 				break;
 			}
 		}
-		foreach ( array( 'shop', 'store', 'fashion', 'wear', 'cloth' ) as $w ) {
+		foreach ( array( 'fashion', 'wear', 'cloth', 'boutique', 'apparel' ) as $w ) {
 			if ( '' !== $sld && false !== strpos( $sld, $w ) ) {
 				$lead = array_merge( $lead, $wear );
 				break;

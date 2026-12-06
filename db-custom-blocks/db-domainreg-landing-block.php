@@ -142,7 +142,7 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			array( 'Sign in and confirm', 'Sign in with a code we e-mail you, then enter the owner\'s contact details.' ),
 			array( 'Pay and manage', 'Pay by card, Apple Pay or Google Pay. Manage name servers and renewals in My domains.' ),
 		);
-		$h    .= '<section class="dbl-sec" aria-labelledby="dbl-hw-h"><div class="dbl-in"><p class="dbl-kicker">Four steps, a few minutes</p><h2 id="dbl-hw-h" class="dbl-h">How registering a domain works</h2><ol class="dbl-steps">';
+		$h    .= '<section class="dbl-sec" aria-labelledby="dbl-hw-h"><div class="dbl-in"><p class="dbl-kicker">Four steps, a few minutes</p><h2 id="dbl-hw-h" class="dbl-h">How registering a domain works</h2><ol class="dbl-steps" tabindex="0" aria-label="The four steps. Scroll sideways on a phone.">';
 		foreach ( $steps as $i => $st ) {
 			$h .= '<li><span class="dbl-n" aria-hidden="true">' . (int) ( $i + 1 ) . '</span><h3>' . esc_html( $st[0] ) . '</h3><p>' . esc_html( $st[1] ) . '</p></li>';
 		}
@@ -351,7 +351,7 @@ if ( ! function_exists( 'db_dr_home_banner_css' ) ) {
 			. '.dbb-search input:focus-visible{outline:0}.dbb-search:focus-within{box-shadow:0 24px 60px rgba(0,0,0,.35),0 0 0 4px #9bd14b}'
 			. 'html body .dbb .dbb-search button{min-height:56px;padding:0 30px;border:0;border-radius:10px;background:#9bd14b!important;color:#0b1f3a!important;font-size:17px;font-weight:800;cursor:pointer}'
 			. '.dbb-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;font-size:15px;font-weight:700}'
-			. '.dbb-chips li{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}'
+			. 'html body .dbb .dbb-chips li{padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff!important}'
 			. '.dbb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:1200px;margin:0 auto;padding:clamp(28px,4vw,48px) 16px;background:#fff}'
 			. '.dbb-card{display:flex;flex-direction:column;gap:12px;padding:30px;border:1px solid #d9dee7;border-radius:18px;background:#fff;color:#0b1f3a}'
 			. '.dbb-tag{margin:0;display:inline-block;align-self:flex-start;padding:5px 12px;border-radius:6px;background:#d9f5c9;color:#24420b;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}'
