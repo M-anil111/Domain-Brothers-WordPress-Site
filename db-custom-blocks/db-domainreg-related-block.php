@@ -341,3 +341,49 @@ if ( ! function_exists( 'db_dr_other_extension_rows' ) ) {
 		return db_dr_available_rows( array_slice( $cands, 0, 10, true ), $pr, $max );
 	}
 }
+
+if ( ! function_exists( 'db_dr_premium_matches' ) ) {
+	/**
+	 * Our premium names for a search: the exact names, names containing the word, names containing
+	 * a close-meaning word (extraordinary -> excellent), and names that use every word of a
+	 * two-word search in any order. Only names that match something are returned.
+	 *
+	 * @param string[] $exact Exact names to look up.
+	 * @param string   $sld   Search without extension.
+	 * @param int      $max   Most related names.
+	 * @return array{exact:array<string,array<string,mixed>>,related:array<int,array<string,mixed>>}
+	 */
+	function db_dr_premium_matches( array $exact, $sld, $max = 6 ) {
+		$prem = db_dr_premium_lookup( $exact, $sld );
+		foreach ( array_slice( db_dr_related_terms( $sld ), 0, 4 ) as $t ) {
+			foreach ( db_dr_premium_lookup( array(), $t )['related'] as $it ) {
+				$it['match']       = $t;
+				$prem['related'][] = $it;
+			}
+		}
+		$tok = db_dr_tokens( $sld );
+		if ( count( $tok ) >= 2 ) {
+			$long = $tok;
+			usort( $long, function ( $a, $b ) { return strlen( $b ) - strlen( $a ); } );
+			foreach ( db_dr_premium_lookup( array(), $long[0] )['related'] as $it ) {
+				foreach ( $tok as $w ) {
+					if ( false === strpos( $it['domain'], $w ) ) {
+						continue 2;
+					}
+				}
+				$it['match']       = implode( ' ', $tok );
+				$prem['related'][] = $it;
+			}
+		}
+		$seen = array();
+		$uniq = array();
+		foreach ( $prem['related'] as $it ) {
+			if ( ! isset( $seen[ $it['domain'] ] ) ) {
+				$seen[ $it['domain'] ] = true;
+				$uniq[]                = $it;
+			}
+		}
+		$prem['related'] = db_dr_rank_premium( $uniq, $sld, array_keys( $prem['exact'] ), (int) $max );
+		return $prem;
+	}
+}

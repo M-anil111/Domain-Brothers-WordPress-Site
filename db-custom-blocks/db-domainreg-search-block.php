@@ -160,7 +160,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 					. '</li>';
 			}
 			$h .= '<ul class="dbrw-strip" tabindex="0" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
-			$h .= '' !== $rows ? '<ul class="dbrw-list">' . $rows . '</ul>' : '';
+			$h .= '' !== $rows ? '<h2 class="dbdr-sub">Domains to book</h2><ul class="dbrw-list">' . $rows . '</ul>' : '';
 		}
 
 		// Premium names from our marketplace with the same word.
@@ -168,16 +168,30 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 		foreach ( array( '.com', '.ca', '.net', '.org', '.io', '.co' ) as $t ) {
 			$cands[] = $sld . $t;
 		}
-		$prem = function_exists( 'db_dr_premium_lookup' ) ? db_dr_premium_lookup( $cands, $sld ) : array( 'exact' => array(), 'related' => array() );
+		$prem = function_exists( 'db_dr_premium_matches' ) ? db_dr_premium_matches( $cands, $sld, 8 ) : ( function_exists( 'db_dr_premium_lookup' ) ? db_dr_premium_lookup( $cands, $sld ) : array( 'exact' => array(), 'related' => array() ) );
 		$list = array_merge( array_values( $prem['exact'] ), $prem['related'] );
 		if ( $list ) {
-			$h .= '<h2>Premium domains with &ldquo;' . esc_html( $sld ) . '&rdquo;</h2><p class="dbse-help">Established names from our marketplace. Buy now, pay over time, or make an offer.</p><ul class="dbse-list">';
+			$h .= '<h2>Premium domains</h2><p class="dbse-help">Established names from our marketplace that match &ldquo;' . esc_html( $sld ) . '&rdquo; or a close meaning. Buy now, pay over time, or make an offer.</p><ul class="dbse-list">';
 			foreach ( array_slice( $list, 0, 8 ) as $p ) {
 				$h .= '<li><a class="dbse-dn" href="' . esc_url( $p['url'] ) . '">' . esc_html( $p['domain'] ) . '</a>'
 					. ( 'standard' === $p['state'] && $p['price'] > 0 ? '<span class="dbse-price">' . esc_html( db_dr_money( $p['price'] ) ) . '</span><a class="dbse-btn dbse-btn--sm" href="' . esc_url( $p['url'] ) . '">Buy now</a>' : '<span class="dbse-price dbse-price--o">Open to offers</span><a class="dbse-btn dbse-btn--sm" href="' . esc_url( $p['offer_url'] ) . '">Make an offer</a>' )
 					. '</li>';
 			}
 			$h .= '</ul>';
+		}
+
+		// Recommendations on the registration page: close-meaning and extended names that look free.
+		if ( $inline && function_exists( 'db_dr_idea_names_registry' ) ) {
+			$rec = db_dr_idea_names_registry( $sld, function_exists( 'db_dr_related_terms' ) ? db_dr_related_terms( $sld ) : array(), function_exists( 'db_dr_typeahead_tlds' ) ? db_dr_typeahead_tlds() : array( '.com', '.net', '.org', '.co', '.ca', '.io' ), 'domain' === $in['kind'] ? array( $in['name'] ) : array() );
+			if ( $rec ) {
+				$h .= '<h2 class="dbdr-sub">More names you could book</h2><p class="dbse-help">Names with a close meaning, or the name with a short word added. Each one looks available today.</p><ul class="dbrw-list dbrw-list--ideas">';
+				foreach ( $rec as $n ) {
+					$dot = strpos( $n, '.' );
+					$h  .= '<li class="dbrw dbrw--available"><div class="dbrw-main"><p class="dbrw-name">' . esc_html( substr( $n, 0, $dot ) ) . '<b>' . esc_html( substr( $n, $dot ) ) . '</b></p><p class="dbrw-note"><span class="dbrw-state">Looks available</span></p></div>'
+						. '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to register it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a></li>';
+				}
+				$h .= '</ul>';
+			}
 		}
 
 		// Similar names to try.
@@ -264,3 +278,37 @@ add_action(
 	},
 	30
 );
+
+if ( ! function_exists( 'db_dr_idea_names_registry' ) ) {
+	/**
+	 * Recommended names that look free, from registry data (DNS first, cached 10 minutes,
+	 * capped site-wide) for the page that has no price list yet. Names are checked in family
+	 * order; checking stops after eight free names or twenty checks.
+	 *
+	 * @param string   $sld   Typed name without extension.
+	 * @param string[] $terms Close-meaning words.
+	 * @param string[] $tlds  Extensions offered.
+	 * @param string[] $skip  Names already shown.
+	 * @return string[]
+	 */
+	function db_dr_idea_names_registry( $sld, array $terms, array $tlds, array $skip ) {
+		$out    = array();
+		$checks = 0;
+		foreach ( db_dr_idea_families( $sld, $terms, $tlds ) as $pair ) {
+			$n = $pair[0] . $pair[1];
+			if ( in_array( $n, $skip, true ) ) {
+				continue;
+			}
+			if ( ++$checks > 20 ) {
+				break;
+			}
+			if ( 'free' === db_dr_search_rdap_status( $n ) ) {
+				$out[] = $n;
+				if ( count( $out ) >= 8 ) {
+					break;
+				}
+			}
+		}
+		return $out;
+	}
+}

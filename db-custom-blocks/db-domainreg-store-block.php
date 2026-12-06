@@ -373,39 +373,8 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 		if ( '' !== $typed_full && ! in_array( $typed_full, $exact, true ) ) {
 			array_unshift( $exact, $typed_full );
 		}
-		$prem = db_dr_premium_lookup( $exact, $p['sld'] );
-		// Premium names with a close meaning (extraordinary -> excellent). Only names that match a related word.
+		$prem  = db_dr_premium_matches( $exact, $p['sld'], 6 );
 		$terms = function_exists( 'db_dr_related_terms' ) ? db_dr_related_terms( $p['sld'] ) : array();
-		foreach ( array_slice( $terms, 0, 4 ) as $t ) {
-			foreach ( db_dr_premium_lookup( array(), $t )['related'] as $it ) {
-				$it['match'] = $t;
-				$prem['related'][] = $it;
-			}
-		}
-		// Premium names that use every word of the search, in any order (finalfantasy -> fantasyfinal, gamingfantasy).
-		$tok = function_exists( 'db_dr_tokens' ) ? db_dr_tokens( $p['sld'] ) : array();
-		if ( count( $tok ) >= 2 ) {
-			$long = $tok;
-			usort( $long, function ( $a, $b ) { return strlen( $b ) - strlen( $a ); } );
-			foreach ( db_dr_premium_lookup( array(), $long[0] )['related'] as $it ) {
-				foreach ( $tok as $w ) {
-					if ( false === strpos( $it['domain'], $w ) ) {
-						continue 2;
-					}
-				}
-				$it['match'] = implode( ' ', $tok );
-				$prem['related'][] = $it;
-			}
-		}
-		$seen = array();
-		$uniq = array();
-		foreach ( $prem['related'] as $it ) {
-			if ( ! isset( $seen[ $it['domain'] ] ) ) {
-				$seen[ $it['domain'] ] = true;
-				$uniq[]                = $it;
-			}
-		}
-		$prem['related'] = db_dr_rank_premium( $uniq, $p['sld'], array_keys( $prem['exact'] ), 6 );
 
 		$status = array();
 		if ( $sold ) {
