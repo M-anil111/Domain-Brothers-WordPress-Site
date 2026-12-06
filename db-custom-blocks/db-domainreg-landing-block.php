@@ -338,7 +338,7 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 			. '<input id="dbb-stick-q" name="q" type="search" placeholder="Search a domain name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required>'
 			. '<button type="submit">Search</button></form></div>'
 			. '<script>(function(){var bar=document.getElementById("dbb-stick"),form=document.querySelector(".dbb-search");if(!bar||!form||!("IntersectionObserver" in window)){return;}'
-			. 'function headerBottom(){var b=0;[].forEach.call(document.querySelectorAll("header,[class*=\\"db-hd\\"],[class*=\\"db-ms\\"]"),function(el){var r=el.getBoundingClientRect();if(r.height&&r.top<=0&&getComputedStyle(el).position==="fixed"&&r.bottom>b){b=r.bottom;}});return b;}'
+			. 'function headerBottom(){var b=0,x=Math.floor(innerWidth/2);[].forEach.call(document.elementsFromPoint(x,1)||[],function(el){if(el===bar||bar.contains(el)){return;}var p=getComputedStyle(el).position;if((p==\'fixed\'||p==\'sticky\')&&el.getBoundingClientRect().bottom>b){b=el.getBoundingClientRect().bottom;}});return b;}'
 			. 'new IntersectionObserver(function(e){var show=!e[0].isIntersecting&&e[0].boundingClientRect.top<0;bar.hidden=!show;bar.style.top=show?headerBottom()+"px":"";},{threshold:0}).observe(form);})();</script>';
 		return $h . '</section>' . $stick . db_dr_home_banner_css();
 	}
