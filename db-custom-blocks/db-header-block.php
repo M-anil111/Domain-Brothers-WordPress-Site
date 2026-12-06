@@ -264,11 +264,12 @@ if ( ! function_exists( 'db_acct_menu_links' ) ) {
 		// Domains, hosting and billing first, as on a registrar's account menu (while on sale).
 		$sc = function_exists( 'db_dr_scope' ) ? db_dr_scope() : array( 'register' => false, 'hosting' => false );
 		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
-			$top = array( array( 'My domains', db_dr_url( 'domains' ), 'globe' ) );
+			$top = array( array( 'Edit profile', db_dr_url( 'account' ), 'user' ), array( 'My domains', db_dr_url( 'domains' ), 'globe' ) );
 			if ( ! empty( $sc['hosting'] ) ) {
 				$top[] = array( 'My hosting', db_dr_url( 'myhosting' ), 'server' );
 			}
-			$top[] = array( 'Billing and invoices', db_dr_url( 'invoices' ), 'bill' );
+			$top[] = array( 'Renewals and billing', db_dr_url( 'invoices' ), 'bill' );
+			$top[] = array( 'Shop domains', db_dr_url(), 'spark' );
 			$links = array_merge( $top, $links );
 		}
 		if ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
