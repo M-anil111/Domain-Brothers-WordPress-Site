@@ -18,6 +18,13 @@ function check( $name, $ok ) {
 }
 
 check( 'splits two known words', array( 'final', 'fantasy' ) === db_dr_tokens( 'finalfantasy' ) );
+check( 'grabtickets splits', array( 'grab', 'tickets' ) === db_dr_tokens( 'grabtickets' ) );
+$gt  = db_dr_idea_families( 'grabtickets', db_dr_related_terms( 'grabtickets' ), array( '.com', '.net' ) );
+$gtn = array_map( function ( $p ) { return $p[0] . $p[1]; }, $gt );
+check( 'verb swap gettickets', in_array( 'gettickets.com', $gtn, true ) );
+check( 'noun swap grabseats', in_array( 'grabseats.com', $gtn, true ) );
+check( 'every family has a label', 0 === count( array_filter( $gt, function ( $p ) { return empty( $p[2] ); } ) ) );
+check( 'family caps exist for every label', 0 === count( array_diff( array_unique( array_column( $gt, 2 ) ), array_keys( db_dr_family_caps() ) ) ) );
 check( 'unknown name is not split', array() === db_dr_tokens( 'zorblax' ) );
 check( 'one word is not split', array() === db_dr_tokens( 'fantasy' ) );
 check( 'extraordinary gives excellent', in_array( 'excellent', db_dr_related_terms( 'extraordinary' ), true ) );
