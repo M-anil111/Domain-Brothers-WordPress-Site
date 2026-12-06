@@ -11,8 +11,8 @@ wording depends on a business decision, the choices are marked **DECISION** with
 
 | # | Question | Options | What the code does now |
 |---|---|---|---|
-| D1 | Can a new registration be cancelled for a refund shortly after purchase? | (a) Final, like premium sales. (b) Refund on request within 5 days, the registry "add grace period", for extensions where Host IT Smart confirms the registry credits us | Nothing automatic; any refund is manual in WHMCS and Stripe |
-| D2 | Renewals and transfers refundable? | (a) Final. (b) Refund within 5 days if the renewal or transfer was charged automatically and the customer did not want it | Final |
+| D1 | **DECIDED 2026-12-06: (a) final, no refunds.** Can a new registration be cancelled for a refund shortly after purchase? | (a) Final, like premium sales. (b) Refund on request within 5 days, the registry "add grace period", for extensions where Host IT Smart confirms the registry credits us | Nothing automatic; any refund is manual in WHMCS and Stripe |
+| D2 | **DECIDED 2026-12-06: (a) final, no refunds.** Renewals and transfers refundable? | (a) Final. (b) Refund within 5 days if the renewal or transfer was charged automatically and the customer did not want it | Final |
 | D3 | Hosting refund window | (a) Final. (b) A money-back period (for example 30 days) for the first payment of a new plan, if Host IT Smart offers the same to us | Final |
 | D4 | How far ahead do we e-mail before an automatic renewal charge? | The code sends the pre-charge e-mail when WHMCS issues the renewal invoice and charges at the scheduled time (`db_dr_autopay_charge_time`) | Confirm the number of days with Host IT Smart (renewal invoice timing, steps item 9) |
 | D5 | Legal name, address and tax registration on invoices | Owner task 86 | Placeholder in WHMCS |
@@ -88,12 +88,8 @@ Proposed as a new section after "What this covers".
 ### New domains, renewals, transfers and hosting
 The rule above applies to premium domain sales. For other services:
 
-- **New registrations:** (**DECISION D1**) (a) final once the registration completes; or
-  (b) you may ask for a refund within 5 days of the registration for extensions that allow
-  it; the name is then cancelled.
-- **Renewals and transfers:** (**DECISION D2**) final once processed, except an automatic
-  renewal charge you did not want, which you may ask us to reverse within 5 days if the name
-  has not been transferred away or changed since.
+- **New registrations:** final once the registration completes. No refunds (owner decision D1, 2026-12-06).
+- **Renewals and transfers:** final once processed. No refunds, including automatic renewals (owner decision D2, 2026-12-06). Automatic renewal can be turned off in My domains before the charge.
 - **Hosting:** (**DECISION D3**) final, or a money-back period for the first payment of a
   new plan.
 - **Names we cannot deliver:** if a registration or transfer cannot be completed, the payment

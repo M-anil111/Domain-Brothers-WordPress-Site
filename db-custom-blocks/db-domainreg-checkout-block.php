@@ -1221,6 +1221,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		} else {
 			$h .= '<p class="dbdr-help">Automatic renewal payments are on for your account. Change this in <a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a>.</p>';
 		}
+		$h .= '<p class="dbdr-help"><strong>No refunds:</strong> domain registrations, renewals and transfers are final once paid. See the <a href="' . esc_url( home_url( '/refund-policy/' ) ) . '" target="_blank" rel="noopener">refund policy</a>.</p>';
 		$h .= '<label class="dbdr-check dbdr-agree"><input type="checkbox" name="agree" value="1" required> <span>I agree to the <a href="' . esc_url( home_url( '/terms-of-use/' ) ) . '" target="_blank" rel="noopener">Domain Brothers terms</a> and the registrar\'s registration agreement, and I have read the <a href="https://www.icann.org/resources/pages/benefits-2013-09-16-en" target="_blank" rel="noopener">registrant benefits and responsibilities</a>.</span></label>';
 		$h .= '<button type="submit" class="dbdr-btn dbdr-btn--full">Review and pay</button>';
 		if ( ! db_dr_is_on() ) {

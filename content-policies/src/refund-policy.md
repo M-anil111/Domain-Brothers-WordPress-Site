@@ -21,6 +21,9 @@ No refund, return, exchange or credit is available for any of these reasons, whe
 - You are charged renewal, registrar, bank, currency or other third-party fees.
 - You do not use the name, or you let it expire after the transfer.
 
+## Domain registrations, renewals and transfers
+The same rule applies to the domain services we sell: **a new registration, a renewal and a transfer are final once the payment is made, and there are no refunds.** This includes renewals that were charged automatically; you can turn automatic renewal off at any time in My domains before the charge is made. If a registration or transfer cannot be completed, the order is not delivered, so the payment for that name is returned (see below).
+
 ## Offers and agreed prices
 An offer we have accepted in writing is a commitment to buy at that price. An accepted offer is a sale and is final when you pay.
 
