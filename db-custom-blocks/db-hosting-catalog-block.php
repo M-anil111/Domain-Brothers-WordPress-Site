@@ -143,6 +143,12 @@ if ( ! function_exists( 'db_hc_pages' ) ) {
 				),
 				'features' => array( 'Bare metal: all resources are yours', 'Full root access and a choice of operating systems', 'Dedicated IPv4 address; extra IPs available', 'RAID 1 storage and DDoS protection', 'Redundant network connectivity', 'Optional control panels: Webuzo from $6.11, cPanel and Plesk', 'Optional backup at $1.50 a month for 10 GB' ),
 				'faq' => array( 'What is a dedicated server?' => 'A whole physical server rented to you alone, with no sharing.', 'Do I get root access?' => 'Yes.', 'Which control panels are available?' => 'Webuzo, cPanel and Plesk as paid add-ons.', 'Can I move up from a VPS?' => 'Yes. We can help you migrate.' ) ),
+			'hosting-deals' => array( 'title' => 'Hosting deals', 'lead' => 'Our current hosting deals: introductory prices on 36-month terms, with the regular price and your saving shown for every plan.', 'kind' => 'deals',
+				'features' => array( 'The price shown is per month on the 36-month term', 'Renewal prices are shown before you buy', 'Every plan includes SSL, backups and a control panel' ),
+				'faq' => array( 'How do hosting deals work?' => 'The introductory price applies to the first 36-month term. After that the plan renews at the renewal price shown.', 'Can I see the regular price?' => 'Yes. Every deal shows the regular price for the same term and the saving.' ) ),
+			'website-builder' => array( 'title' => 'Website builder', 'lead' => 'Build a website without writing code. A website builder comes with our hosting plans, so you can go from idea to live site in one place.', 'kind' => 'info',
+				'features' => array( 'Included with our hosting plans', 'Start from a design and change text and images', 'Works with the domain and hosting you choose here', 'Free SSL certificate on your site', 'Help from our team if you get stuck' ),
+				'faq' => array( 'What is a website builder?' => 'A tool that lets you create pages by choosing a layout and editing text and images, with no coding.', 'Do I need hosting?' => 'Yes. The builder comes with our hosting plans, which also give you SSL, backups and a control panel.', 'Can I use my own domain?' => 'Yes. Register a domain with us or transfer the one you already own.' ) ),
 			'ssl-certificates' => array( 'title' => 'SSL certificates', 'lead' => 'Encrypt your site, show the padlock and avoid "Not secure" warnings. Certificates are issued after domain validation.', 'kind' => 'ssl',
 				'features' => array( 'Help with Google rankings: secure sites are favoured', '2048-bit SHA-2 encryption between visitor and server', 'The padlock tells visitors they are in safe hands', 'Support by people, around the clock' ),
 				'faq' => array( 'What is an SSL certificate?' => 'A file that lets browsers open an encrypted connection to your site, so logins and payments cannot be read in transit.', 'Do I need one?' => 'Yes for any site with forms, logins or payments. Browsers also warn visitors about sites without one.', 'DV, OV or EV?' => 'DV proves control of the domain and is issued fast. OV and EV also verify the organisation.', 'What is a wildcard certificate?' => 'One certificate for your main domain and all its subdomains.', 'What happens when it expires?' => 'Browsers show a warning until you renew, so renew before the end date.' ) ),
@@ -194,6 +200,12 @@ if ( ! function_exists( 'db_hc_seo' ) ) {
 			'email/microsoft-365' => array( 'kw' => 'Microsoft 365 email', 'meta' => 'Microsoft 365 email with Exchange, Teams and OneDrive from $2.30 per user a month, with setup and migration help.',
 				'intro' => array( 'Microsoft 365 email brings Exchange mail, Teams, OneDrive and the Office apps together. Microsoft 365 email plans start at $2.30 per user per month.', 'Choose Microsoft 365 email if your team already works in Word, Excel, PowerPoint and Outlook.', 'We set up Microsoft 365 email, move your mailboxes and help your team get started.', 'Compare the three Microsoft 365 email plans below, or look at Google Workspace as an alternative.' ),
 				'related' => array( 'email/google-workspace', 'hosting/shared', 'ssl-certificates', 'hosting-plans' ) ),
+			'hosting-deals' => array( 'kw' => 'hosting deals', 'meta' => 'Hosting deals: introductory prices on 36-month hosting plans, with the regular price, your saving and the renewal price for every plan.',
+				'intro' => array( 'These hosting deals show what you pay today and what you save against the regular price. Our hosting deals cover shared and Windows hosting.', 'Each of the hosting deals is a 36-month term with the monthly price shown, so you can compare plans fairly.', 'Before you choose among the hosting deals, check the renewal price in the last column. We show it so there are no surprises when the term ends.', 'Every plan in these hosting deals includes SSL, backups and a control panel.' ),
+				'related' => array( 'hosting/shared', 'hosting/windows', 'hosting/wordpress', 'hosting-plans' ) ),
+			'website-builder' => array( 'kw' => 'website builder', 'meta' => 'A website builder included with our hosting plans: build pages without code, with SSL, hosting and your own domain in one place.',
+				'intro' => array( 'A website builder lets you create a site without writing code. Our website builder comes with our hosting plans, so there is nothing extra to install.', 'With the website builder you choose a layout, change the text and images, and publish on your own domain.', 'The website builder runs on the same account as your hosting and domain, which keeps everything in one place.', 'If you get stuck with the website builder, our team can help.', 'Pick a hosting plan to get the website builder, then add a domain.' ),
+				'related' => array( 'hosting/shared', 'hosting/wordpress', 'ssl-certificates', 'hosting-plans' ) ),
 			'ssl-certificates' => array( 'kw' => 'SSL certificate', 'meta' => 'Buy an SSL certificate to encrypt your site and show the padlock: single domain, multi-domain and wildcard from $7.72 a year.',
 				'intro' => array( 'An SSL certificate encrypts the connection between your visitors and your site. Our SSL certificate plans start at $7.72 a year.', 'Without an SSL certificate, browsers warn visitors that your site is not secure. With one, they see the padlock.', 'Pick a single domain SSL certificate for one site, a multi-domain SSL certificate for several or a wildcard SSL certificate for a domain and all its subdomains.', 'Search engines favour secure sites, so an SSL certificate also helps your rankings.' ),
 				'related' => array( 'hosting/shared', 'hosting/ecommerce', 'hosting-plans', 'email/google-workspace' ) ),
@@ -256,6 +268,9 @@ if ( ! function_exists( 'db_hc_prices' ) ) {
 	/** @return float[] The prices on a page, for AggregateOffer. */
 	function db_hc_prices( array $p ) {
 		$out = array();
+		if ( ! isset( $p['kind'] ) || in_array( $p['kind'], array( 'deals', 'info', 'hub' ), true ) ) {
+			return $out;
+		}
 		if ( in_array( $p['kind'], array( 'linux', 'windows' ), true ) ) {
 			foreach ( db_hc_plans( $p['kind'] ) as $pl ) {
 				$out[] = (float) $pl['m'];
@@ -264,6 +279,17 @@ if ( ! function_exists( 'db_hc_prices' ) ) {
 			foreach ( db_hc_ssl() as $c ) {
 				$out[] = (float) $c['y'];
 			}
+		} elseif ( 'deals' === $p['kind'] ) {
+			foreach ( array( 'linux' => 'Shared and WordPress hosting', 'windows' => 'Windows hosting' ) as $kind => $label ) {
+				$h .= '<h2>' . esc_html( $label ) . '</h2><div class="dbhc-tw"><table class="dbhc-t"><thead><tr><th scope="col">Plan</th><th scope="col">Per month</th><th scope="col">36 months</th><th scope="col">Regular price</th><th scope="col">You save</th><th scope="col">Renews at</th></tr></thead><tbody>';
+				foreach ( db_hc_plans( $kind ) as $pl ) {
+					$save = $pl['r'] > 0 ? (int) round( 100 * ( 1 - $pl['t'] / $pl['r'] ) ) : 0;
+					$h   .= '<tr><th scope="row">' . esc_html( $pl['name'] ) . '</th><td>' . esc_html( db_hc_money( $pl['m'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['t'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['r'] ) ) . '</td><td>' . (int) $save . '%</td><td>' . esc_html( db_hc_money( $pl['n'] ) ) . '/month</td></tr>';
+				}
+				$h .= '</tbody></table></div>';
+			}
+		} elseif ( 'info' === $p['kind'] ) {
+			$h .= '<p><a class="dbhc-btn" href="' . esc_url( db_hc_url( 'hosting/shared' ) ) . '">See hosting plans</a></p>';
 		} elseif ( 'cards' === $p['kind'] ) {
 			foreach ( $p['cards'] as $c ) {
 				if ( 0 === strpos( $c[1], '$' ) ) {
@@ -548,7 +574,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		}
 		if ( 'hub' === $p['kind'] ) {
 			$h .= '<h2>Choose a hosting type</h2><div class="dbhc-grid">';
-			foreach ( array( 'hosting/shared', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'servers/linux-vps', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
+			foreach ( array( 'hosting/shared', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'hosting-deals', 'website-builder', 'servers/linux-vps', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
 				$h .= '<div class="dbhc-card"><h3>' . esc_html( $pages[ $k ]['title'] ) . '</h3><p class="dbhc-note">' . esc_html( $pages[ $k ]['lead'] ) . '</p><a class="dbhc-btn" href="' . esc_url( home_url( '/' . $k . '/' ) ) . '">See plans</a></div>';
 			}
 			return $h . '</div></div>';
@@ -646,4 +672,53 @@ add_filter( 'robots_txt', function ( $output ) {
 
 add_filter( 'rank_math/sitemap/index', function ( $xml ) {
 	return db_hc_visible() && ! ( function_exists( 'db_dr_showcase' ) && db_dr_showcase() ) ? $xml . '<sitemap><loc>' . esc_url( home_url( '/hosting-sitemap.xml' ) ) . '</loc><lastmod>' . esc_html( gmdate( 'c', (int) filemtime( __FILE__ ) ) ) . '</lastmod></sitemap>' : $xml;
+} );
+
+/* A top-level "Hosting" menu (desktop mega menu and phone drawer), shown while the catalog is visible. */
+add_filter( 'db_header_panels', function ( $panels ) {
+	if ( ! function_exists( 'db_hc_visible' ) || ! db_hc_visible() ) {
+		return $panels;
+	}
+	$u   = static function ( $slug ) {
+		return db_hc_url( $slug );
+	};
+	$new = array(
+		'label' => 'Hosting',
+		'href'  => $u( 'hosting-plans' ),
+		'cols'  => array(
+			array( 'Hosting', array(
+				array( 'Shared hosting', $u( 'hosting/shared' ), 'Fast and cheap, for a first site' ),
+				array( 'WordPress hosting', $u( 'hosting/wordpress' ), 'One-click install, built-in caching' ),
+				array( 'eCommerce hosting', $u( 'hosting/ecommerce' ), 'For WooCommerce and online stores' ),
+				array( 'Windows hosting', $u( 'hosting/windows' ), 'ASP.NET and Microsoft SQL Server' ),
+				array( 'Hosting deals', $u( 'hosting-deals' ), 'Introductory prices and savings' ),
+				array( 'Website builder', $u( 'website-builder' ), 'Build a site without code' ),
+			) ),
+			array( 'Servers', array(
+				array( 'Linux VPS', $u( 'servers/linux-vps' ), 'Your own server from $4.08 a month' ),
+				array( 'Managed VPS', $u( 'servers/managed-vps' ), 'We look after the server' ),
+				array( 'Windows VPS', $u( 'servers/windows-vps' ), 'Remote desktop and licence included' ),
+				array( 'Dedicated servers', $u( 'servers/dedicated' ), 'Bare metal, full root access' ),
+			) ),
+			array( 'E-mail and security', array(
+				array( 'Google Workspace', $u( 'email/google-workspace' ), 'Business e-mail with Gmail and Meet' ),
+				array( 'Microsoft 365 e-mail', $u( 'email/microsoft-365' ), 'Exchange, Teams and OneDrive' ),
+				array( 'SSL certificates', $u( 'ssl-certificates' ), 'Encrypt your site, show the padlock' ),
+			) ),
+		),
+		'card'  => array( 'Not sure what you need?', 'Tell us about your site and we point you to the right plan.', 'Compare hosting plans', $u( 'hosting-plans' ) ),
+	);
+	$out = array();
+	$put = false;
+	foreach ( $panels as $p ) {
+		if ( ! $put && isset( $p['label'] ) && 'Services' === $p['label'] ) {
+			$out[] = $new;
+			$put   = true;
+		}
+		$out[] = $p;
+	}
+	if ( ! $put ) {
+		$out[] = $new;
+	}
+	return $out;
 } );
