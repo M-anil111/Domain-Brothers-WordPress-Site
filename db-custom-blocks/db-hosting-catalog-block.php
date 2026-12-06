@@ -73,7 +73,7 @@ if ( ! function_exists( 'db_hc_pages' ) ) {
 			'Support by phone, chat, WhatsApp and ticket',
 		);
 		return array(
-			'hosting' => array( 'title' => 'Web hosting', 'lead' => 'Hosting for every kind of site, from a first blog to a busy store. Pick a type, compare plans and move your site over with our help.', 'kind' => 'hub' ),
+			'hosting-plans' => array( 'title' => 'Hosting plans', 'lead' => 'Hosting for every kind of site, from a first blog to a busy store. Pick a type, compare plans and move your site over with our help.', 'kind' => 'hub' ),
 			'hosting/web' => array( 'title' => 'Web hosting', 'lead' => 'Fast shared hosting on NVMe storage, with a control panel, free SSL and daily backups on every plan.', 'kind' => 'linux', 'features' => $common,
 				'faq' => array( 'Is shared hosting good for a small business or a blog?' => 'Yes. Shared hosting suits most small business sites, blogs and portfolios. You share the server, but each account has its own limits so one site cannot starve another.', 'Can I upgrade later?' => 'Yes. Move up to a larger plan, or to a VPS or dedicated server, when your traffic grows.', 'How many websites can I host?' => 'It depends on the plan: one on Basic, five on Essential and unlimited on Professional and Enterprise.', 'Can you move my existing site?' => 'Yes. Send us your login details and our team will move the site for you.' ) ),
 			'hosting/wordpress' => array( 'title' => 'WordPress hosting', 'lead' => 'Hosting tuned for WordPress: one-click install, caching built in and security scanning that runs all day.', 'kind' => 'linux',

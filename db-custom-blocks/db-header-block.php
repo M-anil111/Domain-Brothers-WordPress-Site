@@ -96,7 +96,7 @@ if ( ! function_exists( 'db_header_panels' ) ) {
 							array( 'Software development', $u( '/custom-software-development-services/' ), 'Custom tools for your business' ),
 							array( 'Mobile apps', $u( '/mobile-app-development-services/' ), 'iOS and Android' ),
 							array( 'Hosting and maintenance', $u( '/web-hosting-maintenance-services/' ), 'Fast, patched and backed up' ),
-							( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'Hosting plans', $u( '/hosting/' ), 'Web, WordPress, store and Windows hosting' ) : null,
+							( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'Hosting plans', $u( '/hosting-plans/' ), 'Web, WordPress, store and Windows hosting' ) : null,
 							( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'SSL certificates', $u( '/ssl-certificates/' ), 'Encrypt your site and show the padlock' ) : null,
 							( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'Business e-mail', $u( '/email/google-workspace/' ), 'Google Workspace and Microsoft 365' ) : null,
 							( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'VPS and dedicated servers', $u( '/servers/managed-vps/' ), 'Managed VPS, Windows VPS and bare metal' ) : null,
