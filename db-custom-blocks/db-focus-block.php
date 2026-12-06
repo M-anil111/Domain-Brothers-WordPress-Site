@@ -114,7 +114,9 @@ if ( ! function_exists( 'db_focus_current' ) ) {
 		}
 		$defs = db_focus_defs();
 		if ( is_front_page() ) {
-			return isset( $defs['_front'] ) ? $defs['_front'] : null;
+			// The home page leads with domains for sale and registration, not with the premium
+			// guide: that guide stays on its own page (the premium domain guide).
+			return null;
 		}
 		if ( is_home() && ! is_paged() ) {
 			// The posts page (News) is a page, but is_page() is false on it.

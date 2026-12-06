@@ -333,7 +333,14 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 				. '<ul><li>Add hosting to the same checkout as your domain</li><li>Your website and e-mail managed in one account</li></ul>'
 				. '<a class="dbb-cta" href="' . esc_url( db_dr_url( 'hosting' ) ) . '">See hosting plans</a></article>';
 		}
-		return $h . '</section>' . db_dr_home_banner_css();
+		// Sticky search: once the hero search scrolls out of view, a slim copy sits under the header.
+		$stick = '<div class="dbb-stick" id="dbb-stick" hidden><form class="dbb-stick-f" method="get" action="' . esc_url( db_dr_url() ) . '" role="search"><label class="screen-reader-text" for="dbb-stick-q">Search domains</label>'
+			. '<input id="dbb-stick-q" name="q" type="search" placeholder="Search a domain name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required>'
+			. '<button type="submit">Search</button></form></div>'
+			. '<script>(function(){var bar=document.getElementById("dbb-stick"),form=document.querySelector(".dbb-search");if(!bar||!form||!("IntersectionObserver" in window)){return;}'
+			. 'function headerBottom(){var b=0;[].forEach.call(document.querySelectorAll("header,[class*=\\"db-hd\\"],[class*=\\"db-ms\\"]"),function(el){var r=el.getBoundingClientRect();if(r.height&&r.top<=0&&getComputedStyle(el).position==="fixed"&&r.bottom>b){b=r.bottom;}});return b;}'
+			. 'new IntersectionObserver(function(e){var show=!e[0].isIntersecting&&e[0].boundingClientRect.top<0;bar.hidden=!show;bar.style.top=show?headerBottom()+"px":"";},{threshold:0}).observe(form);})();</script>';
+		return $h . '</section>' . $stick . db_dr_home_banner_css();
 	}
 }
 
@@ -347,7 +354,12 @@ if ( ! function_exists( 'db_dr_home_banner_css' ) ) {
 			. 'html body .dbb .dbb-h1{margin:0 0 14px;color:#fff!important;font-size:clamp(36px,5.500vw,64px);line-height:1.02;font-weight:800;letter-spacing:-.025em}'
 			. '.dbb .dbb-lead{margin:0;max-width:60ch;color:#d6dee9;font-size:clamp(16px,1.600vw,19px);line-height:1.55}'
 			. '.dbb-search{display:flex;gap:8px;max-width:820px;margin:26px 0 0;padding:8px;border-radius:14px;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.35)}'
-			. '.dbb-search input{flex:1 1 auto;min-width:0;min-height:56px;padding:0 16px;border:0;background:transparent;color:#0b1f3a;font-size:18px}'
+			. '.dbb-search input{flex:1 1 auto;min-width:0;min-height:64px;padding:0 18px;border:0;background:transparent;color:#0b1f3a;font-size:20px}'
+			. '.dbb-stick{position:fixed;left:0;right:0;top:0;z-index:99995;padding:10px 16px;background:#fff;border-bottom:1px solid #d9dee7;box-shadow:0 8px 24px rgba(11,31,58,.14)}'
+			. '.dbb-stick[hidden]{display:none}.dbb-stick-f{display:flex;gap:8px;max-width:1200px;margin:0 auto}'
+			. '.dbb-stick-f input{flex:1 1 auto;min-width:0;min-height:46px;padding:0 14px;border:1.5px solid #c9ced6;border-radius:10px;background:#fff;color:#0b1f3a;font-size:16px}'
+			. '.dbb-stick-f input:focus-visible{outline:3px solid #9bd14b;outline-offset:1px}'
+			. 'html body .dbb-stick-f button{min-height:46px;padding:0 22px;border:0;border-radius:10px;background:#9bd14b!important;color:#0b1f3a!important;font-weight:800;cursor:pointer}'
 			. '.dbb-search input:focus-visible{outline:0}.dbb-search:focus-within{box-shadow:0 24px 60px rgba(0,0,0,.35),0 0 0 4px #9bd14b}'
 			. 'html body .dbb .dbb-search button{min-height:56px;padding:0 30px;border:0;border-radius:10px;background:#9bd14b!important;color:#0b1f3a!important;font-size:17px;font-weight:800;cursor:pointer}'
 			. '.dbb-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;font-size:15px;font-weight:700}'
