@@ -225,7 +225,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		$h .= '<p class="dbdr-help">These details are used for your invoices and as the default contact for new registrations. To change the contacts on a name you already own, open it in <a href="' . esc_url( db_dr_url( 'domains' ) ) . '">My domains</a>.</p>'
 			. ( function_exists( 'db_acct_stepup_html' ) ? db_acct_stepup_html( db_dr_customer_email(), db_dr_url( 'account' ) ) : '' )
 			. '<form class="dbdr-details" method="post" action="' . esc_url( db_dr_url( 'account' ) ) . '">' . db_dr_form_fields( 'acct_details' )
-			. '<p class="dbdr-signed">Sign-in e-mail: <strong>' . esc_html( db_dr_customer_email() ) . '</strong> <span class="dbdr-pill dbdr-pill--ok">Verified</span>. To change it, <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">contact us</a>.</p>'
+			. '<p class="dbdr-signed">Sign-in e-mail: <strong>' . esc_html( db_dr_customer_email() ) . '</strong> <span class="dbdr-pill dbdr-pill--ok">Verified</span>. To change it, use the Sign-in e-mail section below.</p>'
 			. '<div class="dbdr-grid">'
 			. $f( 'firstname', 'First name', true, 'given-name', 60 ) . $f( 'lastname', 'Last name', true, 'family-name', 60 )
 			. $f( 'companyname', 'Company', false, 'organization' ) . $f( 'address1', 'Address', true, 'address-line1' )
@@ -239,6 +239,9 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			. '<p class="dbdr-field dbdr-phone"><span class="dbdr-lab" id="dbdr-aph-l">Phone <span aria-hidden="true">*</span></span><span class="dbdr-ph"><input aria-labelledby="dbdr-aph-l" aria-label="Country code" name="phone_cc" value="' . esc_attr( '' !== ( $v['phone_cc'] ?? '' ) ? $v['phone_cc'] : '+1' ) . '" inputmode="tel" maxlength="5" required class="dbdr-cc"><input aria-labelledby="dbdr-aph-l" aria-label="Phone number" name="phone" value="' . esc_attr( $v['phone'] ?? '' ) . '" type="tel" autocomplete="tel-national" maxlength="25" required></span></p>'
 			. $f( 'tax_id', 'Tax ID', false, '', 40 )
 			. '</div><button type="submit" class="dbdr-btn">Save details</button></form>';
+		if ( function_exists( 'db_ace_card_html' ) ) {
+			$h .= db_ace_card_html( db_dr_customer_email(), db_dr_url( 'account' ) );
+		}
 		return $h;
 	}
 
@@ -562,6 +565,26 @@ add_action(
 				db_dr_flash( 'Confirmed. You can change your details now.', 'ok' );
 			} else {
 				db_dr_flash( 'That code did not work. Check it, or ask for a new one.' );
+			}
+			wp_safe_redirect( db_dr_url( 'account' ), 303 );
+			exit;
+		}
+		if ( 'acct_email_start' === $action && function_exists( 'db_ace_start' ) ) {
+			if ( function_exists( 'db_acct_stepup_ok' ) && ! db_acct_stepup_ok() ) {
+				db_dr_flash( 'Confirm it is you with a code before changing your e-mail.' );
+			} else {
+				$err = db_ace_start( $email, isset( $in['new_email'] ) && is_string( $in['new_email'] ) ? sanitize_email( $in['new_email'] ) : '' );
+				'' === $err ? db_dr_flash( 'We sent a code to the new address. Enter it below.', 'ok' ) : db_dr_flash( $err );
+			}
+			wp_safe_redirect( db_dr_url( 'account' ), 303 );
+			exit;
+		}
+		if ( 'acct_email_confirm' === $action && function_exists( 'db_ace_confirm' ) ) {
+			if ( function_exists( 'db_acct_stepup_ok' ) && ! db_acct_stepup_ok() ) {
+				db_dr_flash( 'Confirm it is you with a code before changing your e-mail.' );
+			} else {
+				list( $okc, $msgc ) = db_ace_confirm( $email, $cid, isset( $in['code'] ) && is_string( $in['code'] ) ? $in['code'] : '' );
+				$okc ? db_dr_flash( $msgc, 'ok' ) : db_dr_flash( $msgc );
 			}
 			wp_safe_redirect( db_dr_url( 'account' ), 303 );
 			exit;

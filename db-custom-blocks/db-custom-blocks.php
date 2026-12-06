@@ -3,7 +3,7 @@
  * Plugin Name: Domain Brothers Custom Blocks
  * Plugin URI:  https://www.domainbrothers.com
  * Description: All Domain Brothers custom functionality — Stripe checkout & webhooks, CRM lead management, branded email system, thank-you flows, SMTP routing, offer flow, payment plans, modern UI, AEO/SEO, performance hardening, honeypot anti-spam, dynamic meta, and service pages.
- * Version:     3.150.149
+ * Version:     3.150.150
  * Author:      Domain Brothers
  * License:     Proprietary
  * Text Domain: db-blocks
@@ -35,7 +35,7 @@ if ( defined( 'DB_BLOCKS_LOADED' ) ) {
 if ( ! defined( 'DBR_ADR_VERSION' ) && is_readable( __DIR__ . '/designer/db-all-domains-redesign.php' ) ) {
 	require_once __DIR__ . '/designer/db-all-domains-redesign.php';
 }
-define( 'DB_BLOCKS_LOADED', '3.150.149' );
+define( 'DB_BLOCKS_LOADED', '3.150.150' );
 $GLOBALS['db_t_plugin_start'] = microtime( true ); // Page timing (db-platform-block.php).
 
 /*
@@ -5010,6 +5010,7 @@ require_once __DIR__ . '/db-acquire-prefill-block.php';
 require_once __DIR__ . '/db-hosting-catalog-block.php';
 require_once __DIR__ . '/db-account-actions-block.php';
 require_once __DIR__ . '/db-account-security-block.php';
+require_once __DIR__ . '/db-account-email-block.php';
 require_once __DIR__ . '/db-notify-admin-block.php';
 
 /* ============================================================
