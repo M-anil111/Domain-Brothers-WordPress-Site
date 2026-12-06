@@ -374,6 +374,23 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 			array_unshift( $exact, $typed_full );
 		}
 		$prem = db_dr_premium_lookup( $exact, $p['sld'] );
+		// Premium names with a close meaning (extraordinary -> excellent). Only names that match a related word.
+		$terms = function_exists( 'db_dr_related_terms' ) ? db_dr_related_terms( $p['sld'] ) : array();
+		foreach ( array_slice( $terms, 0, 4 ) as $t ) {
+			foreach ( db_dr_premium_lookup( array(), $t )['related'] as $it ) {
+				$it['match'] = $t;
+				$prem['related'][] = $it;
+			}
+		}
+		$seen = array();
+		$uniq = array();
+		foreach ( $prem['related'] as $it ) {
+			if ( ! isset( $seen[ $it['domain'] ] ) ) {
+				$seen[ $it['domain'] ] = true;
+				$uniq[]                = $it;
+			}
+		}
+		$prem['related'] = db_dr_rank_premium( $uniq, $p['sld'], array_keys( $prem['exact'] ), 6 );
 
 		$status = array();
 		if ( $sold ) {
@@ -414,6 +431,8 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 		}
 		$out['results'] = db_dr_merge_premium( $rows, $prem['exact'] );
 		$out['premium'] = $prem['related'];
+		// Recommendations: close-meaning and extended names that are free on our extensions.
+		$out['ideas'] = $sold && function_exists( 'db_dr_idea_rows' ) ? db_dr_idea_rows( $p['sld'], $terms, $sold, $pr, $prem['exact'] ) : array();
 		/** A finished search (the follow-up e-mail remembers a signed-in customer's free name). */
 		do_action( 'db_dr_search_done', $out );
 		return $out;
@@ -682,6 +701,9 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 					. '[].forEach.call(g.querySelectorAll("button"),function(b){b.addEventListener("click",function(){var x=b.dataset.x;[].forEach.call(g.querySelectorAll("button"),function(o){o.classList.toggle("is-on",o===b);o.setAttribute("aria-pressed",o===b?"true":"false");});'
 					. 'items.forEach(function(it){var n=(it.querySelector(".dbrw-name")||{}).textContent||"";it.hidden=!(x===""||(x==="avail"?it.classList.contains("dbrw--available")||it.classList.contains("dbrw--premium"):n.slice(-x.length)===x));});});});})();</script>';
 			}
+		if ( ! empty( $r['results'] ) ) {
+			$h .= '<h3 class="dbdr-sub">Domains to book</h3><p class="dbdr-help">New names you register for 1 to 10 years, at the price shown.</p>';
+		}
 			$h .= '<ul class="dbrw-list dbrw-list--main">';
 			foreach ( $rows as $row ) {
 				if ( 'premium' === $row['status'] ) {
@@ -713,7 +735,13 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			}
 			$h .= '</ul><p class="dbdr-more"><a href="' . esc_url( home_url( '/all-domains/' ) ) . '">See all premium domains</a></p>';
 		}
-		if ( '' !== $r['sld'] ) {
+		if ( ! empty( $r['ideas'] ) ) {
+			$h .= '<h3 class="dbdr-sub">More names you could book</h3><p class="dbdr-help">Names with a close meaning, or the name with a short word added, on the extensions we sell.</p><ul class="dbrw-list dbrw-list--ideas">';
+			foreach ( $r['ideas'] as $row ) {
+				$h .= '<li class="dbrw dbrw--available"><div class="dbrw-main"><p class="dbrw-name">' . $name( $row['domain'] ) . '</p><p class="dbrw-state">Available</p></div>' . $button( $row ) . '</li>';
+			}
+			$h .= '</ul>';
+		} elseif ( '' !== $r['sld'] ) {
 			$links = array();
 			foreach ( db_dr_suggestions( $r['sld'] ) as $n ) {
 				$links[] = '<a href="' . esc_url( add_query_arg( 'q', $n, db_dr_url() ) ) . '">' . esc_html( $n ) . '</a>';

@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/db-domainreg-lib.php';
+require_once __DIR__ . '/db-domainreg-related-block.php';
 if ( is_readable( __DIR__ . '/db-domainreg-store-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-store-block.php';
 }
