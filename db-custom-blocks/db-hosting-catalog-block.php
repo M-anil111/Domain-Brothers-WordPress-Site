@@ -279,17 +279,6 @@ if ( ! function_exists( 'db_hc_prices' ) ) {
 			foreach ( db_hc_ssl() as $c ) {
 				$out[] = (float) $c['y'];
 			}
-		} elseif ( 'deals' === $p['kind'] ) {
-			foreach ( array( 'linux' => 'Shared and WordPress hosting', 'windows' => 'Windows hosting' ) as $kind => $label ) {
-				$h .= '<h2>' . esc_html( $label ) . '</h2><div class="dbhc-tw"><table class="dbhc-t"><thead><tr><th scope="col">Plan</th><th scope="col">Per month</th><th scope="col">36 months</th><th scope="col">Regular price</th><th scope="col">You save</th><th scope="col">Renews at</th></tr></thead><tbody>';
-				foreach ( db_hc_plans( $kind ) as $pl ) {
-					$save = $pl['r'] > 0 ? (int) round( 100 * ( 1 - $pl['t'] / $pl['r'] ) ) : 0;
-					$h   .= '<tr><th scope="row">' . esc_html( $pl['name'] ) . '</th><td>' . esc_html( db_hc_money( $pl['m'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['t'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['r'] ) ) . '</td><td>' . (int) $save . '%</td><td>' . esc_html( db_hc_money( $pl['n'] ) ) . '/month</td></tr>';
-				}
-				$h .= '</tbody></table></div>';
-			}
-		} elseif ( 'info' === $p['kind'] ) {
-			$h .= '<p><a class="dbhc-btn" href="' . esc_url( db_hc_url( 'hosting/shared' ) ) . '">See hosting plans</a></p>';
 		} elseif ( 'cards' === $p['kind'] ) {
 			foreach ( $p['cards'] as $c ) {
 				if ( 0 === strpos( $c[1], '$' ) ) {
@@ -589,6 +578,17 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 				$h .= '</ul>' . $soon . '</div>';
 			}
 			$h .= '</div>';
+		} elseif ( 'deals' === $p['kind'] ) {
+			foreach ( array( 'linux' => 'Shared and WordPress hosting', 'windows' => 'Windows hosting' ) as $kind => $label ) {
+				$h .= '<h2>' . esc_html( $label ) . '</h2><div class="dbhc-tw"><table class="dbhc-t"><thead><tr><th scope="col">Plan</th><th scope="col">Per month</th><th scope="col">36 months</th><th scope="col">Regular price</th><th scope="col">You save</th><th scope="col">Renews at</th></tr></thead><tbody>';
+				foreach ( db_hc_plans( $kind ) as $pl ) {
+					$save = $pl['r'] > 0 ? (int) round( 100 * ( 1 - $pl['t'] / $pl['r'] ) ) : 0;
+					$h   .= '<tr><th scope="row">' . esc_html( $pl['name'] ) . '</th><td>' . esc_html( db_hc_money( $pl['m'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['t'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['r'] ) ) . '</td><td>' . (int) $save . '%</td><td>' . esc_html( db_hc_money( $pl['n'] ) ) . '/month</td></tr>';
+				}
+				$h .= '</tbody></table></div>';
+			}
+		} elseif ( 'info' === $p['kind'] ) {
+			$h .= '<p><a class="dbhc-btn" href="' . esc_url( db_hc_url( 'hosting/shared' ) ) . '">See hosting plans</a></p>';
 		} elseif ( 'cards' === $p['kind'] ) {
 			$h .= '<h2>Compare plans</h2><div class="dbhc-grid">';
 			foreach ( $p['cards'] as $c ) {
