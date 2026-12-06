@@ -103,6 +103,12 @@ if ( ! function_exists( 'db_hc_pages' ) ) {
 				),
 				'features' => array( 'Real-time collaboration on documents from any device', 'Teams, Outlook and SharePoint together', 'Cloud storage and sharing', 'Secure migration of your existing mailboxes', 'Onboarding help for your team' ),
 				'faq' => array( 'Is it a one-time purchase?' => 'No. Microsoft 365 is a subscription, billed per user.', 'Can I move from another provider?' => 'Yes. We can transfer your e-mail, data and settings.', 'How many users can I have?' => 'Up to 300 users on these plans.' ) ),
+			'servers/linux-vps' => array( 'title' => 'Linux VPS hosting', 'lead' => 'Linux VPS hosting with your own resources, full root access and KVM virtualisation, starting at $4.08 a month.', 'kind' => 'cards', 'unit' => 'per month, from',
+				'cards' => array(
+					array( 'Linux VPS', '$4.08', 'Starting price. Configure CPU, memory and storage when you order.', array( 'KVM virtualisation', 'Full root access', 'Dedicated IP address', 'Choice of Linux distribution and control panel', 'Instant setup' ), true ),
+				),
+				'features' => array( 'Your resources are never oversold', 'SSD storage and a fast network', 'DDoS protection', 'Optional managed service and backup', 'Web panels such as Webuzo from $3.05 a month, DirectAdmin, cPanel and Plesk' ),
+				'faq' => array( 'What is Linux VPS hosting?' => 'A virtual server running Linux with its own CPU, memory and storage, so other customers cannot slow it down.', 'Managed or self-managed?' => 'Self-managed gives you full control; our managed VPS plans add server care by our team.', 'Can I install my own software?' => 'Yes, you have full root access.' ) ),
 			'servers/managed-vps' => array( 'title' => 'Managed VPS hosting', 'lead' => 'A VPS on KVM virtualisation that our team looks after: updates, firewall, monitoring and control-panel tasks.', 'kind' => 'cards', 'unit' => 'per month',
 				'cards' => array(
 					array( 'VPS M1', '$41.90', '2 vCPU, 2 GB RAM', array( '40 GB enterprise SSD', '2 TB bandwidth', 'Control panel', '1 dedicated IP' ) ),
@@ -144,6 +150,149 @@ if ( ! function_exists( 'db_hc_pages' ) ) {
 	}
 }
 
+
+if ( ! function_exists( 'db_hc_seo' ) ) {
+	/**
+	 * Search data per page: focus keyword (kw), meta description, intro paragraphs that use the
+	 * keyword in plain sentences (at least five uses on every page, checked by tests/seo/hosting-catalog-test.php)
+	 * and the related pages linked at the bottom.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	function db_hc_seo() {
+		return array(
+			'hosting-plans' => array( 'kw' => 'hosting plans', 'meta' => 'Compare hosting plans for every site: shared, WordPress, eCommerce and Windows hosting, VPS, dedicated servers, SSL and business e-mail.',
+				'intro' => array( 'Our hosting plans cover every stage of a website, from a first blog to a busy store. Each of our hosting plans includes fast NVMe storage, a control panel, SSL and daily backups on the shared range.', 'Start with shared hosting plans if you are launching, move to a VPS when traffic grows and choose a dedicated server for the heaviest work. All hosting plans are managed from one account, next to your domains.', 'Not sure which of the hosting plans fits? Compare the plans below, read the questions on each page or ask our team.' ),
+				'related' => array( 'hosting/shared', 'servers/linux-vps', 'ssl-certificates', 'email/google-workspace' ) ),
+			'hosting/shared' => array( 'kw' => 'cheap web hosting', 'meta' => 'Cheap web hosting on fast NVMe servers from $0.71 a month, with free SSL, daily backups and a control panel. Compare four plans.',
+				'intro' => array( 'Looking for cheap web hosting that does not cut corners? Our cheap web hosting plans start at $0.71 a month on a 36-month term and run on NVMe storage with LiteSpeed web servers.', 'Cheap web hosting works well for small business sites, blogs and portfolios. You get a control panel, one-click installs, free SSL and daily backups on every plan.', 'Because cheap web hosting should still be dependable, each account has its own limits, so a busy neighbour cannot slow your site.', 'Choose the cheap web hosting plan that fits today and upgrade when your site grows.' ),
+				'related' => array( 'hosting/wordpress', 'hosting/ecommerce', 'servers/linux-vps', 'ssl-certificates' ) ),
+			'hosting/wordpress' => array( 'kw' => 'WordPress hosting', 'meta' => 'WordPress hosting with one-click install, LiteSpeed caching, daily backups and malware scanning. Plans from $0.71 a month.',
+				'intro' => array( 'Good WordPress hosting makes a WordPress site quick, safe and easy to run. Our WordPress hosting plans start at $0.71 a month and install WordPress in one click.', 'Every WordPress hosting plan uses NVMe storage and LiteSpeed caching, so pages load fast and the admin screen stays responsive.', 'Security matters too. Our WordPress hosting scans for malware all day, filters attacks with a web application firewall and absorbs DDoS traffic.', 'If you run a shop on WooCommerce, see our eCommerce plans, which are WordPress hosting tuned for stores.' ),
+				'related' => array( 'hosting/shared', 'hosting/ecommerce', 'ssl-certificates', 'servers/managed-vps' ) ),
+			'hosting/ecommerce' => array( 'kw' => 'ecommerce hosting', 'meta' => 'eCommerce hosting for WooCommerce and online stores: fast pages, SSL at checkout, firewall and daily backups. Plans from $0.71 a month.',
+				'intro' => array( 'Online stores need ecommerce hosting that stays fast and secure when customers check out. Our ecommerce hosting plans start at $0.71 a month and are tuned for WooCommerce.', 'Speed lifts sales, trust protects them and uptime keeps them coming. Ecommerce hosting gives you all three: NVMe storage, SSL and a firewall.', 'Pick the ecommerce hosting plan by visits and orders, from a first store to a high-traffic shop, and move up as you grow.', 'Every ecommerce hosting plan includes daily backups, malware scanning and DDoS protection.' ),
+				'related' => array( 'hosting/wordpress', 'hosting/shared', 'ssl-certificates', 'servers/managed-vps' ) ),
+			'hosting/windows' => array( 'kw' => 'Windows hosting', 'meta' => 'Windows hosting for ASP.NET, .NET Core and Microsoft SQL Server with Plesk and NVMe storage. Plans from $1.20 a month.',
+				'intro' => array( 'Windows hosting runs ASP.NET, .NET Core and Microsoft SQL Server natively. Our Windows hosting plans start at $1.20 a month on a 36-month term.', 'Choose Windows hosting if your site uses MSSQL, classic ASP, IIS or the full .NET Framework. It avoids the compatibility problems of running them elsewhere.', 'Every Windows hosting plan includes the Plesk control panel, free SSL, daily backups and Git integration.', 'Need more power than Windows hosting on shared servers? See our Windows VPS plans.' ),
+				'related' => array( 'servers/windows-vps', 'hosting/shared', 'ssl-certificates', 'servers/dedicated' ) ),
+			'servers/linux-vps' => array( 'kw' => 'Linux VPS hosting', 'meta' => 'Linux VPS hosting on KVM with full root access and a dedicated IP, from $4.08 a month. Optional managed service and backup.',
+				'intro' => array( 'Linux VPS hosting gives you a server of your own at a fraction of the cost of dedicated hardware. Our Linux VPS hosting starts at $4.08 a month.', 'With Linux VPS hosting you choose the distribution, install what you need and control the server with full root access.', 'Our Linux VPS hosting runs on KVM, so your CPU, memory and storage are reserved for you.', 'Prefer to leave the server care to us? Look at managed VPS hosting.' ),
+				'related' => array( 'servers/managed-vps', 'servers/dedicated', 'hosting/shared', 'servers/windows-vps' ) ),
+			'servers/managed-vps' => array( 'kw' => 'managed VPS hosting', 'meta' => 'Managed VPS hosting on KVM: our team handles updates, firewall and control panel. Eight plans from $41.90 a month.',
+				'intro' => array( 'Managed VPS hosting gives you the power of a virtual server without the server work. Our managed VPS hosting plans start at $41.90 a month.', 'With managed VPS hosting our team provisions the server, installs the control panel, applies updates and configures the firewall.', 'Choose managed VPS hosting if you want to focus on your site or business, and self-managed if you like to run the server yourself.', 'Every managed VPS hosting plan has a dedicated IP, 2 TB of bandwidth and DDoS protection.' ),
+				'related' => array( 'servers/linux-vps', 'servers/dedicated', 'hosting/wordpress', 'ssl-certificates' ) ),
+			'servers/windows-vps' => array( 'kw' => 'Windows VPS hosting', 'meta' => 'Windows VPS hosting with remote desktop, a Windows licence and KVM virtualisation. Four plans from $11.70 a month.',
+				'intro' => array( 'Windows VPS hosting gives you a Windows Server of your own, with remote desktop access and the licence included. Our Windows VPS hosting starts at $11.70 a month.', 'Use Windows VPS hosting for ASP.NET and MSSQL applications, remote desktops, CRM software, team tools or any program that needs Windows.', 'Windows VPS hosting is self-managed, but we still set up the server, fix hardware issues and help with the firewall.', 'Pick the Windows VPS hosting plan by CPU and memory and upgrade whenever you need more.' ),
+				'related' => array( 'hosting/windows', 'servers/dedicated', 'servers/linux-vps', 'ssl-certificates' ) ),
+			'servers/dedicated' => array( 'kw' => 'dedicated server hosting', 'meta' => 'Dedicated server hosting on bare metal in a US data centre: full root access, no setup fees and free reboots. Plans from $48.70 a month.',
+				'intro' => array( 'Dedicated server hosting gives you a whole physical machine for your own use. Our dedicated server hosting starts at $48.70 a month with no setup fees.', 'Choose dedicated server hosting for busy websites, stores, databases, ERP systems, streaming and machine learning workloads.', 'Every dedicated server hosting plan includes full root access, a dedicated IPv4 address, RAID 1 storage and DDoS protection.', 'You can start on a VPS and move to dedicated server hosting when you need all the resources.' ),
+				'related' => array( 'servers/managed-vps', 'servers/linux-vps', 'servers/windows-vps', 'hosting/ecommerce' ) ),
+			'email/google-workspace' => array( 'kw' => 'Google Workspace', 'meta' => 'Google Workspace for business e-mail on your own domain: Gmail, Meet, Drive and Gemini AI from $2.90 per user a month.',
+				'intro' => array( 'Google Workspace gives your business e-mail on your own domain, plus Meet, Drive, Docs and Gemini AI. Google Workspace plans start at $2.90 per user per month.', 'With Google Workspace your team writes from you@yourcompany.com and shares files in real time from any device.', 'We help you set up Google Workspace: verifying the domain, adding DNS records and creating users. We can also move your existing e-mail into Google Workspace.', 'Pick the Google Workspace plan by storage, meeting size and security needs. Ask us if you need more than 300 users.' ),
+				'related' => array( 'email/microsoft-365', 'hosting/shared', 'ssl-certificates', 'hosting-plans' ) ),
+			'email/microsoft-365' => array( 'kw' => 'Microsoft 365 email', 'meta' => 'Microsoft 365 email with Exchange, Teams and OneDrive from $2.30 per user a month, with setup and migration help.',
+				'intro' => array( 'Microsoft 365 email brings Exchange mail, Teams, OneDrive and the Office apps together. Microsoft 365 email plans start at $2.30 per user per month.', 'Choose Microsoft 365 email if your team already works in Word, Excel, PowerPoint and Outlook.', 'We set up Microsoft 365 email, move your mailboxes and help your team get started.', 'Compare the three Microsoft 365 email plans below, or look at Google Workspace as an alternative.' ),
+				'related' => array( 'email/google-workspace', 'hosting/shared', 'ssl-certificates', 'hosting-plans' ) ),
+			'ssl-certificates' => array( 'kw' => 'SSL certificate', 'meta' => 'Buy an SSL certificate to encrypt your site and show the padlock: single domain, multi-domain and wildcard from $7.72 a year.',
+				'intro' => array( 'An SSL certificate encrypts the connection between your visitors and your site. Our SSL certificate plans start at $7.72 a year.', 'Without an SSL certificate, browsers warn visitors that your site is not secure. With one, they see the padlock.', 'Pick a single domain SSL certificate for one site, a multi-domain SSL certificate for several or a wildcard SSL certificate for a domain and all its subdomains.', 'Search engines favour secure sites, so an SSL certificate also helps your rankings.' ),
+				'related' => array( 'hosting/shared', 'hosting/ecommerce', 'hosting-plans', 'email/google-workspace' ) ),
+		);
+	}
+}
+
+if ( ! function_exists( 'db_hc_url' ) ) {
+	function db_hc_url( $slug ) {
+		return home_url( '/' . $slug . '/' );
+	}
+}
+
+if ( ! function_exists( 'db_hc_head' ) ) {
+	/** Title, description, canonical, Open Graph and JSON-LD for a catalog page. */
+	function db_hc_head( $slug ) {
+		$pages = db_hc_pages();
+		$p     = $pages[ $slug ];
+		$seo   = db_hc_seo()[ $slug ];
+		$url   = db_hc_url( $slug );
+		$title = ( 'hosting-plans' === $slug ? 'Hosting plans' : $p['title'] ) . ' | Domain Brothers';
+		$faq   = array();
+		foreach ( (array) ( $p['faq'] ?? array() ) as $q => $a ) {
+			$faq[] = array( '@type' => 'Question', 'name' => $q, 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $a ) );
+		}
+		$crumbs = array( array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ) );
+		if ( 'hosting-plans' !== $slug ) {
+			$crumbs[] = array( '@type' => 'ListItem', 'position' => 2, 'name' => 'Hosting plans', 'item' => db_hc_url( 'hosting-plans' ) );
+		}
+		$crumbs[] = array( '@type' => 'ListItem', 'position' => count( $crumbs ) + 1, 'name' => $p['title'], 'item' => $url );
+		$graph = array(
+			array( '@type' => 'WebPage', '@id' => $url . '#webpage', 'url' => $url, 'name' => $title, 'description' => $seo['meta'], 'isPartOf' => array( '@id' => home_url( '/#website' ) ), 'inLanguage' => 'en' ),
+			array( '@type' => 'BreadcrumbList', '@id' => $url . '#breadcrumb', 'itemListElement' => $crumbs ),
+		);
+		if ( $faq ) {
+			$graph[] = array( '@type' => 'FAQPage', '@id' => $url . '#faq', 'mainEntity' => $faq );
+		}
+		// Offers only once the plans can really be bought, never while the buttons say "Coming soon".
+		$prices = db_hc_prices( $p );
+		if ( $prices && db_hc_orderable() ) {
+			$graph[] = array( '@type' => 'Product', '@id' => $url . '#product', 'name' => $p['title'], 'description' => $seo['meta'], 'brand' => array( '@type' => 'Brand', 'name' => 'Domain Brothers' ),
+				'offers' => array( '@type' => 'AggregateOffer', 'priceCurrency' => 'USD', 'lowPrice' => number_format( min( $prices ), 2, '.', '' ), 'highPrice' => number_format( max( $prices ), 2, '.', '' ), 'offerCount' => count( $prices ), 'url' => $url ) );
+		}
+		$doc = array( '@context' => 'https://schema.org', '@graph' => $graph );
+		add_action( 'wp_head', static function () use ( $seo, $url, $title, $doc ) {
+			echo '<link rel="canonical" href="' . esc_url( $url ) . '">' . "\n";
+			if ( ! ( defined( 'DB_RANKMATH_OWNS_HEAD' ) && DB_RANKMATH_OWNS_HEAD ) ) {
+				echo '<meta name="description" content="' . esc_attr( $seo['meta'] ) . '">' . "\n";
+				echo '<meta property="og:type" content="website"><meta property="og:site_name" content="Domain Brothers"><meta property="og:title" content="' . esc_attr( $title ) . '"><meta property="og:description" content="' . esc_attr( $seo['meta'] ) . '"><meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
+			}
+			echo '<script type="application/ld+json">' . wp_json_encode( $doc, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+		}, 1 );
+		add_filter( 'pre_get_document_title', static function () use ( $title ) {
+			return $title;
+		}, 20 );
+	}
+}
+
+if ( ! function_exists( 'db_hc_prices' ) ) {
+	/** @return float[] The prices on a page, for AggregateOffer. */
+	function db_hc_prices( array $p ) {
+		$out = array();
+		if ( in_array( $p['kind'], array( 'linux', 'windows' ), true ) ) {
+			foreach ( db_hc_plans( $p['kind'] ) as $pl ) {
+				$out[] = (float) $pl['m'];
+			}
+		} elseif ( 'ssl' === $p['kind'] ) {
+			foreach ( db_hc_ssl() as $c ) {
+				$out[] = (float) $c['y'];
+			}
+		} elseif ( 'cards' === $p['kind'] ) {
+			foreach ( $p['cards'] as $c ) {
+				if ( 0 === strpos( $c[1], '$' ) ) {
+					$out[] = (float) str_replace( ',', '', substr( $c[1], 1 ) );
+				}
+			}
+		}
+		return $out;
+	}
+}
+
+if ( ! function_exists( 'db_hc_orderable' ) ) {
+	/** True once hosting is on sale (plan buttons are real). */
+	function db_hc_orderable() {
+		return function_exists( 'db_dr_settings' ) && ! empty( db_dr_settings()['hosting_on'] ) && function_exists( 'db_dr_can_order' ) && db_dr_can_order();
+	}
+}
+
+if ( ! function_exists( 'db_hc_sitemap_xml' ) ) {
+	function db_hc_sitemap_xml() {
+		$lastmod = gmdate( 'c', (int) filemtime( __FILE__ ) );
+		$xml     = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+		foreach ( array_keys( db_hc_pages() ) as $slug ) {
+			$xml .= '<url><loc>' . esc_url( db_hc_url( $slug ) ) . '</loc><lastmod>' . esc_html( $lastmod ) . '</lastmod></url>' . "\n";
+		}
+		return $xml . '</urlset>' . "\n";
+	}
+}
+
 if ( ! function_exists( 'db_hc_slug' ) ) {
 	function db_hc_slug() {
 		if ( is_admin() || ! function_exists( 'db_sales_request_path' ) ) {
@@ -169,7 +318,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		$pages = db_hc_pages();
 		$p     = $pages[ $slug ];
 		$soon  = '<span class="dbhc-soon" role="note">Coming soon</span>';
-		$h     = '<style>.dbhc{max-width:1200px;margin:0 auto;padding:0 20px 56px;color:#374151}.dbhc h2{font-size:clamp(22px,2.6vw,30px);margin:40px 0 12px;color:#0f172a}.dbhc-lead{font-size:18px;line-height:1.6;max-width:760px;margin:0 0 24px}'
+		$h     = '<style>.dbhc{max-width:1200px;margin:0 auto;padding:0 20px 56px;color:#374151}.dbhc h2{font-size:clamp(22px,2.6vw,30px);margin:40px 0 12px;color:#0f172a}.dbhc-p{font-size:17px;line-height:1.65;max-width:760px;margin:0 0 14px}.dbhc-rel{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}.dbhc-rel a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid #0b1f3a;border-radius:999px;color:#0b1f3a;font-weight:700;text-decoration:none}.dbhc-lead{font-size:18px;line-height:1.6;max-width:760px;margin:0 0 24px}'
 			. '.dbhc-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.dbhc-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid #d9dee7;border-radius:16px;background:#fff}'
 			. '.dbhc-card.is-pop{border:2px solid #0b1f3a}.dbhc-pop{align-self:flex-start;padding:2px 10px;border-radius:999px;background:#0b1f3a;color:#fff;font-size:12px;font-weight:700}.dbhc-card h3{margin:0;font-size:22px;color:#0f172a}'
 			. '.dbhc-price{font-size:34px;font-weight:800;color:#0f172a}.dbhc-price small{font-size:15px;font-weight:600;color:#475569}.dbhc-card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dbhc-card li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}'
@@ -178,9 +327,12 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			. '.dbhc-feat{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.dbhc-feat li{padding:16px 18px;border:1px solid #d9dee7;border-radius:14px;background:#fff}'
 			. '.dbhc details{border:1px solid #d9dee7;border-radius:12px;background:#fff;padding:0 18px;margin:0 0 10px}.dbhc summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;color:#0f172a}.dbhc details p{margin:0 0 16px}</style>'
 			. '<div class="dbhc"><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
+		foreach ( (array) ( db_hc_seo()[ $slug ]['intro'] ?? array() ) as $para ) {
+			$h .= '<p class="dbhc-p">' . esc_html( $para ) . '</p>';
+		}
 		if ( 'hub' === $p['kind'] ) {
 			$h .= '<div class="dbhc-grid">';
-			foreach ( array( 'hosting/shared', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
+			foreach ( array( 'hosting/shared', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'servers/linux-vps', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
 				$h .= '<div class="dbhc-card"><h3>' . esc_html( $pages[ $k ]['title'] ) . '</h3><p class="dbhc-note">' . esc_html( $pages[ $k ]['lead'] ) . '</p><a class="dbhc-btn" href="' . esc_url( home_url( '/' . $k . '/' ) ) . '">See plans</a></div>';
 			}
 			return $h . '</div></div>';
@@ -238,6 +390,13 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 				$h .= '<details><summary>' . esc_html( $q ) . '</summary><p>' . esc_html( $a ) . '</p></details>';
 			}
 		}
+		$h .= '<h2>Related pages</h2><ul class="dbhc-rel">';
+		foreach ( (array) ( db_hc_seo()[ $slug ]['related'] ?? array() ) as $rs ) {
+			if ( isset( $pages[ $rs ] ) ) {
+				$h .= '<li><a href="' . esc_url( db_hc_url( $rs ) ) . '">' . esc_html( $pages[ $rs ]['title'] ) . '</a></li>';
+			}
+		}
+		$h .= '<li><a href="' . esc_url( db_hc_url( 'hosting-plans' ) ) . '">All hosting plans</a></li><li><a href="' . esc_url( home_url( '/domain-transfer/' ) ) . '">Transfer a domain</a></li></ul>';
 		$h .= '<h2>Need a domain too?</h2><p><a class="dbhc-btn" href="' . esc_url( function_exists( 'db_dr_url' ) ? db_dr_url() : home_url( '/register-a-domain/' ) ) . '">Search for a domain</a></p>';
 		return $h . '</div>';
 	}
@@ -249,8 +408,25 @@ add_action( 'template_redirect', function () {
 		return;
 	}
 	$p = db_hc_pages()[ $slug ];
-	add_action( 'wp_head', function () {
-		echo '<meta name="robots" content="noindex,follow">' . "\n";
-	}, 1 );
-	db_sales_render( $p['title'], $p['title'], db_hc_body( $slug ) );
+	db_hc_head( $slug );
+	$back = 'hosting-plans' === $slug ? '' : '<p><a class="dbhc-back" href="' . esc_url( db_hc_url( 'hosting-plans' ) ) . '">&larr; All hosting plans</a></p>';
+	db_sales_render( $p['title'], $p['title'], $back . db_hc_body( $slug ) );
 }, 11 );
+
+add_action( 'template_redirect', function () {
+	if ( is_admin() || ! function_exists( 'db_sales_request_path' ) || 'hosting-sitemap.xml' !== db_sales_request_path() || ! db_hc_visible() ) {
+		return;
+	}
+	status_header( 200 );
+	header( 'Content-Type: application/xml; charset=UTF-8' );
+	echo db_hc_sitemap_xml(); // phpcs:ignore WordPress.Security.EscapeOutput
+	exit;
+}, 2 );
+
+add_filter( 'robots_txt', function ( $output ) {
+	return db_hc_visible() && ! ( function_exists( 'db_dr_showcase' ) && db_dr_showcase() ) ? $output . "\nSitemap: " . home_url( '/hosting-sitemap.xml' ) . "\n" : $output;
+} );
+
+add_filter( 'rank_math/sitemap/index', function ( $xml ) {
+	return db_hc_visible() && ! ( function_exists( 'db_dr_showcase' ) && db_dr_showcase() ) ? $xml . '<sitemap><loc>' . esc_url( home_url( '/hosting-sitemap.xml' ) ) . '</loc><lastmod>' . esc_html( gmdate( 'c', (int) filemtime( __FILE__ ) ) ) . '</lastmod></sitemap>' : $xml;
+} );
