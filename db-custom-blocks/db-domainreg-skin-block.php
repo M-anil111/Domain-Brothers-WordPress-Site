@@ -433,7 +433,9 @@ add_action(
 add_action(
 	'wp_footer',
 	function () {
-		if ( is_admin() || empty( $_GET['added'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			$ask = ! empty( $_GET['domain'] ) && false !== strpos( $uri, '/acquire-premium-domain/' ); // phpcs:ignore WordPress.Security.NonceVerification
+			if ( is_admin() || ( empty( $_GET['added'] ) && ! $ask ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			return;
 		}
 		echo '<script>(function(){if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){return;}'

@@ -369,6 +369,8 @@ if ( ! function_exists( 'db_nav_account_items' ) ) {
 			$h = '<li class="db-mnav-has-sub ' . $cls . ' db-mnav-acct--in"><div class="db-mnav-row"><a href="' . $page . '"><span class="db-mnav-acct-dot" aria-hidden="true"></span>My account</a>'
 				. '<button type="button" class="db-mnav-subtoggle" aria-expanded="false" aria-controls="db-mnav-sub-acct" aria-label="Show account menu"><span class="db-mnav-chevron" aria-hidden="true"></span></button></div>'
 				. '<ul id="db-mnav-sub-acct" class="db-mnav-sub" hidden><li class="db-mnav-who">' . esc_html( $email ) . '</li>';
+			$unread = function_exists( 'db_acct_unread' ) ? (int) db_acct_unread( $email ) : 0;
+			$h     .= '<li><a href="' . esc_url( home_url( '/my-wishlist/?tab=alerts' ) ) . '">Notifications' . ( $unread ? ' <span class="db-mnav-badge" style="display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:700;text-align:center">' . (int) min( 99, $unread ) . '</span>' : '' ) . '</a></li>';
 			foreach ( db_acct_menu_links() as $l ) {
 				$h .= '<li><a href="' . esc_url( $l[1] ) . '">' . esc_html( $l[0] ) . '</a></li>';
 			}
