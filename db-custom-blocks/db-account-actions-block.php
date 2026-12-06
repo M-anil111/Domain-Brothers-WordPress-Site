@@ -153,7 +153,8 @@ if ( ! function_exists( 'db_acct_actions_html' ) ) {
 	 */
 	function db_acct_actions_html( $email, $unread ) {
 		$domains = db_acct_domains_cached( $email );
-		if ( null === $domains && ! $unread ) {
+		$on = function_exists( 'db_dr_scope' ) && ! empty( db_dr_scope()['register'] );
+		if ( null === $domains && ! $unread && ! $on ) {
 			return '';
 		}
 		$items = db_acct_build_actions(

@@ -253,18 +253,16 @@ if ( ! function_exists( 'db_acct_menu_links' ) ) {
 		$page  = home_url( '/my-wishlist/' );
 		$links = array(
 			array( 'Wishlist', $page, 'heart' ),
-			array( 'Alerts', add_query_arg( 'tab', 'alerts', $page ), 'bell' ),
 			array( 'My offers', add_query_arg( 'tab', 'offers', $page ), 'chat' ),
 			( function_exists( 'db_acct_plans_for' ) && function_exists( 'db_wl_email' ) && db_acct_plans_for( db_wl_email() ) ) ? array( 'Payment plans', add_query_arg( 'tab', 'plans', $page ), 'card' ) : null,
 			array( 'Transfers', add_query_arg( 'tab', 'transfers', $page ), 'swap' ),
-			array( 'Discover', add_query_arg( 'tab', 'discover', $page ), 'spark' ),
 			array( 'Profile', add_query_arg( 'tab', 'profile', $page ), 'user' ),
 		);
 		$links = array_values( array_filter( $links ) );
 		// Domains, hosting and billing first, as on a registrar's account menu (while on sale).
 		$sc = function_exists( 'db_dr_scope' ) ? db_dr_scope() : array( 'register' => false, 'hosting' => false );
 		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
-			$top = array( array( 'Edit profile', db_dr_url( 'account' ), 'user' ), array( 'My domains', db_dr_url( 'domains' ), 'globe' ) );
+			$top = array( array( 'Edit profile', db_dr_url( 'account' ), 'user' ), array( 'My products', db_dr_url( 'domains' ), 'globe' ) );
 			if ( ! empty( $sc['hosting'] ) ) {
 				$top[] = array( 'My hosting', db_dr_url( 'myhosting' ), 'server' );
 			}
