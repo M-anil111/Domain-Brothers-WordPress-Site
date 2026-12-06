@@ -111,6 +111,37 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 		return null;
 	}
 
+
+	/**
+	 * Guide blocks under the extensions list: privacy, transfer, choosing an extension.
+	 * Wording is our own; no prices here (every price on the page comes from the price list).
+	 *
+	 * @return string
+	 */
+	function db_dr_extensions_guide_html() {
+		$priv = array(
+			'Protect your personal data' => 'Registering a name normally puts your name, phone and address in the public WHOIS record. Privacy replaces them with our contact details.',
+			'Avoid spam and unwanted calls' => 'Without privacy, e-mail and phone details can be scraped by spammers and telemarketers. With it, they stay hidden.',
+			'Add a layer of security' => 'Hiding owner details makes your name a harder target for impersonation and transfer scams.',
+			'Stay compliant' => 'Registry rules require valid contact details. Privacy keeps the records valid while the public sees ours.',
+			'Look professional' => 'A clean public record keeps your brand tidy and your personal details private.',
+		);
+		$h = '<section class="dbx-guide" aria-labelledby="dbx-priv-h"><h3 id="dbx-priv-h" class="dbx-g">Keep your details private</h3><p class="dbx-lead">You can add domain privacy to a name in the cart.</p><ul class="dbx-priv">';
+		foreach ( $priv as $t => $d ) {
+			$h .= '<li><strong>' . esc_html( $t ) . '</strong><span>' . esc_html( $d ) . '</span></li>';
+		}
+		$h .= '</ul></section>'
+			. '<section class="dbx-guide" aria-labelledby="dbx-tr-h"><h3 id="dbx-tr-h" class="dbx-g">Already own a name?</h3><p class="dbx-lead">Transfer it to us and manage it next to your other names. A transfer adds a year to its expiry date.</p><p><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'transfer' ) ) . '">Transfer your domain</a></p></section>'
+			. '<section class="dbx-guide" aria-labelledby="dbx-ch-h"><h3 id="dbx-ch-h" class="dbx-g">How to choose the right extension</h3><ul class="dbx-priv">'
+			. '<li><strong>.com</strong><span>The default for businesses and brands. Visitors type it without thinking.</span></li>'
+			. '<li><strong>.net, .org, .info</strong><span>Good alternatives when the .com is taken, or for networks, communities and information sites.</span></li>'
+			. '<li><strong>Country extensions such as .in, .co.in, .ca</strong><span>Signal that you serve one country and help local customers trust you.</span></li>'
+			. '<li><strong>.co and other short endings</strong><span>Short and modern, popular with start-ups.</span></li>'
+			. '<li><strong>Register more than one</strong><span>Protect your brand by also holding the extensions people might mistype.</span></li></ul></section>'
+			. '<style>.dbx-guide{margin:32px 0}.dbx-priv{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.dbx-priv li{padding:16px 18px;border:1px solid #d9dee7;border-radius:14px;background:#fff}.dbx-priv strong{display:block;font-size:17px;margin-bottom:4px}.dbx-priv span{color:#475569;line-height:1.5}</style>';
+		return $h;
+	}
+
 	/**
 	 * Domain extensions and prices.
 	 *
@@ -128,7 +159,7 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 				foreach ( (array) db_dr_settings()['tlds'] as $t ) {
 					$h .= '<li class="dbdr-item"><span class="dbdr-name">' . esc_html( (string) $t ) . '</span><span class="dbdr-state">Coming soon</span></li>';
 				}
-				return $h . '</ul></div>';
+				return $h . '</ul>' . db_dr_extensions_guide_html() . '</div>';
 			}
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $pricing )->get_error_message() ) . '</p></div>';
 		}
@@ -147,7 +178,7 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 			}
 			$h .= '</tbody></table></div>';
 		}
-		return $h . '<p class="dbdr-help">Taxes, if any, are added at checkout. A transfer adds one year to the name\'s expiry date. Looking for an established name instead? <a href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse premium domains</a>.</p></div>';
+		return $h . '<p class="dbdr-help">Taxes, if any, are added at checkout. A transfer adds one year to the name\'s expiry date. Looking for an established name instead? <a href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse premium domains</a>.</p>' . db_dr_extensions_guide_html() . '</div>';
 	}
 
 	/**

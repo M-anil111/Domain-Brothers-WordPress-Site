@@ -217,3 +217,10 @@ get comes from us. Please confirm each point:
 | 21 | Website and e-mail migration offer | GoDaddy move |
 
 Contact for questions: Domain Brothers support.
+
+## Reference prices seen on the supplier's own public site (USD per year, first year, 2026-12-06)
+
+Recorded only to compare against the first real price sync. They are not shown on our site: all prices on
+our pages come from the WHMCS price list, never typed in.
+
+.com 5.40, .info 14.51, .net 16.39, .org 15.03, .in 12.29, .co.in 10.38, .net.in 10.38, .org.in 10.38, .co 26.22
