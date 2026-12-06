@@ -3,7 +3,7 @@
  * Plugin Name: Domain Brothers Custom Blocks
  * Plugin URI:  https://www.domainbrothers.com
  * Description: All Domain Brothers custom functionality — Stripe checkout & webhooks, CRM lead management, branded email system, thank-you flows, SMTP routing, offer flow, payment plans, modern UI, AEO/SEO, performance hardening, honeypot anti-spam, dynamic meta, and service pages.
- * Version:     3.150.114
+ * Version:     3.150.115
  * Author:      Domain Brothers
  * License:     Proprietary
  * Text Domain: db-blocks
@@ -35,7 +35,7 @@ if ( defined( 'DB_BLOCKS_LOADED' ) ) {
 if ( ! defined( 'DBR_ADR_VERSION' ) && is_readable( __DIR__ . '/designer/db-all-domains-redesign.php' ) ) {
 	require_once __DIR__ . '/designer/db-all-domains-redesign.php';
 }
-define( 'DB_BLOCKS_LOADED', '3.150.114' );
+define( 'DB_BLOCKS_LOADED', '3.150.115' );
 $GLOBALS['db_t_plugin_start'] = microtime( true ); // Page timing (db-platform-block.php).
 
 /*
@@ -599,6 +599,7 @@ if ( 'the_content' === DB_HERO_USE_HOOK ) {
 			// "over 10 years" claim and a Facebook iframe; crawlers read hidden text (SE-19).
 			$html = db_strip_div_by_class( $html, 'brothers-content' );
 			$html = db_hp_main_wraps_content( $html );
+			$html = db_hp_premium_intro( $html );
 			$hero = db_hp_hero_html();
 			return preg_replace_callback( '/<body[^>]*>/i', function ( $m ) use ( $hero ) {
 				return $m[0] . $hero;
@@ -639,6 +640,35 @@ if ( ! function_exists( 'db_hp_main_wraps_content' ) ) {
 	 * (AX-17). Moves "</main></div>" to just before #content closes. Script and style bodies are
 	 * masked while counting divs. Returns the input unchanged when the shape is not the expected one. Pure.
 	 */
+	/**
+	 * Introduces the premium list on the home page (the theme's "Featured Top Domains"
+	 * tables) and offers both ways to get a name: a new one, or a premium one for sale.
+	 *
+	 * @param string $html Page HTML.
+	 * @return string
+	 */
+	function db_hp_premium_intro( $html ) {
+		$open = '<main id="main" class="site-main homepage-listing">';
+		if ( false === strpos( $html, $open ) ) {
+			return $html;
+		}
+		$new = function_exists( 'db_dr_url' ) ? db_dr_url() : home_url( '/register-a-domain/' );
+		$intro = '<section class="db-prem" aria-labelledby="db-prem-h">'
+			. '<style>.db-prem{max-width:1200px;margin:0 auto;padding:clamp(28px,4vw,44px) 16px 8px}.db-prem-in{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between}'
+			. '.db-prem-k{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5b3fd6}'
+			. 'html body .db-prem h2{margin:0 0 10px;font-size:clamp(26px,3.4vw,36px);font-weight:800;color:#0b1f3a;line-height:1.1}'
+			. '.db-prem p{margin:0;color:#374151;max-width:62ch;line-height:1.55}.db-prem-ctas{display:flex;flex-wrap:wrap;gap:10px}'
+			. 'html body .db-prem a.db-prem-b,html body .db-prem a.db-prem-g{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:10px;font-weight:700;text-decoration:none!important}'
+			. 'html body .db-prem a.db-prem-b{background:#0b1f3a;color:#fff!important}html body .db-prem a.db-prem-g{border:2px solid #0b1f3a;color:#0b1f3a!important}'
+			. '.db-prem-note{margin-top:14px;font-size:15px}@media(max-width:560px){.db-prem-ctas{width:100%}.db-prem-ctas a{flex:1 1 100%}}</style>'
+			. '<div class="db-prem-in"><div><p class="db-prem-k">Premium domains</p><h2 id="db-prem-h">Premium domains for sale</h2>'
+			. '<p>Established names we sell at a fixed price, on a payment plan, or by offer. Each one is checked and transferred to your account after payment.</p></div>'
+			. '<div class="db-prem-ctas"><a class="db-prem-b" href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse premium domains</a>'
+			. '<a class="db-prem-g" href="' . esc_url( $new ) . '">Search new domains</a></div></div>'
+			. '<p class="db-prem-note">Standard names are new domains you register at the price shown before you buy. The list below shows premium names.</p></section>';
+		return str_replace( $open, $intro . $open, $html );
+	}
+
 	function db_hp_main_wraps_content( $html ) {
 		if ( ! preg_match( '/<div\b[^>]*\bid="content"[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE ) ) {
 			return $html;
@@ -4071,7 +4101,7 @@ add_action( 'wp_footer', function () {
 			   into a single tabbed widget: one table visible at a time,
 			   switched by tab, instead of a long stack of near-identical
 			   little tables. */
-			var browseSections = document.querySelectorAll('.custom-sidebar [id^="browse_by_domain"]');
+			var browseSections = Array.prototype.filter.call(document.querySelectorAll('.custom-sidebar [id^="browse_by_domain"]'), function (s) { return s.querySelector('a'); });
 			if (browseSections.length > 1) {
 				var bWrap = document.createElement('div');
 				bWrap.className = 'db-browse-tabs';
