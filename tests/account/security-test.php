@@ -3,6 +3,7 @@
  * Offline test for the step-up key. Run: php tests/account/security-test.php
  */
 define( 'ABSPATH', '/x/' );
+function add_action() {}
 require __DIR__ . '/../../db-custom-blocks/db-account-security-block.php';
 
 $pass = 0;
