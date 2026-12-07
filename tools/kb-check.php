@@ -5,6 +5,7 @@
  * (tools/kb-urls.txt plus /help/ pages), no banned words, no competitor domains, tokens that resolve.
  */
 define( 'ABSPATH', __DIR__ );
+function get_option( $k, $d = false ) { return $d; }
 function home_url( $p = '/' ) { return 'https://example.test' . $p; }
 function untrailingslashit( $s ) { return rtrim( $s, '/' ); }
 function wp_strip_all_tags( $s ) { return strip_tags( $s ); }

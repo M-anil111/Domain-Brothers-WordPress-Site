@@ -5010,6 +5010,7 @@ require_once __DIR__ . '/db-acquire-prefill-block.php';
 require_once __DIR__ . '/db-hosting-catalog-block.php';
 require_once __DIR__ . '/db-request-forms-block.php';
 require_once __DIR__ . '/db-kb-block.php';
+require_once __DIR__ . '/db-qa-admin-block.php';
 require_once __DIR__ . '/db-epp-guide-block.php';
 require_once __DIR__ . '/db-account-actions-block.php';
 require_once __DIR__ . '/db-account-security-block.php';

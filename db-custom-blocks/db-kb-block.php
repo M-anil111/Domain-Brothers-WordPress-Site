@@ -52,6 +52,24 @@ if ( ! function_exists( 'db_kb_categories' ) ) {
 			$d['order'] = (int) ( $d['meta']['order'] ?? 50 );
 			$all[ $d['meta']['slug'] ] = $d;
 		}
+		// Answers published from Tools > Questions (option db_kb_user), added to their category.
+		$user = get_option( 'db_kb_user', array() );
+		if ( is_array( $user ) ) {
+			foreach ( $user as $u ) {
+				if ( ! is_array( $u ) || empty( $u['slug'] ) || empty( $u['q'] ) || empty( $u['a'] ) || empty( $u['cat'] ) || ! isset( $all[ $u['cat'] ] ) ) {
+					continue;
+				}
+				$all[ $u['cat'] ]['items'][] = array(
+					'slug'  => (string) $u['slug'],
+					'q'     => (string) $u['q'],
+					'a'     => (string) $u['a'],
+					'tags'  => isset( $u['tags'] ) ? (array) $u['tags'] : array(),
+					'pages' => array(),
+					'pop'   => 0,
+					'src'   => 'user',
+				);
+			}
+		}
 		uasort( $all, static function ( $a, $b ) {
 			return $a['order'] <=> $b['order'];
 		} );
