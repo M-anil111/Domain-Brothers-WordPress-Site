@@ -152,6 +152,34 @@ add_filter( 'wp_robots', function ( $robots ) {
 	return $robots;
 }, 26 );
 
+if ( ! function_exists( 'db_index_empty_term_page' ) ) {
+	/** True on a custom-taxonomy archive (domain categories) that lists nothing: thin, so not for search results. */
+	function db_index_empty_term_page() {
+		if ( is_admin() || ! is_tax() ) {
+			return false;
+		}
+		$t = get_queried_object();
+		return $t instanceof WP_Term && 0 === (int) $t->count;
+	}
+}
+
+add_filter( 'wp_robots', function ( $robots ) {
+	if ( db_index_empty_term_page() ) {
+		$robots['noindex'] = true;
+		$robots['follow']  = true;
+		unset( $robots['index'], $robots['nofollow'] );
+	}
+	return $robots;
+}, 26 );
+
+add_filter( 'rank_math/frontend/robots', static function ( $robots ) {
+	if ( is_array( $robots ) && db_index_empty_term_page() ) {
+		$robots['index']  = 'noindex';
+		$robots['follow'] = 'follow';
+	}
+	return $robots;
+}, 25 );
+
 // Rank Math head and sitemap. Priority 25: the staging rule (30) still wins on beta.
 add_filter( 'rank_math/frontend/robots', static function ( $robots ) {
 	if ( is_array( $robots ) && is_singular( 'post' ) && db_index_is_top10_archive( get_queried_object() ) ) {
