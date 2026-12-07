@@ -547,6 +547,69 @@ if ( ! function_exists( 'db_hc_sections_html' ) ) {
 	}
 }
 
+
+if ( ! function_exists( 'db_hc_art' ) ) {
+	/**
+	 * A decorative illustration for the intro of a page (inline SVG, no image request).
+	 *
+	 * @param string $slug Page slug.
+	 * @return string
+	 */
+	function db_hc_art( $slug ) {
+		$k = 'servers';
+		if ( false !== strpos( $slug, 'email' ) ) {
+			$k = 'mail';
+		} elseif ( 'ssl-certificates' === $slug ) {
+			$k = 'lock';
+		} elseif ( 'website-builder' === $slug ) {
+			$k = 'browser';
+		} elseif ( 'hosting-deals' === $slug ) {
+			$k = 'tag';
+		} elseif ( false !== strpos( $slug, 'dedicated' ) ) {
+			$k = 'rack';
+		} elseif ( false !== strpos( $slug, 'vps' ) ) {
+			$k = 'cloud';
+		} elseif ( 'hosting-plans' === $slug ) {
+			$k = 'globe';
+		}
+		$bg   = '<defs><linearGradient id="dbhcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#14606a"/></linearGradient></defs><rect width="480" height="340" rx="28" fill="url(#dbhcg)"/>'
+			. '<g fill="#ffffff" opacity=".07"><circle cx="60" cy="50" r="3"/><circle cx="110" cy="50" r="3"/><circle cx="160" cy="50" r="3"/><circle cx="60" cy="90" r="3"/><circle cx="110" cy="90" r="3"/><circle cx="160" cy="90" r="3"/><circle cx="380" cy="290" r="3"/><circle cx="420" cy="290" r="3"/><circle cx="380" cy="250" r="3"/><circle cx="420" cy="250" r="3"/></g>';
+		$lime = '#9bd14b';
+		switch ( $k ) {
+			case 'mail':
+				$g = '<rect x="110" y="95" width="260" height="170" rx="18" fill="#fff"/><path d="M118 108l112 85a20 20 0 0 0 24 0l112-85" fill="none" stroke="#0b1220" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="360" cy="105" r="30" fill="' . $lime . '"/><path d="M346 105l10 10 18-20" fill="none" stroke="#0b1220" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>';
+				break;
+			case 'lock':
+				$g = '<path d="M240 70l105 38v70c0 60-45 92-105 112-60-20-105-52-105-112v-70z" fill="#fff"/><rect x="200" y="162" width="80" height="62" rx="12" fill="#0b1220"/><path d="M212 162v-18a28 28 0 0 1 56 0v18" fill="none" stroke="#0b1220" stroke-width="12"/><circle cx="240" cy="192" r="9" fill="' . $lime . '"/>';
+				break;
+			case 'browser':
+				$g = '<rect x="95" y="80" width="290" height="190" rx="16" fill="#fff"/><rect x="95" y="80" width="290" height="38" rx="16" fill="#e2e8f0"/><circle cx="118" cy="99" r="6" fill="#ef4444"/><circle cx="138" cy="99" r="6" fill="#f59e0b"/><circle cx="158" cy="99" r="6" fill="' . $lime . '"/><rect x="118" y="140" width="120" height="14" rx="7" fill="#0b1220"/><rect x="118" y="166" width="190" height="10" rx="5" fill="#94a3b8"/><rect x="118" y="186" width="160" height="10" rx="5" fill="#94a3b8"/><rect x="118" y="220" width="86" height="30" rx="15" fill="' . $lime . '"/><rect x="270" y="140" width="95" height="90" rx="12" fill="#14606a"/>';
+				break;
+			case 'tag':
+				$g = '<path d="M130 120l120-20 110 110-100 100L130 220z" fill="#fff"/><circle cx="180" cy="150" r="14" fill="#0b1220"/><text x="268" y="238" font-family="Arial,sans-serif" font-size="64" font-weight="800" fill="#0b1220" transform="rotate(45 268 238)">%</text><circle cx="360" cy="90" r="30" fill="' . $lime . '"/>';
+				break;
+			case 'rack':
+				$g = '<rect x="150" y="62" width="180" height="216" rx="14" fill="#fff"/>';
+				foreach ( array( 80, 130, 180, 230 ) as $y ) {
+					$g .= '<rect x="166" y="' . $y . '" width="148" height="36" rx="8" fill="#0b1220"/><circle cx="188" cy="' . ( $y + 18 ) . '" r="6" fill="' . $lime . '"/><rect x="214" y="' . ( $y + 13 ) . '" width="80" height="10" rx="5" fill="#334155"/>';
+				}
+				break;
+			case 'cloud':
+				$g = '<path d="M150 190a50 50 0 0 1 8-99 70 70 0 0 1 134-8 55 55 0 0 1 18 107z" fill="#fff"/><rect x="190" y="205" width="100" height="26" rx="8" fill="#0b1220"/><rect x="190" y="238" width="100" height="26" rx="8" fill="#0b1220"/><circle cx="206" cy="218" r="5" fill="' . $lime . '"/><circle cx="206" cy="251" r="5" fill="' . $lime . '"/>';
+				break;
+			case 'globe':
+				$g = '<circle cx="240" cy="170" r="98" fill="#fff"/><g fill="none" stroke="#0b1220" stroke-width="8"><ellipse cx="240" cy="170" rx="42" ry="98"/><path d="M142 170h196M156 120h168M156 220h168"/></g><circle cx="338" cy="100" r="22" fill="' . $lime . '"/>';
+				break;
+			default:
+				$g = '<rect x="140" y="82" width="200" height="56" rx="12" fill="#fff"/><rect x="140" y="150" width="200" height="56" rx="12" fill="#fff"/><rect x="140" y="218" width="200" height="56" rx="12" fill="#fff"/>';
+				foreach ( array( 110, 178, 246 ) as $y ) {
+					$g .= '<circle cx="170" cy="' . $y . '" r="8" fill="' . $lime . '"/><rect x="198" y="' . ( $y - 5 ) . '" width="110" height="10" rx="5" fill="#0b1220"/>';
+				}
+		}
+		return '<svg class="dbhc-svg" viewBox="0 0 480 340" role="presentation" focusable="false" aria-hidden="true">' . $bg . $g . '</svg>';
+	}
+}
+
 if ( ! function_exists( 'db_hc_slug' ) ) {
 	function db_hc_slug() {
 		if ( is_admin() || ! function_exists( 'db_sales_request_path' ) ) {
@@ -572,7 +635,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		$pages = db_hc_pages();
 		$p     = $pages[ $slug ];
 		$soon  = '<span class="dbhc-soon" role="note">Coming soon</span>';
-		$h     = '<style>.dbhc{max-width:1200px;margin:0 auto;padding:0 20px 56px;color:#374151}.dbhc h2{font-size:clamp(22px,2.6vw,30px);margin:40px 0 12px;color:#0f172a}.dbhc-steps{margin:0;padding-left:22px;display:grid;gap:10px;max-width:760px}.dbhc-tick li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}.dbhc-tw{overflow-x:auto}.dbhc-t{border-collapse:collapse;min-width:480px;width:100%;background:#fff}.dbhc-t th,.dbhc-t td{padding:12px 14px;border:1px solid #d9dee7;text-align:left}.dbhc-t thead th{background:#f1f5f9}.dbhc-p{font-size:17px;line-height:1.65;max-width:760px;margin:0 0 14px}.dbhc-rel{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}.dbhc-rel a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid #0b1f3a;border-radius:999px;color:#0b1f3a;font-weight:700;text-decoration:none}.dbhc-lead{font-size:18px;line-height:1.6;max-width:760px;margin:0 0 24px}'
+		$h     = '<style>.dbhc{max-width:none;margin:0;padding:0 0 56px;color:#374151}.dbhc-intro{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center;margin:8px 0 8px}.dbhc-art{display:block}.dbhc-svg{display:block;width:100%;height:auto;border-radius:28px}@media (max-width:960px){.dbhc-intro{grid-template-columns:1fr;gap:24px}.dbhc-art{display:none}}.dbhc-card>.dbhc-btn,.dbhc-card>.dbhc-soon{margin-top:auto;align-self:stretch;text-align:center}.dbhc h2{font-size:clamp(22px,2.6vw,30px);margin:40px 0 12px;color:#0f172a}.dbhc-steps{margin:0;padding-left:22px;display:grid;gap:10px;max-width:760px}.dbhc-tick li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}.dbhc-tw{overflow-x:auto}.dbhc-t{border-collapse:collapse;min-width:480px;width:100%;background:#fff}.dbhc-t th,.dbhc-t td{padding:12px 14px;border:1px solid #d9dee7;text-align:left}.dbhc-t thead th{background:#f1f5f9}.dbhc-p{font-size:17px;line-height:1.7;max-width:none;margin:0 0 14px}.dbhc-rel{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}.dbhc-rel a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid #0b1f3a;border-radius:999px;color:#0b1f3a;font-weight:700;text-decoration:none}.dbhc-lead{font-size:20px;line-height:1.6;max-width:none;margin:0 0 20px;color:#0f172a}'
 			. '.dbhc-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.dbhc-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid #d9dee7;border-radius:16px;background:#fff}'
 			. '.dbhc-card.is-pop{border:2px solid #0b1f3a}.dbhc-pop{align-self:flex-start;padding:2px 10px;border-radius:999px;background:#0b1f3a;color:#fff;font-size:12px;font-weight:700}.dbhc-card h3{margin:0;font-size:22px;color:#0f172a}'
 			. '.dbhc-price{font-size:34px;font-weight:800;color:#0f172a}.dbhc-price small{font-size:15px;font-weight:600;color:#475569}.dbhc-card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dbhc-card li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}'
@@ -580,10 +643,11 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			. '.dbhc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:#0b1f3a;color:#fff!important;font-weight:700;text-decoration:none!important}'
 			. '.dbhc-feat{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.dbhc-feat li{padding:16px 18px;border:1px solid #d9dee7;border-radius:14px;background:#fff}'
 			. '.dbhc details{border:1px solid #d9dee7;border-radius:12px;background:#fff;padding:0 18px;margin:0 0 10px}.dbhc summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;color:#0f172a}.dbhc details p{margin:0 0 16px}</style>'
-			. '<div class="dbhc"><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
+			. '<div class="dbhc"><div class="dbhc-intro"><div class="dbhc-introtxt"><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
 		foreach ( (array) ( db_hc_seo()[ $slug ]['intro'] ?? array() ) as $para ) {
 			$h .= '<p class="dbhc-p">' . esc_html( $para ) . '</p>';
 		}
+		$h .= '</div><div class="dbhc-art">' . db_hc_art( $slug ) . '</div></div>';
 		if ( 'hub' === $p['kind'] ) {
 			$h .= '<h2>Choose a hosting type</h2><div class="dbhc-grid">';
 			foreach ( array( 'hosting/shared', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'hosting-deals', 'website-builder', 'servers/linux-vps', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
