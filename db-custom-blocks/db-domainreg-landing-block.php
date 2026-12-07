@@ -34,6 +34,15 @@ if ( ! function_exists( 'db_dr_landing_faq' ) ) {
 	 * @return array<int,array{0:string,1:string}>
 	 */
 	function db_dr_landing_faq() {
+		// The Help Center holds the questions now: the ones that belong to this page, as plain pairs.
+		if ( function_exists( 'db_kb_for_page' ) ) {
+			$kb = db_kb_for_page( 'register-a-domain', 8 );
+			if ( count( $kb ) >= 5 ) {
+				return array_map( static function ( $it ) {
+					return array( $it['q'], db_kb_text( $it['a'] ) );
+				}, $kb );
+			}
+		}
 		return array(
 			array( 'What is the difference between a new domain and a premium domain?', 'A new domain has never been registered, or was released, so you pay only the yearly registration fee. A premium domain is already owned and is being sold, usually because it is short or memorable. You pay the seller\'s price once, then the normal yearly renewal.' ),
 			array( 'How long does registration take?', 'Most new registrations complete within a few minutes of payment. We e-mail you when the name is active.' ),

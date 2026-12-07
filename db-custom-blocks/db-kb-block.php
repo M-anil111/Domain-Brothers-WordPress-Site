@@ -213,6 +213,13 @@ if ( ! function_exists( 'db_kb_for_page' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_kb_has' ) ) {
+	/** True when the Help Center has at least $min answers for the page (then it replaces the page's own FAQ). */
+	function db_kb_has( $page_slug, $min = 3 ) {
+		return count( db_kb_for_page( $page_slug, 50 ) ) >= $min;
+	}
+}
+
 if ( ! function_exists( 'db_kb_css' ) ) {
 	function db_kb_css() {
 		return '<style id="dbkb-css">.dbkb{--ink:#0b1220;--mute:#5b6577;--line:#e6eaf0;color:#334155;font-size:17px;line-height:1.65}.dbkb *{box-sizing:border-box}'

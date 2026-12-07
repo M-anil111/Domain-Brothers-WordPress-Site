@@ -173,7 +173,7 @@ if ( ! function_exists( 'db_dr_results_faq_html' ) ) {
 		if ( ! function_exists( 'db_dr_landing_faq' ) ) {
 			return '';
 		}
-		$h = '<section class="dbrw-faqs" aria-labelledby="dbrw-faq-h"><h3 id="dbrw-faq-h">Frequently asked questions</h3>';
+		$h = ( function_exists( 'db_dr_why_cards_html' ) ? db_dr_why_cards_html() : '' ) . '<section class="dbrw-faqs" aria-labelledby="dbrw-faq-h"><h3 id="dbrw-faq-h">Questions before you register</h3>';
 		foreach ( (array) db_dr_landing_faq() as $f ) {
 			$h .= '<details class="dbrw-faq"><summary>' . esc_html( $f[0] ) . '</summary><p>' . esc_html( $f[1] ) . '</p></details>';
 		}

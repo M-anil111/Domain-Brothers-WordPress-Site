@@ -149,9 +149,6 @@ if ( ! function_exists( 'db_dr_why_cards_html' ) ) {
 			$h .= '<p class="dbwy-pay" aria-label="Payment methods"><span>Pay with</span>' . db_hc_logo( 'visa', 34 ) . db_hc_logo( 'mastercard', 34 ) . db_hc_logo( 'applepay', 34 ) . db_hc_logo( 'googlepay', 34 ) . db_hc_logo( 'stripe', 34 ) . '</p>';
 		}
 		$h .= '<ol class="dbwy-steps" aria-label="How it works"><li><b>Search</b><span>Type a name. We check it on every extension we sell.</span></li><li><b>Choose</b><span>Add one name, or the same name on several extensions in one click.</span></li><li><b>Pay and manage</b><span>Check out once, then manage DNS and renewals from your account.</span></li></ol></section>';
-		if ( function_exists( 'db_kb_faq_html' ) ) {
-			$h .= db_kb_faq_html( 'register-a-domain', 6, 'Questions before you register' );
-		}
 		return $h;
 	}
 }

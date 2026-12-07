@@ -112,11 +112,15 @@ if ( ! function_exists( 'db_tp_body' ) ) {
 			}
 			$h .= '</section>';
 		}
-		$h .= '<section class="dbtp-faq"><h2>Frequently asked questions</h2>';
-		foreach ( $p['faqs'] as $qa ) {
-			$h .= '<details><summary>' . esc_html( $qa[0] ) . '</summary><p>' . esc_html( $qa[1] ) . '</p></details>';
+		if ( function_exists( 'db_kb_has' ) && db_kb_has( 'domain-tools/' . $slug ) ) {
+			$h .= db_kb_faq_html( 'domain-tools/' . $slug, 8, 'Frequently asked questions' );
+		} else {
+			$h .= '<section class="dbtp-faq"><h2>Frequently asked questions</h2>';
+			foreach ( $p['faqs'] as $qa ) {
+				$h .= '<details><summary>' . esc_html( $qa[0] ) . '</summary><p>' . esc_html( $qa[1] ) . '</p></details>';
+			}
+			$h .= '</section>';
 		}
-		$h .= '</section>';
 		$h .= '<section class="dbtp-rel"><h2>More free domain tools</h2><ul>';
 		$all = db_tp_pages();
 		foreach ( $p['related'] as $r ) {
@@ -181,14 +185,16 @@ if ( ! function_exists( 'db_tp_head' ) ) {
 		$url   = db_tp_url( $slug );
 		$title = $p['title'] . ' | Domain Brothers';
 		$faq   = array();
-		foreach ( $p['faqs'] as $qa ) {
-			$faq[] = array( '@type' => 'Question', 'name' => $qa[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $qa[1] ) );
+		if ( ! ( function_exists( 'db_kb_has' ) && db_kb_has( 'domain-tools/' . $slug ) ) ) {
+			foreach ( $p['faqs'] as $qa ) {
+				$faq[] = array( '@type' => 'Question', 'name' => $qa[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $qa[1] ) );
+			}
 		}
 		$graph = array(
 			'@context' => 'https://schema.org',
 			'@graph'   => array(
 				array( '@type' => 'WebApplication', 'name' => $p['name'], 'url' => $url, 'description' => $p['meta'], 'applicationCategory' => 'UtilitiesApplication', 'operatingSystem' => 'Any', 'offers' => array( '@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD' ), 'publisher' => array( '@type' => 'Organization', 'name' => 'Domain Brothers', 'url' => home_url( '/' ) ) ),
-				array( '@type' => 'FAQPage', 'mainEntity' => $faq ),
+				$faq ? array( '@type' => 'FAQPage', 'mainEntity' => $faq ) : null,
 				array( '@type' => 'BreadcrumbList', 'itemListElement' => array(
 					array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
 					array( '@type' => 'ListItem', 'position' => 2, 'name' => 'Domain tools', 'item' => db_tp_url() ),
@@ -196,6 +202,7 @@ if ( ! function_exists( 'db_tp_head' ) ) {
 				) ),
 			),
 		);
+		$graph['@graph'] = array_values( array_filter( $graph['@graph'] ) );
 		add_action( 'wp_head', static function () use ( $p, $url, $title, $graph ) {
 			echo '<link rel="canonical" href="' . esc_url( $url ) . '">' . "\n";
 			if ( ! ( defined( 'DB_RANKMATH_OWNS_HEAD' ) && DB_RANKMATH_OWNS_HEAD ) ) {

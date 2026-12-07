@@ -264,8 +264,11 @@ if ( ! function_exists( 'db_hc_head' ) ) {
 		list( $photo ) = db_hc_photo( $slug );
 		$image = ( '' !== $photo && function_exists( 'plugins_url' ) ) ? plugins_url( 'assets/hosting/' . $photo . '.webp', __FILE__ ) : '';
 		$faq   = array();
-		foreach ( (array) ( $p['faq'] ?? array() ) as $q => $a ) {
-			$faq[] = array( '@type' => 'Question', 'name' => $q, 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $a ) );
+		// The Help Center prints its own FAQPage markup for the page when it has answers for it.
+		if ( ! ( function_exists( 'db_kb_has' ) && db_kb_has( $slug ) ) ) {
+			foreach ( (array) ( $p['faq'] ?? array() ) as $q => $a ) {
+				$faq[] = array( '@type' => 'Question', 'name' => $q, 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $a ) );
+			}
 		}
 		$crumbs = array( array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ) );
 		if ( 'hosting-plans' !== $slug ) {
@@ -1286,8 +1289,10 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			. '<ul class="dbhc-chips"><li>' . db_hc_icon( '=chat', 16 ) . 'Reply within one business day</li><li>' . db_hc_icon( '=refresh', 16 ) . 'Help moving your site</li></ul>'
 			. '<p class="dbhc-cta-row"><a class="dbhc-btn" href="' . esc_url( db_hc_form_url( $slug ) ) . '">Help me choose</a></p></div></section>';
 
-		// Questions.
-		if ( ! empty( $p['faq'] ) ) {
+		// Questions: the Help Center's answers for this page, else the page's own.
+		if ( function_exists( 'db_kb_has' ) && db_kb_has( $slug ) ) {
+			$h .= '<div class="dbhc-sec">' . db_kb_faq_html( $slug, 8, 'Good to know' ) . '</div>';
+		} elseif ( ! empty( $p['faq'] ) ) {
 			$h .= '<section class="dbhc-sec dbhc-split"><div><p class="dbhc-eye">Questions</p><h2>Good to know</h2><p class="dbhc-sub">Not answered here? Our team replies within one business day.</p><a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( db_hc_form_url( $slug ) ) . '">Ask a question</a></div><div>';
 			foreach ( $p['faq'] as $q => $a ) {
 				$h .= '<details><summary>' . esc_html( $q ) . '</summary><p>' . esc_html( $a ) . '</p></details>';

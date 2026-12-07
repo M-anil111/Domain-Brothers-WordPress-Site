@@ -126,8 +126,8 @@ if ( ! function_exists( 'db_epp_guide_html' ) ) {
 			$i++;
 		}
 		$css = function_exists( 'db_hc_css' ) ? db_hc_css() : '';
-		$h   = $css . db_epp_css() . '<div class="dbhc"><section class="dbhc-hero" style="margin-top:20px"><div><p class="dbhc-eye">Transfers</p><h1>' . esc_html( $title ) . '</h1><p class="dbhc-tag">Get the code. Move the name.</p>'
-			. '<p class="dbhc-lead">An EPP code (also called an authorization or auth code) is the password your current registrar issues so a domain can move to another registrar. Choose where your domain is today for the exact steps.</p>'
+		$h   = $css . db_epp_css() . '<div class="dbhc"><section class="dbhc-hero" style="margin-top:20px"><div><p class="dbhc-eye">Transfers</p><h1>' . esc_html( $title ) . '</h1>'
+			. '<p class="dbhc-lead">Choose where your domain is today for the exact steps to unlock it and get the code.</p>'
 			. '<div class="dbhc-cta-row"><a class="dbhc-btn" href="#dbep-guide">Choose your registrar</a><a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( $transfer_url ) . '">Start a transfer</a></div>'
 			. '<ul class="dbhc-chips"><li>' . db_hc_icon( '=key', 16 ) . 'Unlock the domain</li><li>' . db_hc_icon( '=mail', 16 ) . 'Get the code</li><li>' . db_hc_icon( '=shield', 16 ) . 'Send it securely</li></ul></div>'
 			. '<div class="dbhc-photo"><img src="' . esc_url( $base . 'ssl.webp' ) . '" srcset="' . esc_url( $base . 'ssl-640.webp' ) . ' 640w, ' . esc_url( $base . 'ssl.webp' ) . ' 1200w" sizes="(max-width:900px) 92vw, 560px" width="1200" height="900" alt="Blue network cables in a server rack, a picture of the connection a domain transfer moves between registrars" fetchpriority="high" decoding="async"></div></section>'
