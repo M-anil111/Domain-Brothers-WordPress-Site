@@ -437,8 +437,8 @@ add_action(
 		if ( is_admin() ) {
 			return;
 		}
-		echo '<script>(function(){if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){return;}'
-			. 'var SEL=".dbrw-cart:not(.is-in),.dbrw-ask,.dbdr-bundle-add,.dbdr-link[href*=\"acquire-premium-domain\"]";'
+		echo '<script data-no-delay>(function(){if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){return;}'
+			. 'var SEL=".dbrw-cart:not(.is-in),.dbrw-ask,.dbdr-bundle-add,.dbse-btn,.dbdr-link[href*=\"acquire-premium-domain\"],[data-burst]";'
 			. 'function burst(el,done){var r=el.getBoundingClientRect(),c=document.createElement("canvas");c.setAttribute("aria-hidden","true");'
 			. 'c.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000";document.body.appendChild(c);'
 			. 'var x=c.getContext("2d"),d=Math.min(window.devicePixelRatio||1,2),w=c.width=innerWidth*d,h=c.height=innerHeight*d,'
