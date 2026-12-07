@@ -704,7 +704,13 @@ if ( ! function_exists( 'db_hc_css' ) ) {
 			. '.db-sales-page .dbhc h3.dbhc-tlabel{margin:28px 0 14px;font-size:22px}'
 			. '.db-sales-page .dbhc .dbhc-eye{margin:0 0 16px}.db-sales-page .dbhc .dbhc-from{margin:0 0 24px}.db-sales-page .dbhc .dbhc-fine{margin:22px auto 0}.db-sales-page .dbhc-split .dbhc-sub{margin:0 0 20px}.db-sales-page .dbhc-split .dbhc-body p{margin:0 0 16px}.db-sales-page .dbhc details p{margin:0 0 20px}'
 			. '.db-sales-page .dbhc-cta input[type=search]{border:0!important;box-shadow:none!important;background:none!important;border-radius:999px;margin:0}'
-			. '.dbhc-hero{margin-top:20px;min-height:min(560px,70vh)}'
+			. '.dbhc-hero{margin-top:20px;min-height:min(560px,70vh);position:relative;overflow:hidden;background:radial-gradient(60% 80% at 100% 0%,rgba(181,230,29,.28) 0%,rgba(181,230,29,0) 60%),radial-gradient(50% 70% at 0% 100%,rgba(23,112,122,.16) 0%,rgba(23,112,122,0) 60%),linear-gradient(135deg,#f7fbea 0%,#eef3ff 55%,#e6f6f3 100%)}'
+			. '.dbhc-photo{position:relative;margin:0}.dbhc-photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:32px;box-shadow:0 40px 70px -30px rgba(11,18,32,.5),0 0 0 1px rgba(11,18,32,.06)}'
+			. '.dbhc-float{position:absolute;display:inline-flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:18px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 18px 40px -16px rgba(11,18,32,.45);font-weight:700;font-size:15px;color:#0b1220;line-height:1.2}'
+			. '.dbhc-float .dbhc-ic{width:38px;height:38px;border-radius:12px}.dbhc-float--a{left:-18px;bottom:36px}.dbhc-float--b{right:-14px;top:32px}.dbhc-float--b .dbhc-ic{background:#0b1220;color:#b5e61d}'
+			. '.dbhc-help{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,72px);align-items:center}.db-sales-page .dbhc-help .dbhc-sub{font-size:19px;color:var(--mute);margin:0 0 20px}.db-sales-page .dbhc-help .dbhc-chips{margin:0 0 24px}.dbhc-help .dbhc-chips li{background:var(--soft)}.db-sales-page .dbhc-help .dbhc-cta-row{margin:0}'
+			. '.dbhc-card.is-pop{box-shadow:0 30px 60px -28px rgba(11,18,32,.7)}.dbhc-price{font-variant-numeric:tabular-nums}'
+			. '@media (max-width:900px){.dbhc-help{grid-template-columns:1fr}.dbhc-float--a{left:10px;bottom:14px}.dbhc-float--b{right:10px;top:14px}.dbhc-float{font-size:13.5px;padding:8px 12px 8px 8px}.dbhc-float .dbhc-ic{width:30px;height:30px}}'
 			. '@media (max-width:900px){.dbhc-hero{min-height:0}.dbhc-hero,.dbhc-split{grid-template-columns:1fr}.dbhc-art{max-width:420px}.dbhc-sec--band,.dbhc-hero,.dbhc-cta{border-radius:26px}}'
 			. '@media (max-width:520px){.dbhc-cta-row .dbhc-btn{flex:1 1 100%}.dbhc-price{font-size:40px}}'
 			. '@media (prefers-reduced-motion:reduce){.dbhc *{transition:none!important}.dbhc-card:hover,.dbhc-tile:hover,.dbhc-link:hover,.dbhc-btn:hover{transform:none}}'
@@ -845,6 +851,53 @@ if ( ! function_exists( 'db_hc_money' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_hc_photo' ) ) {
+	/**
+	 * The stock photo of a page (bundled in assets/hosting/, sources in SOURCES.txt there).
+	 *
+	 * @param string $slug Page slug, or "help" for the shared help band.
+	 * @return array{0:string,1:string} File base name and alt text.
+	 */
+	function db_hc_photo( $slug ) {
+		$all = array(
+			'hosting-plans'          => array( 'hub', 'City lights seen from space at night' ),
+			'hosting/shared'         => array( 'shared', 'Laptop on a desk showing a website' ),
+			'hosting/wordpress'      => array( 'wordpress', 'Laptop on a wooden table showing a website' ),
+			'hosting/ecommerce'      => array( 'ecommerce', 'Shop owner taking an order by phone next to a laptop' ),
+			'hosting/windows'        => array( 'windows', 'Two developers working at their desks' ),
+			'hosting-deals'          => array( 'deals', 'Open laptop lit in bright colours' ),
+			'website-builder'        => array( 'builder', 'Hands typing on a laptop' ),
+			'servers/linux-vps'      => array( 'linux-vps', 'Aisle between server cabinets in a data centre' ),
+			'servers/managed-vps'    => array( 'managed-vps', 'Engineer with a laptop next to server racks' ),
+			'servers/windows-vps'    => array( 'windows-vps', 'Server rack with network equipment' ),
+			'servers/dedicated'      => array( 'dedicated', 'Server racks with network cables' ),
+			'email/google-workspace' => array( 'workspace', 'Two colleagues looking at a screen together' ),
+			'email/microsoft-365'    => array( 'm365', 'Person working on a laptop at a table' ),
+			'ssl-certificates'       => array( 'ssl', 'Blue network cables in a server' ),
+			'help'                   => array( 'help', 'Person browsing a website on a laptop' ),
+		);
+		return $all[ $slug ] ?? array( '', '' );
+	}
+}
+
+if ( ! function_exists( 'db_hc_img' ) ) {
+	/**
+	 * A responsive picture of a page.
+	 *
+	 * @param string $slug  Page slug or "help".
+	 * @param bool   $first True for the image at the top of the page (loaded at once).
+	 * @return string HTML, or '' when there is no photo.
+	 */
+	function db_hc_img( $slug, $first = false ) {
+		list( $file, $alt ) = db_hc_photo( $slug );
+		if ( '' === $file ) {
+			return '';
+		}
+		$base = function_exists( 'plugins_url' ) ? plugins_url( 'assets/hosting/', __FILE__ ) : '/assets/hosting/';
+		return '<img src="' . esc_url( $base . $file . '.webp' ) . '" srcset="' . esc_url( $base . $file . '-640.webp' ) . ' 640w, ' . esc_url( $base . $file . '.webp' ) . ' 1200w" sizes="(max-width:900px) 92vw, 560px" width="1200" height="900" alt="' . esc_attr( $alt ) . '" decoding="async"' . ( $first ? ' fetchpriority="high"' : ' loading="lazy"' ) . '>';
+	}
+}
+
 if ( ! function_exists( 'db_hc_plan_card' ) ) {
 	/**
 	 * One plan card.
@@ -900,7 +953,11 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			}
 			$h .= '</ul>';
 		}
-		$h .= '</div><div class="dbhc-art">' . db_hc_art( $slug ) . '</div></header>';
+		$h .= '</div><div class="dbhc-photo">' . db_hc_img( $slug, true );
+		foreach ( array_slice( $chips, 0, 2 ) as $i => $c ) {
+			$h .= '<span class="dbhc-float dbhc-float--' . ( $i ? 'b' : 'a' ) . '"><span class="dbhc-ic">' . db_hc_icon( $c, 20 ) . '</span>' . esc_html( $c ) . '</span>';
+		}
+		$h .= '</div></header>';
 
 		// Hub: every product, grouped.
 		if ( 'hub' === $p['kind'] ) {
@@ -981,6 +1038,11 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		}
 
 		$h .= db_hc_sections_html( $slug );
+
+		// Help band with a photo.
+		$h .= '<section class="dbhc-sec dbhc-help"><div class="dbhc-photo dbhc-photo--sm">' . db_hc_img( 'help' ) . '</div><div><p class="dbhc-eye">Real people</p><h2>Not sure which one fits?</h2><p class="dbhc-sub">Tell us what you are building and we will point you to the right plan, and help you move an existing site.</p>'
+			. '<ul class="dbhc-chips"><li>' . db_hc_icon( '=chat', 16 ) . 'Reply within one business day</li><li>' . db_hc_icon( '=refresh', 16 ) . 'Help moving your site</li></ul>'
+			. '<p class="dbhc-cta-row"><a class="dbhc-btn" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Talk to us</a></p></div></section>';
 
 		// Questions.
 		if ( ! empty( $p['faq'] ) ) {
