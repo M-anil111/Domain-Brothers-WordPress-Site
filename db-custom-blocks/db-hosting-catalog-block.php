@@ -702,6 +702,8 @@ if ( ! function_exists( 'db_hc_css' ) ) {
 			. '.db-sales-page .dbhc-cta h2{color:#fff}.db-sales-page .dbhc-cta p{color:#cbd5e1}'
 			. '.db-sales-page .dbhc h3.dbhc-group{margin:36px 0 16px;font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}'
 			. '.db-sales-page .dbhc h3.dbhc-tlabel{margin:28px 0 14px;font-size:22px}'
+			. '.db-sales-page .dbhc .dbhc-eye{margin:0 0 16px}.db-sales-page .dbhc .dbhc-from{margin:0 0 24px}.db-sales-page .dbhc .dbhc-fine{margin:22px auto 0}.db-sales-page .dbhc-split .dbhc-sub{margin:0 0 20px}.db-sales-page .dbhc-split .dbhc-body p{margin:0 0 16px}.db-sales-page .dbhc details p{margin:0 0 20px}'
+			. '.db-sales-page .dbhc-cta input[type=search]{border:0!important;box-shadow:none!important;background:none!important;border-radius:999px;margin:0}'
 			. '.dbhc-hero{margin-top:20px;min-height:min(560px,70vh)}'
 			. '@media (max-width:900px){.dbhc-hero{min-height:0}.dbhc-hero,.dbhc-split{grid-template-columns:1fr}.dbhc-art{max-width:420px}.dbhc-sec--band,.dbhc-hero,.dbhc-cta{border-radius:26px}}'
 			. '@media (max-width:520px){.dbhc-cta-row .dbhc-btn{flex:1 1 100%}.dbhc-price{font-size:40px}}'
