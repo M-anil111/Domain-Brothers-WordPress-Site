@@ -46,3 +46,24 @@ Status words: **Built** = code written, offline tests pass, not yet seen in a br
 ## Follow-up after deploy
 
 Run `tools/smoke.sh`, the on-page audit (`python3 tools/onpage-audit.py`), Lighthouse on 14 templates, and Playwright shots at 375, 884 and 1440 of: search, a category page, a service page, a hosting page with a chooser, an e-mail page with the calculator, `/help/`, and the chat widget (open, ask, hand-off).
+
+## Measured on beta after deploy (3.151.2, 7 Dec 2026)
+
+Verified in a browser (Chromium, 375 and 1440 px): help chat answer and hand-off panel, shared hero with photo and trust line (two CSS bugs from the theme's `header img` rule found and fixed in 3.151.1 and 3.151.2), category intro, e-mail seats calculator, control-panel chooser, confetti on "Ask us to register", about page 301. Not yet exercised: the WebP batch converter, Tools > Questions, the request-form links.
+
+Lighthouse, mobile, local Chromium (beta is `noindex`, so the SEO score is capped by that and says nothing about production):
+
+| Page | Performance | Accessibility | Best practices | LCP | TBT |
+|---|---|---|---|---|---|
+| `/` | 85 | 100 | 82 | 2.3 s | 470 ms |
+| `/register-a-domain/?q=coffeeshop` | 95 | 96 | 82 | 2.1 s | 80 ms |
+| `/hosting/shared/` | 97 | 100 | 82 | 2.3 s | 60 ms |
+| `/domain-tools/` | 92 | 100 | 82 | 3.0 s | 120 ms |
+| `/help/` | 92 | 100 | 82 | 2.3 s | 230 ms |
+| `/domain-category/business/` | 97 | 100 | 82 | 2.0 s | 80 ms |
+| `/about-us/` | 96 | 100 | 82 | 2.4 s | 70 ms |
+| `/email/google-workspace/` | 97 | 100 | 82 | 2.0 s | 70 ms |
+
+Seven of eight pages are at 90 or above for performance; the home page (85, total blocking time 470 ms) is below target. Best practices is 82 everywhere, so one shared cause (probably the cookie or third-party scripts) is worth finding. Rank Math scores are not measured: virtual pages have none.
+
+On-page audit (`docs/ONPAGE_AUDIT.md`, 133 pages): one H1, canonical, Open Graph, viewport, image alt and schema pass on all; title length 123/133; internal links 130/133; at least 300 words 109/133; images in WebP, AVIF or SVG 81/133 (rises once the batch converter has run); 48 pages still have no focus keyword; keyword in the H1 only 34/85, the weakest check.
