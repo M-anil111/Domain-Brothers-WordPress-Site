@@ -37,7 +37,7 @@ foreach ( $pages as $slug => $p ) {
 	foreach ( $seo[ $slug ]['related'] ?? array() as $r ) {
 		check( isset( $pages[ $r ] ), "$slug: related page $r exists" );
 	}
-	check( substr_count( db_hc_body( $slug ), '<h1' ) === 0, "$slug: body has no extra h1" );
+	check( substr_count( db_hc_body( $slug ), '<h1' ) === 1, "$slug: body has exactly one h1 (its own header)" );
 }
 echo $GLOBALS['fails'] ? "\n{$GLOBALS['fails']} failed\n" : "\nall passed\n";
 exit( $GLOBALS['fails'] ? 1 : 0 );

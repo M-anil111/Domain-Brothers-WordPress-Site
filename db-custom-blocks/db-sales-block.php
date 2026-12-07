@@ -766,12 +766,16 @@ if ( ! function_exists( 'db_sales_render' ) ) {
 		echo '<nav class="db-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="' . esc_url( home_url( '/' ) ) . '">Home</a></li><li><span aria-current="page">' . esc_html( $crumb ) . '</span></li></ol></nav>';
 		// The first lead paragraph moves into a hero header with the title.
 		$lead = '';
-		if ( preg_match( '#^(.*?)<p class="db-sales-lead">(.*?)</p>#s', $body, $lm ) && strlen( $lm[1] ) < 2000 && false === strpos( $lm[1], '<form' ) ) {
+		// A page that draws its own header (with the h1) starts its body with this marker.
+		$own_hero = 0 === strpos( $body, '<!--dbs-own-hero-->' );
+		if ( ! $own_hero && preg_match( '#^(.*?)<p class="db-sales-lead">(.*?)</p>#s', $body, $lm ) && strlen( $lm[1] ) < 2000 && false === strpos( $lm[1], '<form' ) ) {
 			$lead = $lm[2];
 			$body = $lm[1] . substr( $body, strlen( $lm[0] ) );
 		}
 		$eyebrow = array( 'Find a domain' => 'Domain finder', 'Collections' => 'Curated lists', 'Trust center' => 'Security and payments', 'Payment plans' => 'Pay over time' );
-		if ( 'Trust center' === $crumb ) { // has its own illustrated header
+		if ( $own_hero ) {
+			$body = substr( $body, 19 );
+		} elseif ( 'Trust center' === $crumb ) { // has its own illustrated header
 			echo '<h1 class="page-title">' . esc_html( $title ) . '</h1>';
 		} else echo '<header class="dbs2-hero"><p class="dbs2-eyebrow">' . esc_html( isset( $eyebrow[ $crumb ] ) ? $eyebrow[ $crumb ] : 'Domain Brothers' ) . '</p><h1 class="dbs2-title">' . esc_html( $title ) . '</h1>' . ( '' !== $lead ? '<p class="dbs2-lead">' . wp_kses( $lead, array( 'a' => array( 'href' => array() ), 'strong' => array() ) ) . '</p>' : '' ) . '</header>';
 		echo db_sales_css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
