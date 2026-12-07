@@ -42,6 +42,27 @@ if ( ! function_exists( 'db_catintro_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_catintro_fix_h1' ) ) {
+	/**
+	 * The theme prints "Business Names - 76 Domains" as the H1 of a category. Say "Business Domains for Sale" instead,
+	 * the phrase the page's title and intro use. Pure: tested offline. Anything that does not look like the theme's H1 is left alone.
+	 */
+	function db_catintro_fix_h1( $html ) {
+		return preg_replace( '#(<h1 class="page-title"[^>]*>)\s*([^<]*?) Names &mdash; #u', '$1$2 Domains for Sale &mdash; ', (string) $html, 1 );
+	}
+}
+
+add_action(
+	'template_redirect',
+	function () {
+		if ( is_admin() || ! is_tax( 'domain_category' ) ) {
+			return;
+		}
+		ob_start( 'db_catintro_fix_h1' );
+	},
+	50
+);
+
 add_action(
 	'loop_start',
 	function ( $query ) {

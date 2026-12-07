@@ -15,5 +15,8 @@ check( 'links to related categories', false !== strpos( $h, '/domain-category/bu
 check( 'links to payment plan help and request form', false !== strpos( $h, '/help/buying-and-payment-plans/' ) && false !== strpos( $h, '/request/build-this-domain/' ) );
 $words = str_word_count( strip_tags( $h ) );
 check( "between 100 and 220 words ($words)", $words >= 100 && $words <= 220 );
+$in = '<header><h1 class="page-title" style="margin-left: 100px;">Business Names &mdash; <span>76 Domains</span></h1></header>';
+check( 'theme H1 rewritten', false !== strpos( db_catintro_fix_h1( $in ), '>Business Domains for Sale &mdash; <span>76 Domains</span>' ) );
+check( 'other H1 untouched', '<h1>Our Names &mdash; x</h1>' === db_catintro_fix_h1( '<h1>Our Names &mdash; x</h1>' ) );
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
