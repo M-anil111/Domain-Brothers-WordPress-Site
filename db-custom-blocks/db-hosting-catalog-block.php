@@ -499,7 +499,12 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 					array( 'RAID 6 storage', 'Two parity blocks for data protection and speed.' ),
 					array( 'Strong isolation', 'KVM with SELinux and sVirt keeps virtual servers separate and secure.' ),
 				) ),
-				array( 'Control panels', 'list', array( 'Webuzo: simple app management with Softaculous, from $3.05 a month', 'DirectAdmin', 'cPanel', 'Plesk' ) ),
+				array( 'Choose your control panel', 'os', array(
+					array( 'Webuzo', 'webuzo', 'Simple app management with one-click installs through Softaculous, from $3.05 a month. A light, friendly panel for one or a few sites.' ),
+					array( 'cPanel', 'cpanel', 'The best-known hosting panel, with WHM for managing many accounts. Pick it when you resell hosting or follow guides written for cPanel.' ),
+					array( 'DirectAdmin', 'directadmin', 'A fast, light panel that uses little memory, so more of your server goes to your sites.' ),
+					array( 'Plesk', 'plesk', 'A polished panel with strong tools for WordPress and for agencies that manage many client sites.' ),
+				), 'The panel is installed when your server is set up. Tell us your choice when you order, or ask us which fits.' ),
 			),
 			'servers/windows-vps' => array(
 				array( 'Why a Windows VPS', 'cards', array(
@@ -511,6 +516,11 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 					array( 'Secure and steady', 'Regular updates, a firewall and full administrator control.' ),
 				) ),
 				array( 'What you can do with it', 'list', array( 'Host your website or blog', 'Run an online store', 'Host applications', 'Remote desktop access', 'Secure data storage', 'Team collaboration', 'Backup and recovery', 'Run CRM software' ) ),
+				array( 'Choose your Windows Server', 'os', array(
+					array( 'Windows Server 2019', 'windows', 'A mature release that many business applications were built and tested on. Choose it when your software vendor names this version.' ),
+					array( 'Windows Server 2022', 'windows', 'A widely used release with modern security defaults. A good all-round choice for new .NET and SQL Server projects.' ),
+					array( 'Windows Server 2025', 'windows', 'The newest release. Choose it for a new project that will run for years and has no older version requirement.' ),
+				), 'The version is set when your server is provisioned. Tell us your choice when you order.' ),
 				array( 'Plesk add-on prices', 'table', array(
 					array( 'Edition', 'Per month' ),
 					array( 'Web Admin', '$14.00' ),
@@ -522,6 +532,12 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 			'servers/dedicated' => array(
 				array( 'What dedicated servers are used for', 'list', array( 'Website hosting', 'eCommerce platforms', 'Database management', 'ERP systems', 'Application hosting', 'Media streaming', 'Data analytics software', 'Data storage', 'IoT back-end infrastructure', 'Machine learning' ) ),
 				array( 'Self-managed, with help', 'list', array( 'Server provisioning and setup', 'Hardware-related fixes', 'Control panel installation', 'Server resource upgrades', 'Security firewall setup', 'Standard support' ) ),
+				array( 'Choose your control panel', 'os', array(
+					array( 'cPanel', 'cpanel', 'The best-known hosting panel, with WHM for managing many accounts. Pick it when you resell hosting or follow guides written for cPanel.' ),
+					array( 'DirectAdmin', 'directadmin', 'A fast, light panel that uses little memory, so more of your server goes to your sites.' ),
+					array( 'Plesk', 'plesk', 'A polished panel with strong tools for WordPress and for agencies that manage many client sites.' ),
+					array( 'Webuzo', 'webuzo', 'Simple app management with one-click installs through Softaculous. A light, friendly panel for a few sites.' ),
+				), 'The panel is installed when your server is set up. Tell us your choice when you order, or ask us which fits.' ),
 				array( 'Built for performance', 'cards', array(
 					array( 'Bare metal', 'Dedicated resources for your workload.' ),
 					array( 'Xeon processors', 'Strong CPUs for demanding tasks.' ),
@@ -532,6 +548,7 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 				) ),
 			),
 			'email/google-workspace' => array(
+				array( 'Work out your monthly price', 'seats' ),
 				array( 'Compare the plans', 'table', array(
 					array( '', 'Starter', 'Standard', 'Plus', 'Enterprise' ),
 					array( 'Storage per user', '30 GB', '2 TB', '5 TB', '5 TB, more on request' ),
@@ -547,6 +564,7 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 				) ),
 			),
 			'email/microsoft-365' => array(
+				array( 'Work out your monthly price', 'seats' ),
 				array( 'Compare the plans', 'table', array(
 					array( '', 'Business Basic', 'Business Standard', 'Business Premium' ),
 					array( 'Users', '1 to 300', '1 to 300', '1 to 300' ),
@@ -902,6 +920,7 @@ if ( ! function_exists( 'db_hc_css' ) ) {
 			. '.db-sales-page .dbhc-split .dbhc-body p.dbhc-src{font-size:15.5px;color:var(--mute)}.dbhc-src a{color:#0f5a63;font-weight:600;text-decoration:underline;text-underline-offset:3px}'
 			. '.dbhc-logo{display:block;width:auto;height:auto;max-width:100%;flex:none}.dbhc-lg{display:inline-flex;gap:6px;flex:none;align-items:center}.dbhc-lg .dbhc-logo{width:26px;height:26px}.dbhc-card li.has-logo,.dbhc-checks li.has-logo{align-items:center}.dbhc-chips .dbhc-logo{width:16px;height:16px}'
 			. '.dbhc-ic.is-logo{background:#fff!important;box-shadow:inset 0 0 0 1px var(--line)}.dbhc-ic .dbhc-logo{width:26px;height:26px}'
+			. '.dbhc-calc{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;padding:20px 22px;border-radius:20px;background:#fff;border:2px solid var(--line)}.dbhc-calc label{display:grid;gap:6px;font-weight:600}.dbhc-calc select,.dbhc-calc input{min-height:44px;padding:0 12px;border:1px solid #b9c8dd;border-radius:10px;font:inherit;background:#fff;color:inherit}.dbhc-calc-out{margin:0;font-size:18px;flex:1 1 220px}'
 			. '.dbhc-os{display:grid;gap:18px}.dbhc-os-in{position:absolute;opacity:0;pointer-events:none}.dbhc-os-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}'
 			. '.dbhc-os-tab{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:20px;background:#fff;border:2px solid var(--line);cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s;font-size:18px;color:var(--ink)}.dbhc-os-tab:hover{transform:translateY(-2px);border-color:#c8d0dc}'
 			. '.dbhc-os-tab .dbhc-logo{width:40px;height:40px}.dbhc-os-panel{display:none;padding:22px 24px;border-radius:20px;background:#fff;border:1px solid var(--line)}.dbhc-os-panel p{margin:0 0 6px;font-size:17px}.db-sales-page .dbhc-os-panel p.dbhc-os-note{font-size:14.5px;color:var(--mute);margin:8px 0 0}'
@@ -965,8 +984,16 @@ if ( ! function_exists( 'db_hc_sections_html' ) ) {
 				}
 				$h .= '</ol>';
 			} elseif ( 'os' === $sec[1] ) {
-				$uid = 'dbhc-os0';
-				$h  .= '<div class="dbhc-os" role="radiogroup" aria-label="' . esc_attr( $sec[0] ) . '">';
+				$os_n = isset( $os_n ) ? $os_n + 1 : 0; // one id per chooser on the page
+				$uid  = 'dbhc-os' . $os_n;
+				$note = isset( $sec[3] ) ? (string) $sec[3] : 'You choose the system when you order a plan, and can reinstall with another one later.';
+				$css  = '';
+				foreach ( $sec[2] as $i => $o ) {
+					$css .= '#' . $uid . '-' . $i . ':checked~.dbhc-os-tabs label[for=' . $uid . '-' . $i . ']{border-color:#0b1220;box-shadow:0 14px 30px -18px rgba(11,18,32,.5)}'
+						. '#' . $uid . '-' . $i . ':checked~.dbhc-os-panels .dbhc-os-panel--' . $i . '{display:block}'
+						. '#' . $uid . '-' . $i . ':focus-visible~.dbhc-os-tabs label[for=' . $uid . '-' . $i . ']{outline:3px solid #7aa300;outline-offset:3px}';
+				}
+				$h .= '<style>' . $css . '</style><div class="dbhc-os" role="radiogroup" aria-label="' . esc_attr( $sec[0] ) . '">';
 				foreach ( $sec[2] as $i => $o ) {
 					$h .= '<input class="dbhc-os-in" type="radio" name="' . $uid . '" id="' . $uid . '-' . $i . '"' . ( 0 === $i ? ' checked' : '' ) . '>';
 				}
@@ -976,9 +1003,28 @@ if ( ! function_exists( 'db_hc_sections_html' ) ) {
 				}
 				$h .= '</div><div class="dbhc-os-panels" aria-live="polite">';
 				foreach ( $sec[2] as $i => $o ) {
-					$h .= '<div class="dbhc-os-panel dbhc-os-panel--' . $i . '"><p><b>' . esc_html( $o[0] ) . '</b> ' . esc_html( $o[2] ) . '</p><p class="dbhc-os-note">You choose the system when you order a plan, and can reinstall with another one later.</p></div>';
+					$h .= '<div class="dbhc-os-panel dbhc-os-panel--' . $i . '"><p><b>' . esc_html( $o[0] ) . '</b> ' . esc_html( $o[2] ) . '</p><p class="dbhc-os-note">' . esc_html( $note ) . '</p></div>';
 				}
 				$h .= '</div></div>';
+			} elseif ( 'seats' === $sec[1] ) {
+				// Seats calculator: price per user comes from this page's plan cards, so it can never disagree with them.
+				$page  = db_hc_pages()[ $slug ] ?? array();
+				$opts  = array();
+				foreach ( (array) ( $page['cards'] ?? array() ) as $card ) {
+					if ( preg_match( '/^\$(\d+(?:\.\d+)?)$/', (string) $card[1], $pm ) ) {
+						$opts[] = array( (string) $card[0], (float) $pm[1] );
+					}
+				}
+				if ( $opts ) {
+					$h .= '<form class="dbhc-calc" onsubmit="return false" aria-label="' . esc_attr( $sec[0] ) . '"><label>Plan <select class="dbhc-calc-plan">';
+					foreach ( $opts as $o ) {
+						$h .= '<option value="' . esc_attr( (string) $o[1] ) . '">' . esc_html( $o[0] ) . ' ($' . esc_html( number_format( $o[1], 2 ) ) . ' per user)</option>';
+					}
+					$h .= '</select></label><label>Users <input class="dbhc-calc-n" type="number" min="1" max="300" value="5" inputmode="numeric"></label>'
+						. '<p class="dbhc-calc-out" aria-live="polite">5 users: <b>$' . esc_html( number_format( $opts[0][1] * 5, 2 ) ) . '</b> a month</p></form>'
+						. '<p class="dbhc-os-note">' . esc_html( (string) ( $sec[2] ?? 'Based on the price shown on the plan. Introductory pricing and taxes can differ; we confirm the exact total before you order.' ) ) . '</p>'
+						. '<script data-no-delay>(function(){var f=document.currentScript.previousElementSibling.previousElementSibling;if(!f){return;}var p=f.querySelector(".dbhc-calc-plan"),n=f.querySelector(".dbhc-calc-n"),o=f.querySelector(".dbhc-calc-out");function u(){var c=Math.max(1,Math.min(300,parseInt(n.value,10)||1));o.innerHTML=c+(c===1?" user":" users")+": <b>$"+(c*parseFloat(p.value)).toFixed(2)+"</b> a month";}p.addEventListener("change",u);n.addEventListener("input",u);})();</script>';
+				}
 			} elseif ( 'list' === $sec[1] ) {
 				$h .= '<ul class="dbhc-checks">' . db_hc_checks_html( $sec[2] ) . '</ul>';
 			} elseif ( 'table' === $sec[1] ) {
