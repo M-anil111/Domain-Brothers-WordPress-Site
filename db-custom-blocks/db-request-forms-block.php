@@ -100,6 +100,16 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 					array( 'notes', 'textarea', 'Anything we should know', false ),
 				),
 			),
+			'question'          => array(
+				'title'   => 'Ask a question',
+				'lead'    => 'Not in the Help Center? Ask us. A person answers by e-mail within one business day, and good questions become new answers there.',
+				'subject' => 'Question for the Help Center',
+				'image'   => 'hosting-plans',
+				'fields'  => array(
+					array( 'topic', 'select', 'What is it about?', true, array( 'Domains and names', 'Premium domains', 'Payment plans and billing', 'Transfers and EPP codes', 'DNS and name servers', 'Hosting, VPS or servers', 'E-mail or SSL', 'My account', 'Something else' ) ),
+					array( 'notes', 'textarea', 'Your question', true, array(), 'Be as specific as you can' ),
+				),
+			),
 			'partnership'       => array(
 				'title'   => 'Work with Domain Brothers',
 				'lead'    => 'Agencies, resellers, affiliates and press: tell us who you are and what you have in mind.',
