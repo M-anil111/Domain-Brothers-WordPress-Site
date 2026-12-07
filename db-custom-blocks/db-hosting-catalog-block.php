@@ -549,7 +549,7 @@ if ( ! function_exists( 'db_hc_icon' ) ) {
 				'refresh' => 'backup|migrat|restore|renew|recover|update|maintenance',
 				'window'  => 'windows|asp\.net|\.net|mssql|microsoft',
 				'panel'   => 'panel|plesk|cpanel|webuzo|directadmin|dashboard|wordpress|website builder|layout',
-				'cart'    => 'store|ecommerce|woocommerce|cart|sell|checkout|payment|shop',
+				'cart'    => 'store|ecommerce|woocommerce|cart|\\bsell|checkout|payment|shop',
 				'tag'     => 'pric|pocket|budget|cheap|deal|saving|cost|afford|spend',
 				'bolt'    => 'nvme|fast|speed|quick|litespeed|performance|instant|latency|load|http\/2',
 				'chart'   => 'uptime|seo|rank|statistic|analytic|traffic|grow|scal|visits|overselling',
