@@ -464,7 +464,11 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 					array( 'Agencies and multi-site managers', 'Host several client websites, run reseller hosting with WHM and cPanel, and keep client backups together.' ),
 					array( 'Demanding applications', 'Trading bots, AI tools, VPN hosting, automation tools and custom server applications.' ),
 				) ),
-				array( 'Choose your Linux', 'list', array( 'Ubuntu', 'CentOS', 'AlmaLinux' ) ),
+				array( 'Choose your Linux', 'os', array(
+					array( 'Ubuntu', 'ubuntu', 'The most widely used server Linux. Large community, frequent updates and the newest software. A good first choice for websites, apps and developer tools.' ),
+					array( 'CentOS', 'centos', 'A stable, enterprise-style Linux that changes slowly. Pick it when you follow guides written for Red Hat family systems or run older software.' ),
+					array( 'AlmaLinux', 'almalinux', 'A free, community-run Red Hat compatible Linux built for long-term stability. A good fit for production sites and control panels such as cPanel.' ),
+				) ),
 				array( 'Everything a high-performance VPS needs', 'cards', array(
 					array( 'Instant setup', 'Your VPS is ready in minutes.' ),
 					array( 'No resource overselling', 'Your resources are reserved for you.' ),
@@ -652,6 +656,87 @@ if ( ! function_exists( 'db_hc_icon' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_hc_logo_map' ) ) {
+	/** Brand word (regex) => logo file in assets/logos/. Marks only name the product they sit next to. */
+	function db_hc_logo_map() {
+		return array(
+			'ubuntu'         => 'ubuntu',
+			'centos'         => 'centos',
+			'almalinux'      => 'almalinux',
+			'debian'         => 'debian',
+			'rocky'          => 'rockylinux',
+			'cpanel'         => 'cpanel',
+			'plesk'          => 'plesk',
+			'woocommerce'    => 'woocommerce',
+			'wordpress'      => 'wordpress',
+			'windows'        => 'windows',
+			'microsoft'      => 'microsoft',
+			'gmail'          => 'gmail',
+			'google drive'   => 'googledrive',
+			'meet'           => 'googlemeet',
+			'google calendar' => 'googlecalendar',
+			'gemini'         => 'googlegemini',
+			'google workspace' => 'gmail',
+			'\.net'          => 'dotnet',
+			'asp\.net'       => 'dotnet',
+			'php'            => 'php',
+			'mysql'          => 'mysql',
+			'mariadb'        => 'mariadb',
+			'nginx'          => 'nginx',
+			'docker'         => 'docker',
+			'node\.?js'      => 'nodedotjs',
+			'python'         => 'python',
+			'laravel'        => 'laravel',
+			'git\b'          => 'git',
+			'kubernetes'     => 'kubernetes',
+			"let's encrypt"  => 'letsencrypt',
+			'openssl'        => 'openssl',
+			'cloudflare'     => 'cloudflare',
+			'stripe'         => 'stripe',
+			'paypal'         => 'paypal',
+			'visa'           => 'visa',
+			'mastercard'     => 'mastercard',
+		);
+	}
+}
+
+if ( ! function_exists( 'db_hc_logos_in' ) ) {
+	/**
+	 * Logo keys for the brands named in a text (each file once, in order of appearance).
+	 *
+	 * @param string $text Label or sentence.
+	 * @param int    $max  Most logos to return.
+	 * @return string[]
+	 */
+	function db_hc_logos_in( $text, $max = 3 ) {
+		$t   = strtolower( (string) $text );
+		$hit = array();
+		foreach ( db_hc_logo_map() as $re => $file ) {
+			if ( preg_match( '#' . str_replace( '#', '\#', $re ) . '#', $t, $m, PREG_OFFSET_CAPTURE ) ) {
+				$hit[ $file ] = min( $hit[ $file ] ?? PHP_INT_MAX, $m[0][1] );
+			}
+		}
+		asort( $hit );
+		return array_slice( array_keys( $hit ), 0, $max );
+	}
+}
+
+if ( ! function_exists( 'db_hc_logo' ) ) {
+	/** A bundled brand mark as an image (decorative: the product name is written next to it). */
+	function db_hc_logo( $file, $size = 26 ) {
+		$base = function_exists( 'plugins_url' ) ? plugins_url( 'assets/logos/', __FILE__ ) : '/assets/logos/';
+		return '<img class="dbhc-logo" src="' . esc_url( $base . $file . '.svg' ) . '" alt="" width="' . (int) $size . '" height="' . (int) $size . '" loading="lazy" decoding="async">';
+	}
+}
+
+if ( ! function_exists( 'db_hc_mark' ) ) {
+	/** The brand logo when the text names a brand we have a mark for, else the line icon. */
+	function db_hc_mark( $text, $size = 24 ) {
+		$l = db_hc_logos_in( $text, 1 );
+		return $l ? db_hc_logo( $l[0], $size ) : db_hc_icon( $text, $size );
+	}
+}
+
 if ( ! function_exists( 'db_hc_hero' ) ) {
 	/**
 	 * Short headline and highlight chips per page (facts already on the page).
@@ -778,6 +863,20 @@ if ( ! function_exists( 'db_hc_css' ) ) {
 			. '.db-sales-page .dbhc .dbhc-eye{margin:0 0 16px}.db-sales-page .dbhc .dbhc-from{margin:0 0 24px}.db-sales-page .dbhc .dbhc-fine{margin:22px auto 0}.db-sales-page .dbhc-split .dbhc-sub{margin:0 0 20px}.db-sales-page .dbhc-split .dbhc-body p{margin:0 0 16px}.db-sales-page .dbhc details p{margin:0 0 20px}'
 			. '.db-sales-page .dbhc-cta input[type=search]{border:0!important;box-shadow:none!important;background:none!important;border-radius:999px;margin:0}'
 			. '.db-sales-page .dbhc-split .dbhc-body p.dbhc-src{font-size:15.5px;color:var(--mute)}.dbhc-src a{color:#0f5a63;font-weight:600;text-decoration:underline;text-underline-offset:3px}'
+			. '.dbhc-logo{display:block;width:auto;height:auto;max-width:100%;flex:none}.dbhc-lg{display:inline-flex;gap:6px;flex:none;align-items:center}.dbhc-lg .dbhc-logo{width:26px;height:26px}.dbhc-card li.has-logo,.dbhc-checks li.has-logo{align-items:center}.dbhc-chips .dbhc-logo{width:16px;height:16px}'
+			. '.dbhc-ic.is-logo{background:#fff!important;box-shadow:inset 0 0 0 1px var(--line)}.dbhc-ic .dbhc-logo{width:26px;height:26px}'
+			. '.dbhc-os{display:grid;gap:18px}.dbhc-os-in{position:absolute;opacity:0;pointer-events:none}.dbhc-os-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}'
+			. '.dbhc-os-tab{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:20px;background:#fff;border:2px solid var(--line);cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s;font-size:18px;color:var(--ink)}.dbhc-os-tab:hover{transform:translateY(-2px);border-color:#c8d0dc}'
+			. '.dbhc-os-tab .dbhc-logo{width:40px;height:40px}.dbhc-os-panel{display:none;padding:22px 24px;border-radius:20px;background:#fff;border:1px solid var(--line)}.dbhc-os-panel p{margin:0 0 6px;font-size:17px}.db-sales-page .dbhc-os-panel p.dbhc-os-note{font-size:14.5px;color:var(--mute);margin:8px 0 0}'
+			. '#dbhc-os0-0:checked~.dbhc-os-tabs label[for=dbhc-os0-0],#dbhc-os0-1:checked~.dbhc-os-tabs label[for=dbhc-os0-1],#dbhc-os0-2:checked~.dbhc-os-tabs label[for=dbhc-os0-2]{border-color:#0b1220;box-shadow:0 14px 30px -18px rgba(11,18,32,.5)}'
+			. '.dbhc-os-in:focus-visible+*{outline:0}.dbhc-os-in:nth-of-type(1):focus-visible~.dbhc-os-tabs .dbhc-os-tab:nth-child(1),.dbhc-os-in:nth-of-type(2):focus-visible~.dbhc-os-tabs .dbhc-os-tab:nth-child(2),.dbhc-os-in:nth-of-type(3):focus-visible~.dbhc-os-tabs .dbhc-os-tab:nth-child(3){outline:3px solid #7aa300;outline-offset:3px}'
+			. '#dbhc-os0-0:checked~.dbhc-os-panels .dbhc-os-panel--0,#dbhc-os0-1:checked~.dbhc-os-panels .dbhc-os-panel--1,#dbhc-os0-2:checked~.dbhc-os-panels .dbhc-os-panel--2{display:block}'
+			. '@keyframes dbhc-rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}@keyframes dbhc-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes dbhc-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(18px,-14px)}}'
+			. '.dbhc-hero>div:first-child>*{animation:dbhc-rise .7s cubic-bezier(.2,.7,.2,1) both}.dbhc-hero>div:first-child>*:nth-child(2){animation-delay:.07s}.dbhc-hero>div:first-child>*:nth-child(3){animation-delay:.14s}.dbhc-hero>div:first-child>*:nth-child(4){animation-delay:.21s}.dbhc-hero>div:first-child>*:nth-child(5){animation-delay:.28s}.dbhc-hero>div:first-child>*:nth-child(6){animation-delay:.35s}.dbhc-hero>div:first-child>*:nth-child(7){animation-delay:.42s}'
+			. '.dbhc-hero .dbhc-photo{animation:dbhc-rise .9s .15s cubic-bezier(.2,.7,.2,1) both;transform-style:preserve-3d;perspective:900px}.dbhc-hero .dbhc-photo img{transition:transform .25s ease-out;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg));will-change:transform}'
+			. '.dbhc-float{animation:dbhc-float 5s ease-in-out infinite;transition:translate .25s ease-out;translate:var(--fx,0) var(--fy,0)}.dbhc-float--b{animation-delay:-2.4s}'
+			. '.dbhc-hero:before,.dbhc-hero:after{content:"";position:absolute;border-radius:50%;pointer-events:none;filter:blur(40px);animation:dbhc-drift 14s ease-in-out infinite}.dbhc-hero:before{width:320px;height:320px;right:-80px;top:-100px;background:rgba(181,230,29,.35)}.dbhc-hero:after{width:280px;height:280px;left:-60px;bottom:-110px;background:rgba(23,112,122,.22);animation-delay:-6s}.dbhc-hero>*{position:relative;z-index:1}'
+			. '@media (prefers-reduced-motion:reduce){.dbhc-hero *,.dbhc-hero:before,.dbhc-hero:after,.dbhc-hero .dbhc-photo{animation:none!important}.dbhc-hero .dbhc-photo img,.dbhc-float{transition:none;transform:none;translate:none}}'
 			. '.dbhc-hero{margin-top:20px;min-height:min(560px,70vh);position:relative;overflow:hidden;background:radial-gradient(60% 80% at 100% 0%,rgba(181,230,29,.28) 0%,rgba(181,230,29,0) 60%),radial-gradient(50% 70% at 0% 100%,rgba(23,112,122,.16) 0%,rgba(23,112,122,0) 60%),linear-gradient(135deg,#f7fbea 0%,#eef3ff 55%,#e6f6f3 100%)}'
 			. '.dbhc-photo{position:relative;margin:0}.db-sales-page .dbhc-photo img{display:block;width:100%;max-width:none;max-height:none;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:32px;box-shadow:0 40px 70px -30px rgba(11,18,32,.5),0 0 0 1px rgba(11,18,32,.06)}'
 			. '.dbhc-float{position:absolute;display:inline-flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:18px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 18px 40px -16px rgba(11,18,32,.45);font-weight:700;font-size:15px;color:#0b1220;line-height:1.2}'
@@ -797,7 +896,13 @@ if ( ! function_exists( 'db_hc_checks_html' ) ) {
 	function db_hc_checks_html( array $items ) {
 		$h = '';
 		foreach ( $items as $t ) {
-			$h .= '<li><span class="dbhc-ck">' . db_hc_icon( '=check', 13 ) . '</span><span>' . esc_html( (string) $t ) . '</span></li>';
+			$logos = db_hc_logos_in( (string) $t, 3 );
+			if ( $logos ) {
+				$mark = '<span class="dbhc-lg">' . implode( '', array_map( 'db_hc_logo', $logos ) ) . '</span>';
+			} else {
+				$mark = '<span class="dbhc-ck">' . db_hc_icon( '=check', 13 ) . '</span>';
+			}
+			$h .= '<li' . ( $logos ? ' class="has-logo"' : '' ) . '>' . $mark . '<span>' . esc_html( (string) $t ) . '</span></li>';
 		}
 		return $h;
 	}
@@ -812,7 +917,7 @@ if ( ! function_exists( 'db_hc_sections_html' ) ) {
 			if ( 'cards' === $sec[1] ) {
 				$h .= '<ul class="dbhc-tiles">';
 				foreach ( $sec[2] as $c ) {
-					$h .= '<li class="dbhc-tile"><span class="dbhc-ic">' . db_hc_icon( $c[0] . ' ' . $c[1] ) . '</span><b>' . esc_html( $c[0] ) . '</b><span class="dbhc-tx">' . esc_html( $c[1] ) . '</span></li>';
+					$h .= '<li class="dbhc-tile"><span class="dbhc-ic' . ( db_hc_logos_in( $c[0] . ' ' . $c[1], 1 ) ? ' is-logo' : '' ) . '">' . db_hc_mark( $c[0] . ' ' . $c[1] ) . '</span><b>' . esc_html( $c[0] ) . '</b><span class="dbhc-tx">' . esc_html( $c[1] ) . '</span></li>';
 				}
 				$h .= '</ul>';
 			} elseif ( 'steps' === $sec[1] ) {
@@ -822,6 +927,21 @@ if ( ! function_exists( 'db_hc_sections_html' ) ) {
 					$h    .= 2 === count( $parts ) ? '<li><b>' . esc_html( $parts[0] ) . '</b><span>' . esc_html( ucfirst( $parts[1] ) ) . '</span></li>' : '<li><span>' . esc_html( (string) $t ) . '</span></li>';
 				}
 				$h .= '</ol>';
+			} elseif ( 'os' === $sec[1] ) {
+				$uid = 'dbhc-os0';
+				$h  .= '<div class="dbhc-os" role="radiogroup" aria-label="' . esc_attr( $sec[0] ) . '">';
+				foreach ( $sec[2] as $i => $o ) {
+					$h .= '<input class="dbhc-os-in" type="radio" name="' . $uid . '" id="' . $uid . '-' . $i . '"' . ( 0 === $i ? ' checked' : '' ) . '>';
+				}
+				$h .= '<div class="dbhc-os-tabs">';
+				foreach ( $sec[2] as $i => $o ) {
+					$h .= '<label class="dbhc-os-tab" for="' . $uid . '-' . $i . '">' . db_hc_logo( $o[1], 40 ) . '<b>' . esc_html( $o[0] ) . '</b></label>';
+				}
+				$h .= '</div><div class="dbhc-os-panels" aria-live="polite">';
+				foreach ( $sec[2] as $i => $o ) {
+					$h .= '<div class="dbhc-os-panel dbhc-os-panel--' . $i . '"><p><b>' . esc_html( $o[0] ) . '</b> ' . esc_html( $o[2] ) . '</p><p class="dbhc-os-note">You choose the system when you order a plan, and can reinstall with another one later.</p></div>';
+				}
+				$h .= '</div></div>';
 			} elseif ( 'list' === $sec[1] ) {
 				$h .= '<ul class="dbhc-checks">' . db_hc_checks_html( $sec[2] ) . '</ul>';
 			} elseif ( 'table' === $sec[1] ) {
@@ -1028,7 +1148,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		if ( $chips ) {
 			$h .= '<ul class="dbhc-chips">';
 			foreach ( $chips as $c ) {
-				$h .= '<li>' . db_hc_icon( $c, 16 ) . esc_html( $c ) . '</li>';
+				$h .= '<li>' . db_hc_mark( $c, 16 ) . esc_html( $c ) . '</li>';
 			}
 			$h .= '</ul>';
 		}
@@ -1036,7 +1156,13 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		foreach ( array_slice( $chips, 0, 2 ) as $i => $c ) {
 			$h .= '<span class="dbhc-float dbhc-float--' . ( $i ? 'b' : 'a' ) . '"><span class="dbhc-ic">' . db_hc_icon( $c, 20 ) . '</span>' . esc_html( $c ) . '</span>';
 		}
-		$h .= '</div></section>';
+		$h .= '</div></section>'
+			// Pointer parallax: the photo tilts a little and the labels drift against it. Pointer devices only, never with reduced motion.
+			. '<script>(function(){var h=document.querySelector(".dbhc-hero");if(!h||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches){return;}'
+			. 'var im=h.querySelector(".dbhc-photo img"),fl=h.querySelectorAll(".dbhc-float"),raf=0,px=0,py=0;'
+			. 'function paint(){raf=0;if(im){im.style.setProperty("--ry",(px*7).toFixed(2)+"deg");im.style.setProperty("--rx",(-py*6).toFixed(2)+"deg");}fl.forEach(function(f,i){var k=i?-1:1;f.style.setProperty("--fx",(px*18*k).toFixed(1)+"px");f.style.setProperty("--fy",(py*12*k).toFixed(1)+"px");});}'
+			. 'h.addEventListener("pointermove",function(e){var r=h.getBoundingClientRect();px=(e.clientX-r.left)/r.width-.5;py=(e.clientY-r.top)/r.height-.5;if(!raf){raf=requestAnimationFrame(paint);}});'
+			. 'h.addEventListener("pointerleave",function(){px=py=0;if(!raf){raf=requestAnimationFrame(paint);}});})();</script>';
 
 		// Hub: every product, grouped.
 		if ( 'hub' === $p['kind'] ) {
@@ -1114,7 +1240,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		if ( ! empty( $p['features'] ) ) {
 			$h .= '<section class="dbhc-sec dbhc-sec--band"><div class="dbhc-head"><h2>What is included</h2></div><ul class="dbhc-tiles">';
 			foreach ( $p['features'] as $f ) {
-				$h .= '<li class="dbhc-tile"><span class="dbhc-ic">' . db_hc_icon( $f ) . '</span><b>' . esc_html( $f ) . '</b></li>';
+				$h .= '<li class="dbhc-tile"><span class="dbhc-ic' . ( db_hc_logos_in( $f, 1 ) ? ' is-logo' : '' ) . '">' . db_hc_mark( $f ) . '</span><b>' . esc_html( $f ) . '</b></li>';
 			}
 			$h .= '</ul></section>';
 		}

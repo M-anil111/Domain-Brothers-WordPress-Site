@@ -642,11 +642,22 @@ add_action( 'wp_footer', function () {
 		item.classList.toggle('is-open', open);
 		var a = item.querySelector('.db-hd-top'); if (a) { a.setAttribute('aria-expanded', open ? 'true' : 'false'); }
 	}
+	var lastScroll = 0;
 	function closeAll(except) { items.forEach(function (it) { if (it !== except) { set(it, false); } }); }
 	items.forEach(function (item) {
 		var top = item.querySelector('.db-hd-top'), timer;
-		item.addEventListener('mouseenter', function () { clearTimeout(timer); if (!item.classList.contains('is-dismissed')) { closeAll(item); set(item, true); } });
-		item.addEventListener('mouseleave', function () { item.classList.remove('is-dismissed'); timer = setTimeout(function () { set(item, false); }, 140); });
+		// Hover intent: a panel opens only when the pointer stays on its label for a moment, never
+		// because the page scrolled under a resting pointer, and at once when another panel is already open.
+		item.addEventListener('mouseenter', function () {
+			clearTimeout(timer);
+			if (item.classList.contains('is-dismissed') || hd.classList.contains('is-hidden')) { return; }
+			var anyOpen = items.some(function (it) { return it.classList.contains('is-open'); });
+			timer = setTimeout(function () {
+				if (Date.now() - lastScroll < 350 || !item.matches(':hover')) { return; }
+				closeAll(item); set(item, true);
+			}, anyOpen ? 40 : 200);
+		});
+		item.addEventListener('mouseleave', function () { clearTimeout(timer); item.classList.remove('is-dismissed'); timer = setTimeout(function () { set(item, false); }, 220); });
 		// Keyboard: focus alone no longer opens a panel, so Tab moves between the top links instead of
 		// through every panel link (AX-4). Arrow Down or Space opens it and moves into it.
 		top.addEventListener('keydown', function (e) {
@@ -672,8 +683,27 @@ add_action( 'wp_footer', function () {
 	});
 	document.addEventListener('touchstart', function (e) { if (!hd.contains(e.target)) { closeAll(null); } }, { passive: true });
 	// One class change per animation frame, and only when the state flips (it restyled the whole page on every scroll event).
-	var stuck = null, ticking = false;
-	var onScroll = function () { if (ticking) { return; } ticking = true; requestAnimationFrame(function () { ticking = false; var s = window.scrollY > 8; if (s !== stuck) { stuck = s; hd.classList.toggle('is-stuck', s); } }); };
+	var stuck = null, ticking = false, lastY = window.scrollY || 0;
+	var busy = function () { return hd.querySelector('.is-open') || hd.contains(document.activeElement) && document.activeElement.matches('input,button,a') && document.activeElement !== document.body && hd.matches(':focus-within'); };
+	var onScroll = function () {
+		lastScroll = Date.now();
+		if (ticking) { return; }
+		ticking = true;
+		requestAnimationFrame(function () {
+			ticking = false;
+			var y = window.scrollY || 0, s = y > 8;
+			if (s !== stuck) { stuck = s; hd.classList.toggle('is-stuck', s); }
+			// Modern pattern: slide away while reading down, come back on the first scroll up or at the top.
+			var d = y - lastY;
+			if (Math.abs(d) > 6) {
+				if (d > 0 && y > 120 && !busy()) { if (!hd.classList.contains('is-hidden')) { closeAll(null); hd.classList.add('is-hidden'); } }
+				else if (d < 0 || y <= 120) { hd.classList.remove('is-hidden'); }
+				lastY = y;
+			}
+		});
+	};
+	// Keyboard users: focusing anything in the header brings it back.
+	hd.addEventListener('focusin', function () { hd.classList.remove('is-hidden'); });
 	onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
 }());
 </script>
@@ -946,7 +976,9 @@ add_action( 'wp_enqueue_scripts', function () {
 .db-hd { display: none; }
 @media (min-width: 992px) {
 	body.db-ui-active #masthead, body.db-ui-active #db-desktop-nav, body.db-ui-active .db-mnav-toggle { display: none !important; }
-	.db-hd { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 100000; height: 72px; background: rgba(255,255,255,.82); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border-bottom: 1px solid transparent; transition: border-color .2s ease, background .2s ease; }
+	.db-hd { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 100000; height: 72px; background: rgba(255,255,255,.82); -webkit-backdrop-filter: saturate(180%) blur(18px); backdrop-filter: saturate(180%) blur(18px); border-bottom: 1px solid transparent; transition: border-color .2s ease, background .2s ease, transform .3s cubic-bezier(.2,.7,.2,1); }
+	.db-hd.is-hidden { transform: translateY(-101%); }
+	@media (prefers-reduced-motion: reduce) { .db-hd { transition: border-color .2s ease, background .2s ease; } }
 	.db-hd.is-stuck, .db-hd:has(.is-open) { background: rgba(255,255,255,.96); border-bottom-color: rgba(17,24,39,.1); }
 	body.admin-bar .db-hd { top: 32px; }
 	.db-hd-in { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 28px; height: 100%; max-width: 1360px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 40px); }
@@ -959,7 +991,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	.db-hd-top svg { transition: transform .2s ease; opacity: .6; }
 	.db-hd-item.is-open .db-hd-top svg { transform: rotate(180deg); }
 	.db-hd-mega { position: absolute; top: 100%; left: 0; right: 0; visibility: hidden; opacity: 0; transform: translateY(-6px); background: #fff !important; border-bottom: 1px solid rgba(17,24,39,.1); box-shadow: 0 40px 60px -30px rgba(17,24,39,.35); transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; }
-	.db-hd-item.is-open .db-hd-mega, .db-hd-item:hover .db-hd-mega { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+	.db-hd-item.is-open .db-hd-mega { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
 	.db-hd-item.is-dismissed .db-hd-mega { visibility: hidden !important; opacity: 0 !important; }
 	html { scroll-padding-top: 88px; } /* focus and the skip target stay clear of the fixed header (AX-5, AX-6) */
 	html body .db-hd .db-hd-mega-in { background: #fff !important; display: flex; gap: clamp(24px, 4vw, 56px); max-width: 1360px; margin: 0 auto; padding: 34px clamp(20px, 3vw, 40px) 40px; }
@@ -975,7 +1007,7 @@ add_action( 'wp_enqueue_scripts', function () {
 	html body .db-hd .db-hd-ic { flex: none; display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: #eef6f5; color: #0b7a75; font-style: normal; transition: background .15s ease, color .15s ease, transform .15s ease; }
 	html body .db-hd .db-hd-col a:hover .db-hd-ic, html body .db-hd .db-hd-col a:focus-visible .db-hd-ic { background: #0b7a75; color: #fff; transform: scale(1.04); }
 	.db-hd::after { content: ""; position: fixed; left: 0; right: 0; top: 0; height: 100vh; z-index: -1; pointer-events: none; background: rgba(12,20,36,.34); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .2s ease; }
-	.db-hd:has(.db-hd-item.is-open)::after, .db-hd:has(.db-hd-item:hover:not(.is-dismissed))::after { opacity: 1; }
+	.db-hd:has(.db-hd-item.is-open)::after { opacity: 1; }
 	.db-hd-in { position: relative; background: inherit; }
 	.db-hd-col + .db-hd-col { padding-left: clamp(20px, 3vw, 44px); border-left: 1px solid rgba(17,24,39,.08); }
 	.db-hd-card { flex: 0 0 280px; align-self: flex-start; padding: 24px; border-radius: 20px; color: #fff; background: radial-gradient(420px 240px at 100% 0%, rgba(25,179,166,.5) 0%, rgba(25,179,166,0) 65%), #0c1424; }

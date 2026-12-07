@@ -428,24 +428,29 @@ add_action(
 	31
 );
 
-/* Confetti when a name goes into the cart: one short canvas burst on the page that
-   follows the add (?added=). Own code, no library, nothing when reduced motion is set. */
+/* Confetti on the button the visitor clicks (add to cart, ask us to register it): a short burst
+   from the middle of that button, then the page carries on. Own code, no library; nothing when
+   reduced motion is set; a click with a modifier key or on a new-tab link is left alone. */
 add_action(
 	'wp_footer',
 	function () {
-		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-			$ask = ! empty( $_GET['domain'] ) && false !== strpos( $uri, '/acquire-premium-domain/' ); // phpcs:ignore WordPress.Security.NonceVerification
-			if ( is_admin() || ( empty( $_GET['added'] ) && ! $ask ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		if ( is_admin() ) {
 			return;
 		}
 		echo '<script>(function(){if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){return;}'
-			. 'var c=document.createElement("canvas");c.setAttribute("aria-hidden","true");c.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:99999";'
-			. 'document.body.appendChild(c);var x=c.getContext("2d"),d=Math.min(window.devicePixelRatio||1,2),w,h;'
-			. 'function fit(){w=c.width=innerWidth*d;h=c.height=innerHeight*d;}fit();'
-			. 'var cols=["#9bd14b","#0b1f3a","#f5c542","#4f9dfa","#ff6b6b","#ffffff"],p=[],i;'
-			. 'for(i=0;i<90;i++){p.push({x:w/2,y:h*0.35,vx:(Math.random()-0.5)*14*d,vy:(-Math.random()*12-4)*d,s:(Math.random()*6+4)*d,r:Math.random()*6,vr:(Math.random()-0.5)*0.3,c:cols[i%cols.length]});}'
-			. 'var t0=performance.now();function f(t){x.clearRect(0,0,w,h);p.forEach(function(q){q.vy+=0.35*d;q.vx*=0.99;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);x.restore();});'
-			. 'if(t-t0<2600){requestAnimationFrame(f);}else{c.remove();}}requestAnimationFrame(f);})();</script>';
+			. 'var SEL=".dbrw-cart:not(.is-in),.dbrw-ask,.dbdr-bundle-add,.dbdr-link[href*=\"acquire-premium-domain\"]";'
+			. 'function burst(el,done){var r=el.getBoundingClientRect(),c=document.createElement("canvas");c.setAttribute("aria-hidden","true");'
+			. 'c.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000";document.body.appendChild(c);'
+			. 'var x=c.getContext("2d"),d=Math.min(window.devicePixelRatio||1,2),w=c.width=innerWidth*d,h=c.height=innerHeight*d,'
+			. 'ox=(r.left+r.width/2)*d,oy=(r.top+r.height/2)*d,cols=["#b5e61d","#0b1f3a","#f5c542","#4f9dfa","#ff6b6b","#ffffff"],p=[],i;'
+			. 'for(i=0;i<70;i++){var a=Math.random()*Math.PI*2,v=(Math.random()*7+3)*d;p.push({x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3*d,s:(Math.random()*5+3)*d,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[i%cols.length]});}'
+			. 'var t0=performance.now();function f(t){x.clearRect(0,0,w,h);p.forEach(function(q){q.vy+=.3*d;q.vx*=.985;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);x.restore();});'
+			. 'if(t-t0<900){requestAnimationFrame(f);}else{c.remove();}}requestAnimationFrame(f);setTimeout(done,520);}'
+			. 'document.addEventListener("click",function(e){if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey){return;}'
+			. 'var el=e.target.closest&&e.target.closest(SEL);if(!el||el.dataset.dbBurst){return;}'
+			. 'var go;if(el.tagName==="A"){if(el.target&&el.target!=="_self"){return;}go=function(){location.href=el.href;};}'
+			. 'else if(el.form){var f=el.form;go=function(){el.dataset.dbBurst="1";if(f.requestSubmit){f.requestSubmit(el);}else{f.submit();}};}else{return;}'
+			. 'e.preventDefault();burst(el,go);},true);})();</script>';
 	},
 	30
 );
