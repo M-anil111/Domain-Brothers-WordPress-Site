@@ -169,10 +169,9 @@ def main():
         rows.append((u, src, kw, audit(u, body, kw))); print(len(rows), u, file=sys.stderr)
     # keyword used as anchor text on another audited page
     for u, src, kw, r in rows:
-        if kw and "_out" not in r: continue
-        if kw:
-            k = norm(kw); me = u.split("?")[0]
-            r["K-anchor"] = any((me, t) in o.get("_out", set()) or any(x[0].rstrip("/") == me.rstrip("/") and k in x[1] for x in o.get("_out", set())) for uu, _, _, o in rows if uu != u)
+        if kw and "_out" in r:
+            k = norm(kw); me = u.split("?")[0].rstrip("/")
+            r["K-anchor"] = any(x[0].rstrip("/") == me and k in x[1] for uu, _, _, o in rows if uu != u for x in o.get("_out", set()))
     cols = ["K-title", "K-desc", "K-h1", "K-first100", "K-count", "K-anchor", "title<=60", "desc", "one-h1", "heading-order", "og", "canonical", "viewport", "words>=300", "internal>=3", "external", "cta", "img-alt", "img-format", "img-lazy", "schema", "breadcrumb", "faq-schema"]
     out = ["# On-page SEO checklist", "", f"Run against {base} on {time.strftime('%Y-%m-%d')}. `Y` pass, `N` fail, `-` not applicable (no focus keyword set). Domain listings and posts: a sample of {a.sample} each.", ""]
     tot = {c: [0, 0] for c in cols}
