@@ -60,7 +60,7 @@ add_action(
 		}
 		ob_start( 'db_catintro_fix_h1' );
 	},
-	50
+	-500 // early: a hook that draws the page and exits before priority 50 would never be buffered
 );
 
 add_action(
