@@ -335,6 +335,10 @@ if ( ! function_exists( 'db_svt_render' ) ) {
 	 * @return string
 	 */
 	function db_svt_render( $slug, $name, array $c ) {
+		// Questions come from the Help Center when it has enough for this page; the page's own list is the fallback.
+		if ( function_exists( 'db_kb_faq_pairs' ) ) {
+			$c['faqs'] = db_kb_faq_pairs( $slug, $c['faqs'], 8, 5 );
+		}
 		$arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 		$h     = '<div class="dbs" id="dbs-page">';
 		$h    .= '<section class="dbs-hero dbs-full" aria-labelledby="dbs-hero-title"><div class="dbs-wrap"><div class="dbs-hero-copy">'

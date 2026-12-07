@@ -320,6 +320,12 @@ if ( ! function_exists( 'db_dr_page_views' ) ) {
 	 * @return array<int,array{0:string,1:string}>
 	 */
 	function db_dr_namegen_faq() {
+		return function_exists( 'db_kb_faq_pairs' ) ? db_kb_faq_pairs( 'business-name-generator', db_dr_namegen_faq_static() ) : db_dr_namegen_faq_static();
+	}
+}
+
+if ( ! function_exists( 'db_dr_namegen_faq_static' ) ) {
+	function db_dr_namegen_faq_static() {
 		return array(
 			array( 'What makes a good business name?', 'Short, easy to say and spell, and free as a .com. A name people can type after hearing it once saves you marketing money for years.' ),
 			array( 'Should I get the .com?', 'For most businesses, yes: it is the extension people guess first. If it is taken, a premium .com from a marketplace is often worth more than a free name on another extension.' ),

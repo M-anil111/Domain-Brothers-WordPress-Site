@@ -255,6 +255,23 @@ if ( ! function_exists( 'db_kb_css' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_kb_faq_pairs' ) ) {
+	/**
+	 * Questions of a page as plain pairs array( array( question, answer text ), ... ), or the
+	 * fallback when the Help Center has fewer than $min for it. For older renderers that only take text.
+	 */
+	function db_kb_faq_pairs( $page_slug, array $fallback, $n = 8, $min = 3 ) {
+		if ( ! db_kb_has( $page_slug, $min ) ) {
+			return $fallback;
+		}
+		$out = array();
+		foreach ( db_kb_for_page( $page_slug, $n ) as $it ) {
+			$out[] = array( $it['q'], db_kb_text( $it['a'] ) );
+		}
+		return $out ?: $fallback;
+	}
+}
+
 if ( ! function_exists( 'db_kb_faq_html' ) ) {
 	/**
 	 * The questions that belong to a page, as an accordion with ONE FAQPage JSON-LD.

@@ -110,7 +110,10 @@ if ( ! function_exists( 'db_lp_contact_card' ) ) {
 
 if ( ! function_exists( 'db_lp_faq' ) ) {
 	/** Accordion FAQs (no script needed) plus FAQPage structured data with the same text. */
-	function db_lp_faq( $title, array $items, $id ) {
+	function db_lp_faq( $title, array $items, $id, $kb_slug = '' ) {
+		if ( '' !== $kb_slug && function_exists( 'db_kb_has' ) && db_kb_has( $kb_slug, 5 ) ) {
+			return db_kb_faq_html( $kb_slug, 8, $title );
+		}
 		$h  = '<section class="dblp-faq" aria-labelledby="' . esc_attr( $id ) . '"><h2 id="' . esc_attr( $id ) . '">' . esc_html( $title ) . '</h2>';
 		$ld = array();
 		foreach ( $items as $q ) {
@@ -163,7 +166,7 @@ if ( ! function_exists( 'db_acquire_body' ) ) {
 			. db_lp_contact_card( 'Prefer to talk first?', 'Speak to a broker about the name you want before you send anything.', 'Get started: it is free', '#acquire-form' )
 			. '<div class="dblp-card"><h3>What is the best domain for my business?</h3><p>Tell us about your business in the form and a broker suggests names, or browse ideas with our free domain finder.</p><a class="dblp-btn dblp-btn--ghost" href="' . esc_url( home_url( '/find-a-domain/' ) ) . '">Open the domain finder</a></div>'
 			. '</div>';
-		$h .= db_lp_faq( 'Questions about acquiring a domain', db_acquire_faqs(), 'dblp-faq-h' );
+		$h .= db_lp_faq( 'Questions about acquiring a domain', db_acquire_faqs(), 'dblp-faq-h', 'acquire-premium-domain' );
 		return $h . '</div>';
 	}
 }

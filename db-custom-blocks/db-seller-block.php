@@ -1173,7 +1173,7 @@ if ( ! function_exists( 'db_seller_landing_body' ) ) {
 			array( 'Can I list my names elsewhere too?', 'Yes, unless you choose exclusive. Remove a name at any time from your seller page.' ),
 			array( 'Who can sell?', 'Sellers in the United States and Canada, for now. Prices are in US dollars. Every seller, in Canada or the United States, is paid by bank transfer for now. Sellers in the United States can also connect a Stripe account for future payouts.' ),
 			array( 'What if a name sells somewhere else?', 'Choose "I sold it elsewhere" on that name in your seller page and it comes down at once, with no penalty.' ),
-		), 'dbsl-faq' );
+		), 'dbsl-faq', 'sell-your-domains' );
 		$h .= '<div class="dblp-card" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-top:40px"><div><h3 style="margin:0 0 4px">Ready to list?</h3><p style="margin:0">It takes a few minutes. Read the <a href="' . esc_url( home_url( '/seller-agreement/' ) ) . '">seller agreement</a> first.</p></div><a class="dblp-btn" href="' . esc_url( $cta ) . '">Create your seller account</a></div>';
 		return $h . '</div>';
 	}

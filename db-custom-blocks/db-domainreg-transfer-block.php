@@ -105,6 +105,12 @@ if ( ! function_exists( 'db_dr_transfer_rdap' ) ) {
 	 * @return array<int,array{0:string,1:string}>
 	 */
 	function db_dr_transfer_faq() {
+		return function_exists( 'db_kb_faq_pairs' ) ? db_kb_faq_pairs( 'domain-transfer', db_dr_transfer_faq_static() ) : db_dr_transfer_faq_static();
+	}
+}
+
+if ( ! function_exists( 'db_dr_transfer_faq_static' ) ) {
+	function db_dr_transfer_faq_static() {
 		return array(
 			array( 'Will my website or e-mail stop working during the transfer?', 'No. A transfer keeps the name servers and DNS records the name uses today, so your website and e-mail carry on as before. Only the company that registers the name changes.' ),
 			array( 'How long does a transfer take?', 'Usually 5 to 7 days. Your current registrar may e-mail you to approve the transfer; approving it finishes the transfer sooner.' ),

@@ -201,6 +201,12 @@ if ( ! function_exists( 'db_dr_hosting_on' ) ) {
 	 * @return array<int,array{0:string,1:string}>
 	 */
 	function db_dr_hosting_faq() {
+		return function_exists( 'db_kb_faq_pairs' ) ? db_kb_faq_pairs( 'hosting-plans', db_dr_hosting_faq_static() ) : db_dr_hosting_faq_static();
+	}
+}
+
+if ( ! function_exists( 'db_dr_hosting_faq_static' ) ) {
+	function db_dr_hosting_faq_static() {
 		return array(
 			array( 'Do I need a domain to buy hosting?', 'Yes. Each plan is set up for one domain: one you register with us in the same order, or one you already own elsewhere. For a domain registered elsewhere you point its name servers to us after the plan is set up.' ),
 			array( 'How do I renew my hosting?', 'We e-mail an invoice before the next payment date. Pay it from My hosting, or turn on automatic renewal payments and we charge your saved card after e-mailing you first.' ),

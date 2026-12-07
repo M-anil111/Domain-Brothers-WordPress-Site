@@ -71,6 +71,7 @@
 /register-a-domain/
 /register/
 /request/
+/request/build-this-domain/
 /request/domain-bulk-quote/
 /request/email-setup/
 /request/hosting-advice/
