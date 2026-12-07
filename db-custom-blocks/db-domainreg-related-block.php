@@ -310,6 +310,32 @@ if ( ! function_exists( 'db_dr_family_caps' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_protected_brand' ) ) {
+	/**
+	 * True when a typed name is, starts with, contains (long marks) or is one typo away from a very well-known
+	 * brand. We do not invent get-, my- or -pro variations of someone else's mark.
+	 *
+	 * @param string $sld Typed name without extension.
+	 */
+	function db_dr_protected_brand( $sld ) {
+		static $brands = array( 'google', 'amazon', 'apple', 'microsoft', 'facebook', 'instagram', 'whatsapp', 'tiktok', 'youtube', 'netflix', 'nike', 'adidas', 'puma', 'tesla', 'toyota', 'samsung', 'sony', 'cocacola', 'pepsi', 'mcdonalds', 'starbucks', 'walmart', 'paypal', 'stripe', 'mastercard', 'disney', 'spotify', 'airbnb', 'twitter', 'linkedin', 'ebay', 'intel', 'nvidia', 'openai', 'chatgpt', 'anthropic', 'honda', 'mercedes', 'ikea', 'gucci', 'prada', 'rolex', 'lego', 'nintendo', 'playstation', 'xbox', 'godaddy', 'namecheap', 'shopify', 'adobe', 'oracle', 'cisco', 'dell', 'visa', 'uber', 'zoom', 'slack', 'snapchat', 'pinterest', 'reddit', 'tinder', 'costco', 'target', 'ferrari', 'porsche', 'lamborghini', 'chanel', 'hermes', 'louisvuitton', 'cartier' );
+		$n = strtolower( preg_replace( '/[^a-z0-9]/i', '', (string) $sld ) );
+		if ( strlen( $n ) < 3 ) {
+			return false;
+		}
+		foreach ( $brands as $b ) {
+			$lb = strlen( $b );
+			if ( $n === $b || ( $lb >= 4 && 0 === strpos( $n, $b ) ) || ( $lb >= 6 && false !== strpos( $n, $b ) ) ) {
+				return true;
+			}
+			if ( $lb >= 5 && abs( strlen( $n ) - $lb ) <= 1 && levenshtein( $n, $b ) <= 1 ) {
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
 if ( ! function_exists( 'db_dr_idea_families' ) ) {
 	/**
 	 * Recommendation candidates for a taken name, in the order they are checked. Shaped by
@@ -337,6 +363,20 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 		foreach ( array_slice( $other, 0, 8 ) as $t ) {
 			$pairs[] = array( $sld, $t, 'tld' );
 		}
+		// Someone else's well-known mark: only the same name on other extensions, no invented variations.
+		if ( db_dr_protected_brand( $sld ) ) {
+			return db_dr_idea_clean( $pairs, $sld );
+		}
+		$hyphen = false !== strpos( $sld, '-' );
+		$long   = strlen( $sld ) > 20; // get- or -pro on top would make an unusable name
+		if ( $hyphen ) {
+			$cats = array();   // best-pizzaonline is not a name; joining with another hyphen is no better
+			$pre  = array();
+		}
+		if ( $long ) {
+			$cats = array();
+			$pre  = array();
+		}
 		foreach ( array_slice( $cats, 0, 14 ) as $c ) {
 			$pairs[] = array( $sld . $c, $com, 'cat' );
 		}
@@ -361,11 +401,18 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 		foreach ( array_slice( $terms, 0, 4 ) as $t ) {
 			$pairs[] = array( $t, $com, 'term' );
 		}
+		return db_dr_idea_clean( $pairs, $sld );
+	}
+}
+
+if ( ! function_exists( 'db_dr_idea_clean' ) ) {
+	/** Unique candidates with valid labels, never the typed name itself on .com. */
+	function db_dr_idea_clean( array $pairs, $sld ) {
 		$out  = array();
 		$seen = array();
 		foreach ( $pairs as $pair ) {
 			$d = $pair[0] . $pair[1];
-			if ( isset( $seen[ $d ] ) || $d === $sld . $com || strlen( $d ) > 253 ) {
+			if ( isset( $seen[ $d ] ) || $d === $sld . '.com' || strlen( $d ) > 253 ) {
 				continue;
 			}
 			if ( ! preg_match( '/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', $pair[0] ) ) {

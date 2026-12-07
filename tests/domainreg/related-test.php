@@ -55,5 +55,22 @@ check( 'initials ff', in_array( 'ff.com', $ffn, true ) );
 foreach ( $ff as $p ) {
 	check( 'valid label ' . $p[0], 1 === preg_match( '/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/', $p[0] ) );
 }
+
+// ---- 2026-12-07 review of 20 test names (docs/SEARCH_RECOMMENDATIONS.md)
+$nm = function ( $sld, $sold = array( '.com', '.net' ) ) {
+	return array_map( function ( $p ) { return $p[0] . $p[1]; }, db_dr_idea_families( $sld, db_dr_related_terms( $sld ), $sold ) );
+};
+foreach ( array( 'nikestore', 'google', 'gogle', 'amazom', 'googlecloudhelp', 'Apple' ) as $b ) {
+	check( "protected brand: $b", db_dr_protected_brand( $b ) );
+	check( "no invented variations for $b", 0 === count( array_filter( db_dr_idea_families( $b, array(), array( '.com', '.net' ) ), function ( $p ) { return 'tld' !== $p[2]; } ) ) );
+}
+foreach ( array( 'coffeeshop', 'zorvia', 'grabtickets', 'bluebird', 'pineappl' ) as $ok ) {
+	check( "ordinary name is not a brand: $ok", ! db_dr_protected_brand( $ok ) );
+}
+$h = $nm( 'best-pizza' );
+check( 'hyphenated name gets no glued suffix', 0 === count( array_filter( $h, function ( $d ) { return (bool) preg_match( '/^(get|go|my|try|the|join)best-pizza|best-pizza(online|pro|hq|group)/', $d ); } ) ) );
+$l = $nm( 'thebestpizzaplaceinnewyorkcity' );
+check( 'very long name gets no prefix or suffix variants', 0 === count( array_filter( $l, function ( $d ) { return strlen( $d ) > 36; } ) ) );
+
 echo "$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

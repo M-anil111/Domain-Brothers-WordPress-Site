@@ -43,3 +43,28 @@ case that motivated the change.
 - Meaning comes from the word groups, not a full thesaurus. Unknown words get prefixes and category
   words but no synonyms.
 - DNS-only checks can call a registered name without name servers "free"; the priced page uses WHMCS.
+
+## Review of 20 test names (7 Dec 2026, beta, version 3.150.167)
+
+Method: each name searched on `/register-a-domain/?q=<name>`, one request every 1.5 seconds; rows read from the page (A = looks available, T = taken). Raw output was checked row by row.
+
+| Name (type) | Rows | What the list showed | Verdict | Fix |
+|---|---|---|---|---|
+| coffee (one word) | 9 | 6 extensions taken, then coffeestudio, coffee-team, coffee-official | Sensible | none |
+| zorvia (brandable) | 13 | tld set, then pro, hq, services, usa, go/my/join | Sensible | none |
+| 24seven (digits) | 13 | tld set, online, hq, hub, team, get/try/join | Sensible | none |
+| best-pizza (hyphen) | 13 | `best-pizzaonline.com`, `getbest-pizza.com` | Wrong: glued onto a hyphen | No glued prefix or suffix on hyphenated names |
+| thebestpizzaplace... (30 letters) | 13 | 40 to 45 letter names such as `getthebestpizzaplaceinnewyorkcity.com` | Unusable | No prefix or suffix on names over 20 letters |
+| nikestore (trademark) | 13 | `getnikestore`, `nikestorepro`, `mynikestore` | Wrong: invents names around a famous mark | Brand guard: only the same name on other extensions |
+| google (taken, famous) | 7 | `google-official.com` | Wrong, same reason | Brand guard |
+| gogle (typo of a brand) | 13 | `getgogle`, `gogleonline` | Wrong, same reason | Brand guard (one typo away) |
+| amazom (typo of a brand) | 13 | `amazompro`, `myamazom` | Wrong, same reason | Brand guard (one typo away) |
+| cars, crypto, taxi, petfood (premium words) | 6 to 7 | every extension taken, one or no variation | Thin but honest | Premium matches and the "ask us to acquire" card carry these; no change |
+| bluebird (two words) | 11 | `cobaltbird.com` for a close meaning, plus pro, web, hub, team | Sensible | none |
+| fitnessclub | 14 | `wellnessclub.com` for a close meaning, plus category words | Sensible | none |
+| loans, lawfirm | 10 to 11 | `loansstudio`, `lawfirmstudio` | Odd suffix for a serious service | Noted: suffix list is neutral on purpose; revisit with real click data |
+| web3tools | 13 | tld set plus online, pro, hq, group, get/go/my | Sensible | none |
+| jaymehta (person) | 13 | tld set plus online, pro, hq, group, get/go/my | Sensible | none |
+| a1plumbing | 13 | tld set plus online, pro, hq, group, get/go/my | Sensible | none |
+
+Code: `db_dr_protected_brand()` and the hyphen and length rules in `db_dr_idea_families()`; tests in `tests/domainreg/related-test.php` (85 checks). A list of 60 well-known marks is in the function; add a name there to protect it.
