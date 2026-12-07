@@ -501,36 +501,242 @@ if ( ! function_exists( 'db_hc_sections' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_hc_icon' ) ) {
+	/**
+	 * A line icon chosen from the words of a label (decorative; aria-hidden).
+	 *
+	 * @param string $text Label the icon sits next to, or an icon name prefixed with "=".
+	 * @param int    $size Pixel size.
+	 * @return string Inline SVG.
+	 */
+	function db_hc_icon( $text, $size = 24 ) {
+		$paths = array(
+			'bolt'    => '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+			'shield'  => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+			'lock'    => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+			'mail'    => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+			'chat'    => '<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.2A8 8 0 1 1 21 12z"/>',
+			'server'  => '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+			'stack'   => '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+			'refresh' => '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
+			'panel'   => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
+			'globe'   => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+			'code'    => '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+			'cart'    => '<path d="M3 4h2l2.4 11h10.2L20 7H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+			'tag'     => '<path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 8h.01"/>',
+			'rocket'  => '<path d="M12 3c4 2 6 6 6 10l-3 3H9l-3-3c0-4 2-8 6-10z"/><circle cx="12" cy="10" r="2"/><path d="m9 16-1 5 4-2 4 2-1-5"/>',
+			'chart'   => '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+			'users'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3-5.5 6.5-5.5s6 2 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/>',
+			'cloud'   => '<path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.6-1.5A4.5 4.5 0 0 1 18 18z"/>',
+			'video'   => '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+			'spark'   => '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/>',
+			'cpu'     => '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+			'key'     => '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',
+			'window'  => '<path d="M3 5.5 11 4v7.5H3zM13 3.7 21 2.5v9h-8zM3 13h8v7.5l-8-1.5zM13 13h8v9l-8-1.2z"/>',
+			'check'   => '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+			'arrow'   => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+		);
+		$t     = strtolower( (string) $text );
+		$name  = 'check';
+		if ( '' !== $t && '=' === $t[0] ) {
+			$name = substr( $t, 1 );
+		} else {
+			$rules = array(
+				'lock'    => 'ssl|https|encrypt|padlock|certificate',
+				'shield'  => 'malware|ddos|firewall|secur|protect|shield|isolation|spam|phishing|dispute|safe',
+				'mail'    => 'mail|outlook|exchange|gmail',
+				'chat'    => 'support|help|people|ticket|whatsapp|assist|team looks|we look after|managed by',
+				'refresh' => 'backup|migrat|restore|renew|recover|update|maintenance',
+				'window'  => 'windows|asp\.net|\.net|mssql|microsoft',
+				'panel'   => 'panel|plesk|cpanel|webuzo|directadmin|dashboard|wordpress|website builder|layout',
+				'cart'    => 'store|ecommerce|woocommerce|cart|sell|checkout|payment|shop',
+				'tag'     => 'pric|pocket|budget|cheap|deal|saving|cost|afford|spend',
+				'bolt'    => 'nvme|fast|speed|quick|litespeed|performance|instant|latency|load|http\/2',
+				'chart'   => 'uptime|seo|rank|statistic|analytic|traffic|grow|scal|visits|overselling',
+				'rocket'  => 'setup|launch|install|one-click|1-click|start|publish|build|ready',
+				'code'    => 'developer|coder|code|node|python|git|laravel|docker|programming|ssh|sftp|ubuntu|centos|almalinux|linux',
+				'key'     => 'root|licen|access|remote desktop|rdp',
+				'cpu'     => 'cpu|processor|xeon|ram|hardware|bare metal|vcpu|demanding|power',
+				'stack'   => 'database|storage|raid|disk|drive|file',
+				'video'   => 'meet|video|teams|streaming|media',
+				'spark'   => '\bai\b|gemini|notebook|smart',
+				'globe'   => 'domain|dns|network|data cent|global|anywhere|everywhere|device|operating system|ipv4',
+				'users'   => 'user|agenc|collaborat|business|client|professional|look professional|ecosystem|enterprise',
+				'cloud'   => 'cloud|vps|virtual|kvm|migration',
+				'server'  => 'server|dedicated|host',
+			);
+			foreach ( $rules as $icon => $re ) {
+				if ( preg_match( '#' . $re . '#', $t ) ) {
+					$name = $icon;
+					break;
+				}
+			}
+		}
+		if ( ! isset( $paths[ $name ] ) ) {
+			$name = 'check';
+		}
+		return '<svg viewBox="0 0 24 24" width="' . (int) $size . '" height="' . (int) $size . '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths[ $name ] . '</svg>';
+	}
+}
+
+if ( ! function_exists( 'db_hc_hero' ) ) {
+	/**
+	 * Short headline and highlight chips per page (facts already on the page).
+	 *
+	 * @param string $slug Page slug.
+	 * @return array{0:string,1:string[]}
+	 */
+	function db_hc_hero( $slug ) {
+		$all = array(
+			'hosting-plans'          => array( 'Everything your website needs, in one place.', array( 'Hosting', 'Servers', 'Business e-mail', 'SSL' ) ),
+			'hosting/shared'         => array( 'Fast hosting. Small price.', array( 'NVMe storage', 'Free SSL', 'Daily backups', 'Control panel' ) ),
+			'hosting/wordpress'      => array( 'WordPress, at full speed.', array( 'One-click install', 'LiteSpeed caching', 'Free SSL', 'Malware scanning' ) ),
+			'hosting/ecommerce'      => array( 'Hosting built to sell.', array( 'WooCommerce ready', 'SSL at checkout', 'Firewall', 'Daily backups' ) ),
+			'hosting/windows'        => array( 'Made for .NET.', array( 'ASP.NET and .NET Core', 'Microsoft SQL Server', 'Plesk panel', 'Free SSL' ) ),
+			'hosting-deals'          => array( 'More hosting. Less spend.', array( '36-month terms', 'Renewal price shown', 'SSL included' ) ),
+			'website-builder'        => array( 'A website, without the code.', array( 'No coding', 'Your own domain', 'SSL included' ) ),
+			'servers/linux-vps'      => array( 'A server of your own.', array( 'KVM virtualisation', 'Full root access', 'Dedicated IP', 'DDoS protection' ) ),
+			'servers/managed-vps'    => array( 'A VPS we run for you.', array( 'Managed by our team', 'Control panel', 'Dedicated IP', 'DDoS protection' ) ),
+			'servers/windows-vps'    => array( 'Windows Server, ready when you are.', array( 'Remote desktop', 'Licence included', 'KVM virtualisation', 'Dedicated IP' ) ),
+			'servers/dedicated'      => array( 'All the power. All yours.', array( 'Bare metal', 'Full root access', '1 Gbps port', 'US data centre' ) ),
+			'email/google-workspace' => array( 'Business e-mail that works together.', array( 'Gmail', 'Meet', 'Drive', 'Gemini AI' ) ),
+			'email/microsoft-365'    => array( 'Office and e-mail, everywhere.', array( 'Outlook', 'Teams', 'OneDrive', 'Office apps' ) ),
+			'ssl-certificates'       => array( 'Show the padlock. Earn the trust.', array( 'Domain validation', '2048-bit encryption', 'Wildcard option' ) ),
+		);
+		return $all[ $slug ] ?? array( '', array() );
+	}
+}
+
+if ( ! function_exists( 'db_hc_unit' ) ) {
+	/** "/month", "/year" or "/user/month" for the lowest price of a page. Pure. */
+	function db_hc_unit( array $p ) {
+		if ( 'ssl' === $p['kind'] ) {
+			return '/year';
+		}
+		return ( 'cards' === $p['kind'] && false !== strpos( (string) ( $p['unit'] ?? '' ), 'user' ) ) ? '/user/month' : '/month';
+	}
+}
+
+if ( ! function_exists( 'db_hc_css' ) ) {
+	/** Styles of the catalog pages (one block, printed once per page). */
+	function db_hc_css() {
+		return '<style>'
+			. '.dbhc{--ink:#0b1220;--mute:#5b6577;--line:#e6eaf0;--soft:#f4f6fa;--lime:#b5e61d;max-width:none;margin:0;padding:0 0 8px;color:#334155;font-size:17px;line-height:1.6}'
+			. '.dbhc *{box-sizing:border-box}.dbhc p{margin:0}'
+			. '.dbhc h2{font-size:clamp(28px,3.4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;color:var(--ink);font-weight:800;text-wrap:balance}'
+			. '.dbhc h3{margin:0;color:var(--ink);font-size:22px;line-height:1.2;letter-spacing:-.01em}'
+			. '.dbhc-eye{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;background:#eef6d2;color:#3f5200;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0 0 16px}'
+			. '.dbhc-sec{margin-top:clamp(56px,7vw,96px)}.dbhc-sec--band{background:var(--soft);border-radius:36px;padding:clamp(36px,5vw,72px) clamp(20px,4vw,56px)}'
+			. '.dbhc-head{max-width:780px;margin:0 auto clamp(28px,3vw,44px);text-align:center}.dbhc-head p.dbhc-sub{color:var(--mute);font-size:19px}'
+			// Hero.
+			. '.dbhc-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(28px,5vw,64px);border-radius:36px;background:linear-gradient(135deg,#f6fbe6 0%,#eef3ff 55%,#e6f6f3 100%)}'
+			. '.dbhc-hero h2{font-size:clamp(34px,4.6vw,60px);line-height:1.02;letter-spacing:-.03em;margin:0 0 18px}'
+			. '.dbhc-from{display:flex;align-items:baseline;gap:8px;margin:0 0 24px;color:var(--mute);font-weight:600}.dbhc-from b{font-size:clamp(34px,4vw,48px);line-height:1;letter-spacing:-.03em;color:var(--ink);font-weight:800}'
+			. '.dbhc-cta-row{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 26px}'
+			. '.dbhc-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}.dbhc-chips li{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid rgba(11,18,32,.08);font-size:14.5px;font-weight:600;color:var(--ink)}.dbhc-chips svg{color:#4d6600}'
+			. '.dbhc-art{display:block}.dbhc-svg{display:block;width:100%;height:auto;border-radius:28px;filter:drop-shadow(0 30px 40px rgba(11,18,32,.22))}'
+			// Buttons.
+			. '.dbhc-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;border:0;border-radius:999px;background:var(--ink);color:#fff!important;font-weight:700;font-size:16px;text-decoration:none!important;cursor:pointer;transition:transform .2s ease,background .2s ease}'
+			. '.dbhc-btn:hover{background:#1b2a44;transform:translateY(-1px)}.dbhc-btn:focus-visible,.dbhc a:focus-visible{outline:3px solid #7aa300;outline-offset:3px}'
+			. '.dbhc-btn--ghost{background:transparent;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--ink)}.dbhc-btn--ghost:hover{background:rgba(11,18,32,.06)}'
+			. '.dbhc-btn--lime{background:var(--lime);color:#0b1220!important}.dbhc-btn--lime:hover{background:#c6f03a}'
+			// Plan cards.
+			. '.dbhc-grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));align-items:stretch;padding-top:14px}'
+			. '.dbhc-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:30px 26px 26px;border-radius:28px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(11,18,32,.04),0 16px 36px -22px rgba(11,18,32,.28);transition:transform .25s ease,box-shadow .25s ease}'
+			. '.dbhc-card:hover{transform:translateY(-4px);box-shadow:0 1px 2px rgba(11,18,32,.04),0 26px 48px -22px rgba(11,18,32,.36)}'
+			. '.dbhc-card.is-pop{background:linear-gradient(160deg,#0b1220 0%,#123440 100%);border-color:transparent;color:#cbd5e1}.dbhc-card.is-pop h3,.dbhc-card.is-pop .dbhc-price{color:#fff}.dbhc-card.is-pop .dbhc-note,.dbhc-card.is-pop .dbhc-price small{color:#a9b6c9}'
+			. '.dbhc-pop{position:absolute;top:-13px;left:26px;padding:5px 12px;border-radius:999px;background:var(--lime);color:#0b1220;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}'
+			. '.dbhc-save{align-self:flex-start;padding:4px 10px;border-radius:999px;background:#eef6d2;color:#3f5200;font-size:13px;font-weight:800}.is-pop .dbhc-save{background:rgba(181,230,29,.16);color:var(--lime)}'
+			. '.dbhc-price{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink)}.dbhc-price small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--mute)}'
+			. '.dbhc-note{font-size:14.5px;line-height:1.5;color:var(--mute)}'
+			. '.dbhc-card ul{list-style:none;margin:4px 0 6px;padding:16px 0 0;border-top:1px solid var(--line);display:grid;gap:10px}.is-pop ul{border-color:rgba(255,255,255,.14)}'
+			. '.dbhc-card li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;line-height:1.45}'
+			. '.dbhc-ck{flex:none;width:20px;height:20px;border-radius:50%;background:#eef6d2;color:#4d6600;display:grid;place-items:center;margin-top:1px}.is-pop .dbhc-ck{background:rgba(181,230,29,.18);color:var(--lime)}'
+			. '.dbhc-card>.dbhc-btn,.dbhc-card>.dbhc-soon{margin-top:auto;align-self:stretch;text-align:center}'
+			. '.dbhc-soon{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:999px;background:#eef1f6;color:#475569;font-weight:700}.is-pop .dbhc-soon{background:rgba(255,255,255,.12);color:#e2e8f0}'
+			. '.dbhc-fine{max-width:900px;margin:22px auto 0;text-align:center;font-size:14.5px;color:var(--mute)}'
+			// Icon tiles.
+			. '.dbhc-tiles{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}'
+			. '.dbhc-tile{display:flex;flex-direction:column;gap:12px;padding:24px;border-radius:24px;background:#fff;border:1px solid var(--line);transition:transform .25s ease}.dbhc-tile:hover{transform:translateY(-3px)}'
+			. '.dbhc-sec--band .dbhc-tile,.dbhc-sec--band .dbhc-checks li,.dbhc-sec--band .dbhc-steps li{border-color:transparent;box-shadow:0 1px 2px rgba(11,18,32,.05)}'
+			. '.dbhc-tile b{font-size:18px;line-height:1.3;color:var(--ink)}.dbhc-tile span.dbhc-tx{color:var(--mute);font-size:15.5px;line-height:1.55}'
+			. '.dbhc-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#eef6d2;color:#4d6600}'
+			. '.dbhc-tiles>li:nth-child(6n+2) .dbhc-ic{background:#dff3f1;color:#0f5a63}.dbhc-tiles>li:nth-child(6n+3) .dbhc-ic{background:#e3ecff;color:#1d4ed8}.dbhc-tiles>li:nth-child(6n+4) .dbhc-ic{background:#efe7ff;color:#6d28d9}.dbhc-tiles>li:nth-child(6n+5) .dbhc-ic{background:#fff1d6;color:#92400e}.dbhc-tiles>li:nth-child(6n) .dbhc-ic{background:#ffe4ea;color:#be123c}'
+			// Check list.
+			. '.dbhc-checks{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}.dbhc-checks li{display:flex;gap:12px;align-items:center;padding:16px 18px;border-radius:18px;background:#fff;border:1px solid var(--line);font-weight:600;color:var(--ink);line-height:1.4}.dbhc-checks .dbhc-ck{width:26px;height:26px}'
+			// Steps.
+			. '.dbhc-steps{list-style:none;counter-reset:dbhcs;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}'
+			. '.dbhc-steps li{counter-increment:dbhcs;display:flex;flex-direction:column;gap:8px;padding:24px;border-radius:24px;background:#fff;border:1px solid var(--line)}'
+			. '.dbhc-steps li:before{content:counter(dbhcs);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--lime);font-weight:800;font-size:18px;margin-bottom:6px}'
+			. '.dbhc-steps b{font-size:18px;color:var(--ink);line-height:1.3}.dbhc-steps span{color:var(--mute);font-size:15.5px}'
+			// Tables.
+			. '.dbhc-tw{overflow-x:auto;border-radius:24px;border:1px solid var(--line);background:#fff;box-shadow:0 16px 36px -26px rgba(11,18,32,.3)}.dbhc-tw:focus-visible{outline:3px solid #7aa300;outline-offset:3px}'
+			. '.dbhc-t{border-collapse:collapse;width:100%;min-width:560px;font-size:16px;margin:0}.dbhc-t th,.dbhc-t td{padding:16px 20px;text-align:left;border:0;border-bottom:1px solid var(--line)}'
+			. '.dbhc-t thead th{background:var(--ink);color:#fff;font-size:13px;letter-spacing:.06em;text-transform:uppercase}.dbhc-t tbody th{color:var(--ink);font-weight:700}.dbhc-t tbody tr:nth-child(even){background:#fafbfd}.dbhc-t tbody tr:last-child>*{border-bottom:0}'
+			. '.dbhc-t .dbhc-save{display:inline-block}.dbhc-tlabel{margin:28px 0 14px;font-size:22px}'
+			// Two-column text blocks, FAQ.
+			. '.dbhc-split{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:clamp(24px,5vw,72px);align-items:start}.dbhc-split .dbhc-body p{font-size:18px;line-height:1.7;margin:0 0 16px}.dbhc-split .dbhc-sub{color:var(--mute);font-size:18px;margin:0 0 20px}'
+			. '.dbhc details{border-bottom:1px solid var(--line)}.dbhc details:first-of-type{border-top:1px solid var(--line)}'
+			. '.dbhc summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:20px 0;font-weight:700;font-size:18px;line-height:1.35;color:var(--ink)}.dbhc summary::-webkit-details-marker{display:none}'
+			. '.dbhc summary:after{content:"+";flex:none;width:32px;height:32px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:20px;font-weight:500}.dbhc details[open] summary:after{content:"\2212"}'
+			. '.dbhc summary:focus-visible{outline:3px solid #7aa300;outline-offset:4px;border-radius:8px}.dbhc details p{margin:0 0 20px;color:var(--mute)}'
+			// Hub and related cards.
+			. '.dbhc-links{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}'
+			. '.dbhc-link{display:flex;flex-direction:column;gap:10px;height:100%;padding:24px;border-radius:24px;background:#fff;border:1px solid var(--line);color:#334155!important;text-decoration:none!important;transition:transform .25s ease,box-shadow .25s ease}'
+			. '.dbhc-link:hover{transform:translateY(-4px);box-shadow:0 22px 44px -24px rgba(11,18,32,.34)}.dbhc-link b{font-size:20px;line-height:1.25;color:var(--ink)}.dbhc-link .dbhc-tx{color:var(--mute);font-size:15.5px;line-height:1.5}'
+			. '.dbhc-link .dbhc-go{margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;color:var(--ink)}.dbhc-link .dbhc-go em{font-style:normal;color:var(--mute);font-weight:600;font-size:15px}.dbhc-link .dbhc-go span{display:inline-flex;align-items:center;gap:6px}'
+			. '.dbhc-links>li:nth-child(6n+2) .dbhc-ic{background:#dff3f1;color:#0f5a63}.dbhc-links>li:nth-child(6n+3) .dbhc-ic{background:#e3ecff;color:#1d4ed8}.dbhc-links>li:nth-child(6n+4) .dbhc-ic{background:#efe7ff;color:#6d28d9}.dbhc-links>li:nth-child(6n+5) .dbhc-ic{background:#fff1d6;color:#92400e}.dbhc-links>li:nth-child(6n) .dbhc-ic{background:#ffe4ea;color:#be123c}'
+			. '.dbhc-group{margin:36px 0 16px;font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}'
+			// Closing call to action.
+			. '.dbhc-cta{margin-top:clamp(56px,7vw,96px);padding:clamp(36px,6vw,80px) clamp(20px,4vw,56px);border-radius:36px;background:radial-gradient(120% 150% at 100% 0%,#17707a 0%,#0b1220 58%);color:#cbd5e1;text-align:center}'
+			. '.dbhc-cta h2{color:#fff}.dbhc-cta p{font-size:19px;color:#cbd5e1}'
+			. '.dbhc-cta form{display:flex;gap:8px;max-width:620px;margin:28px auto 0;padding:8px;border-radius:999px;background:#fff}.dbhc-cta form:focus-within{box-shadow:0 0 0 4px rgba(181,230,29,.55)}'
+			. '.dbhc-cta input{flex:1;min-width:0;min-height:52px;border:0;background:none;padding:0 18px;font-size:17px;color:#0b1220;outline:0}'
+			. '@media (max-width:900px){.dbhc-hero,.dbhc-split{grid-template-columns:1fr}.dbhc-art{max-width:420px}.dbhc-sec--band,.dbhc-hero,.dbhc-cta{border-radius:26px}}'
+			. '@media (max-width:520px){.dbhc-cta-row .dbhc-btn{flex:1 1 100%}.dbhc-price{font-size:40px}}'
+			. '@media (prefers-reduced-motion:reduce){.dbhc *{transition:none!important}.dbhc-card:hover,.dbhc-tile:hover,.dbhc-link:hover,.dbhc-btn:hover{transform:none}}'
+			. '</style>';
+	}
+}
+
+if ( ! function_exists( 'db_hc_checks_html' ) ) {
+	/** A list of ticked lines. */
+	function db_hc_checks_html( array $items ) {
+		$h = '';
+		foreach ( $items as $t ) {
+			$h .= '<li><span class="dbhc-ck">' . db_hc_icon( '=check', 13 ) . '</span><span>' . esc_html( (string) $t ) . '</span></li>';
+		}
+		return $h;
+	}
+}
+
 if ( ! function_exists( 'db_hc_sections_html' ) ) {
-	/** @return string HTML of the extra sections for a page. */
+	/** @return string HTML of the extra sections for a page, as alternating plain and tinted bands. */
 	function db_hc_sections_html( $slug ) {
 		$h = '';
-		foreach ( db_hc_sections( $slug ) as $sec ) {
-			$h .= '<h2>' . esc_html( $sec[0] ) . '</h2>';
+		foreach ( db_hc_sections( $slug ) as $n => $sec ) {
+			$h .= '<section class="dbhc-sec' . ( 1 === $n % 2 ? ' dbhc-sec--band' : '' ) . '"><div class="dbhc-head"><h2>' . esc_html( $sec[0] ) . '</h2></div>';
 			if ( 'cards' === $sec[1] ) {
-				$h .= '<ul class="dbhc-feat">';
+				$h .= '<ul class="dbhc-tiles">';
 				foreach ( $sec[2] as $c ) {
-					$h .= '<li><strong>' . esc_html( $c[0] ) . '</strong><br>' . esc_html( $c[1] ) . '</li>';
+					$h .= '<li class="dbhc-tile"><span class="dbhc-ic">' . db_hc_icon( $c[0] . ' ' . $c[1] ) . '</span><b>' . esc_html( $c[0] ) . '</b><span class="dbhc-tx">' . esc_html( $c[1] ) . '</span></li>';
 				}
 				$h .= '</ul>';
 			} elseif ( 'steps' === $sec[1] ) {
 				$h .= '<ol class="dbhc-steps">';
 				foreach ( $sec[2] as $t ) {
-					$h .= '<li>' . esc_html( $t ) . '</li>';
+					$parts = explode( ': ', (string) $t, 2 );
+					$h    .= 2 === count( $parts ) ? '<li><b>' . esc_html( $parts[0] ) . '</b><span>' . esc_html( ucfirst( $parts[1] ) ) . '</span></li>' : '<li><span>' . esc_html( (string) $t ) . '</span></li>';
 				}
 				$h .= '</ol>';
 			} elseif ( 'list' === $sec[1] ) {
-				$h .= '<ul class="dbhc-feat dbhc-tick">';
-				foreach ( $sec[2] as $t ) {
-					$h .= '<li>' . esc_html( $t ) . '</li>';
-				}
-				$h .= '</ul>';
+				$h .= '<ul class="dbhc-checks">' . db_hc_checks_html( $sec[2] ) . '</ul>';
 			} elseif ( 'table' === $sec[1] ) {
 				$rows = $sec[2];
 				$head = array_shift( $rows );
-				$h   .= '<div class="dbhc-tw"><table class="dbhc-t"><thead><tr>';
-				foreach ( $head as $c ) {
-					$h .= '<th scope="col">' . esc_html( $c ) . '</th>';
+				$h   .= '<div class="dbhc-tw" tabindex="0" role="region" aria-label="' . esc_attr( $sec[0] ) . '"><table class="dbhc-t"><thead><tr>';
+				foreach ( $head as $i => $c ) {
+					$h .= '' === $c && 0 === $i ? '<td></td>' : '<th scope="col">' . esc_html( $c ) . '</th>';
 				}
 				$h .= '</tr></thead><tbody>';
 				foreach ( $rows as $r ) {
@@ -542,11 +748,11 @@ if ( ! function_exists( 'db_hc_sections_html' ) ) {
 				}
 				$h .= '</tbody></table></div>';
 			}
+			$h .= '</section>';
 		}
 		return $h;
 	}
 }
-
 
 if ( ! function_exists( 'db_hc_art' ) ) {
 	/**
@@ -626,108 +832,173 @@ if ( ! function_exists( 'db_hc_money' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_hc_plan_card' ) ) {
+	/**
+	 * One plan card.
+	 *
+	 * @param string   $name  Plan name.
+	 * @param string   $price Price text ("$0.71" or "Talk to us").
+	 * @param string   $unit  Text after the price.
+	 * @param string   $note  Small print under the price.
+	 * @param string[] $pts   Feature lines.
+	 * @param bool     $pop   Most popular.
+	 * @param string   $tag   Line under the name.
+	 * @param int      $save  Saving in percent (0 = none).
+	 * @return string
+	 */
+	function db_hc_plan_card( $name, $price, $unit, $note, array $pts, $pop = false, $tag = '', $save = 0 ) {
+		$h = '<div class="dbhc-card' . ( $pop ? ' is-pop' : '' ) . '">' . ( $pop ? '<span class="dbhc-pop">Most popular</span>' : '' )
+			. '<h3>' . esc_html( $name ) . '</h3>' . ( '' !== $tag ? '<p class="dbhc-note">' . esc_html( $tag ) . '</p>' : '' )
+			. ( $save > 0 ? '<span class="dbhc-save">Save ' . (int) $save . '%</span>' : '' )
+			. '<div class="dbhc-price">' . esc_html( $price ) . ( '' !== $unit ? '<small> ' . esc_html( $unit ) . '</small>' : '' ) . '</div>'
+			. ( '' !== $note ? '<p class="dbhc-note">' . esc_html( $note ) . '</p>' : '' )
+			. '<ul>' . db_hc_checks_html( $pts ) . '</ul>';
+		// Ordering opens with the hosting switch; until then the button says so.
+		return $h . '<span class="dbhc-soon" role="note">Coming soon</span></div>';
+	}
+}
+
 if ( ! function_exists( 'db_hc_body' ) ) {
 	/**
 	 * @param string $slug Page slug.
-	 * @return string HTML.
+	 * @return string HTML. The lead paragraph comes first: db_sales_render() moves it into the page header.
 	 */
 	function db_hc_body( $slug ) {
 		$pages = db_hc_pages();
 		$p     = $pages[ $slug ];
-		$soon  = '<span class="dbhc-soon" role="note">Coming soon</span>';
-		$h     = '<style>.dbhc{max-width:none;margin:0;padding:0 0 56px;color:#374151}.dbhc-intro{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center;margin:8px 0 8px}.dbhc-art{display:block}.dbhc-svg{display:block;width:100%;height:auto;border-radius:28px}@media (max-width:960px){.dbhc-intro{grid-template-columns:1fr;gap:24px}.dbhc-art{display:none}}.dbhc-card>.dbhc-btn,.dbhc-card>.dbhc-soon{margin-top:auto;align-self:stretch;text-align:center}.dbhc h2{font-size:clamp(22px,2.6vw,30px);margin:40px 0 12px;color:#0f172a}.dbhc-steps{margin:0;padding-left:22px;display:grid;gap:10px;max-width:760px}.dbhc-tick li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}.dbhc-tw{overflow-x:auto}.dbhc-t{border-collapse:collapse;min-width:480px;width:100%;background:#fff}.dbhc-t th,.dbhc-t td{padding:12px 14px;border:1px solid #d9dee7;text-align:left}.dbhc-t thead th{background:#f1f5f9}.dbhc-p{font-size:17px;line-height:1.7;max-width:none;margin:0 0 14px}.dbhc-rel{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}.dbhc-rel a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid #0b1f3a;border-radius:999px;color:#0b1f3a;font-weight:700;text-decoration:none}.dbhc-lead{font-size:20px;line-height:1.6;max-width:none;margin:0 0 20px;color:#0f172a}'
-			. '.dbhc-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}.dbhc-card{display:flex;flex-direction:column;gap:10px;padding:22px;border:1px solid #d9dee7;border-radius:16px;background:#fff}'
-			. '.dbhc-card.is-pop{border:2px solid #0b1f3a}.dbhc-pop{align-self:flex-start;padding:2px 10px;border-radius:999px;background:#0b1f3a;color:#fff;font-size:12px;font-weight:700}.dbhc-card h3{margin:0;font-size:22px;color:#0f172a}'
-			. '.dbhc-price{font-size:34px;font-weight:800;color:#0f172a}.dbhc-price small{font-size:15px;font-weight:600;color:#475569}.dbhc-card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dbhc-card li:before{content:"\2713";color:#0a7c4a;font-weight:800;margin-right:8px}'
-			. '.dbhc-note{font-size:14px;color:#475569;margin:0}.dbhc-soon{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border:2px dashed #94a3b8;border-radius:999px;font-weight:700;color:#475569;margin-top:auto}'
-			. '.dbhc-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:#0b1f3a;color:#fff!important;font-weight:700;text-decoration:none!important}'
-			. '.dbhc-feat{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.dbhc-feat li{padding:16px 18px;border:1px solid #d9dee7;border-radius:14px;background:#fff}'
-			. '.dbhc details{border:1px solid #d9dee7;border-radius:12px;background:#fff;padding:0 18px;margin:0 0 10px}.dbhc summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;color:#0f172a}.dbhc details p{margin:0 0 16px}</style>'
-			. '<div class="dbhc"><div class="dbhc-intro"><div class="dbhc-introtxt"><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
-		foreach ( (array) ( db_hc_seo()[ $slug ]['intro'] ?? array() ) as $para ) {
-			$h .= '<p class="dbhc-p">' . esc_html( $para ) . '</p>';
+		$seo   = db_hc_seo()[ $slug ] ?? array();
+		list( $headline, $chips ) = db_hc_hero( $slug );
+		$prices = db_hc_prices( $p );
+		$plans  = ! in_array( $p['kind'], array( 'hub', 'info' ), true );
+
+		$h = '<p class="db-sales-lead">' . esc_html( $p['lead'] ) . '</p>' . db_hc_css() . '<div class="dbhc">';
+
+		// Hero.
+		$h .= '<section class="dbhc-hero"><div><p class="dbhc-eye">' . esc_html( $p['title'] ) . '</p><h2>' . esc_html( $headline ) . '</h2>';
+		if ( $prices ) {
+			$h .= '<p class="dbhc-from">From <b>' . esc_html( db_hc_money( min( $prices ) ) ) . '</b> ' . esc_html( db_hc_unit( $p ) ) . '</p>';
 		}
-		$h .= '</div><div class="dbhc-art">' . db_hc_art( $slug ) . '</div></div>';
-		if ( 'hub' === $p['kind'] ) {
-			$h .= '<h2>Choose a hosting type</h2><div class="dbhc-grid">';
-			foreach ( array( 'hosting/shared', 'hosting/wordpress', 'hosting/ecommerce', 'hosting/windows', 'hosting-deals', 'website-builder', 'servers/linux-vps', 'servers/managed-vps', 'servers/windows-vps', 'servers/dedicated', 'email/google-workspace', 'email/microsoft-365', 'ssl-certificates' ) as $k ) {
-				$h .= '<div class="dbhc-card"><h3>' . esc_html( $pages[ $k ]['title'] ) . '</h3><p class="dbhc-note">' . esc_html( $pages[ $k ]['lead'] ) . '</p><a class="dbhc-btn" href="' . esc_url( home_url( '/' . $k . '/' ) ) . '">See plans</a></div>';
-			}
-			return $h . '</div></div>';
-		}
-		if ( 'ssl' === $p['kind'] ) {
-			$h .= '<h2>Choose a certificate</h2><div class="dbhc-grid">';
-			foreach ( db_hc_ssl() as $c ) {
-				$h .= '<div class="dbhc-card' . ( ! empty( $c['pop'] ) ? ' is-pop' : '' ) . '">' . ( ! empty( $c['pop'] ) ? '<span class="dbhc-pop">Most popular</span>' : '' ) . '<h3>' . esc_html( $c['name'] ) . '</h3><div class="dbhc-price">' . esc_html( db_hc_money( $c['y'] ) ) . '<small>/year</small></div><ul>';
-				foreach ( $c['pts'] as $pt ) {
-					$h .= '<li>' . esc_html( $pt ) . '</li>';
-				}
-				$h .= '</ul>' . $soon . '</div>';
-			}
-			$h .= '</div>';
-		} elseif ( 'deals' === $p['kind'] ) {
-			foreach ( array( 'linux' => 'Shared and WordPress hosting', 'windows' => 'Windows hosting' ) as $kind => $label ) {
-				$h .= '<h2>' . esc_html( $label ) . '</h2><div class="dbhc-tw"><table class="dbhc-t"><thead><tr><th scope="col">Plan</th><th scope="col">Per month</th><th scope="col">36 months</th><th scope="col">Regular price</th><th scope="col">You save</th><th scope="col">Renews at</th></tr></thead><tbody>';
-				foreach ( db_hc_plans( $kind ) as $pl ) {
-					$save = $pl['r'] > 0 ? (int) round( 100 * ( 1 - $pl['t'] / $pl['r'] ) ) : 0;
-					$h   .= '<tr><th scope="row">' . esc_html( $pl['name'] ) . '</th><td>' . esc_html( db_hc_money( $pl['m'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['t'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['r'] ) ) . '</td><td>' . (int) $save . '%</td><td>' . esc_html( db_hc_money( $pl['n'] ) ) . '/month</td></tr>';
-				}
-				$h .= '</tbody></table></div>';
-			}
-		} elseif ( 'info' === $p['kind'] ) {
-			$h .= '<p><a class="dbhc-btn" href="' . esc_url( db_hc_url( 'hosting/shared' ) ) . '">See hosting plans</a></p>';
-		} elseif ( 'cards' === $p['kind'] ) {
-			$h .= '<h2>Compare plans</h2><div class="dbhc-grid">';
-			foreach ( $p['cards'] as $c ) {
-				$h .= '<div class="dbhc-card' . ( ! empty( $c[4] ) ? ' is-pop' : '' ) . '">' . ( ! empty( $c[4] ) ? '<span class="dbhc-pop">Most popular</span>' : '' ) . '<h3>' . esc_html( $c[0] ) . '</h3>'
-					. '<div class="dbhc-price">' . esc_html( $c[1] ) . ( 0 === strpos( $c[1], '$' ) ? '<small> ' . esc_html( $p['unit'] ) . '</small>' : '' ) . '</div>';
-				if ( '' !== $c[2] ) {
-					$h .= '<p class="dbhc-note">' . esc_html( $c[2] ) . '</p>';
-				}
-				$h .= '<ul>';
-				foreach ( $c[3] as $pt ) {
-					$h .= '<li>' . esc_html( $pt ) . '</li>';
-				}
-				$h .= '</ul>' . $soon . '</div>';
-			}
-			$h .= '</div>' . ( ! empty( $p['note'] ) ? '<p class="dbhc-note">' . esc_html( $p['note'] ) . '</p>' : '' );
-		} else {
-			$h .= '<h2>Compare plans</h2><div class="dbhc-grid">';
-			foreach ( db_hc_plans( $p['kind'] ) as $pl ) {
-				$h .= '<div class="dbhc-card' . ( ! empty( $pl['pop'] ) ? ' is-pop' : '' ) . '">' . ( ! empty( $pl['pop'] ) ? '<span class="dbhc-pop">Most popular</span>' : '' ) . '<h3>' . esc_html( $pl['name'] ) . '</h3><p class="dbhc-note">' . esc_html( $pl['tag'] ) . '</p>'
-					. '<div class="dbhc-price">' . esc_html( db_hc_money( $pl['m'] ) ) . '<small>/month</small></div>'
-					. '<p class="dbhc-note">' . esc_html( db_hc_money( $pl['t'] ) ) . ' for 36 months (regular price ' . esc_html( db_hc_money( $pl['r'] ) ) . '). Renews at ' . esc_html( db_hc_money( $pl['n'] ) ) . '/month.</p><ul>';
-				foreach ( array( 'sites', 'disk', 'visits', 'bw', 'db' ) as $k ) {
-					if ( ! empty( $pl[ $k ] ) ) {
-						$h .= '<li>' . esc_html( $pl[ $k ] ) . '</li>';
-					}
-				}
-				$h .= '</ul>' . $soon . '</div>';
-			}
-			$h .= '</div>';
-		}
-		if ( ! empty( $p['features'] ) ) {
-			$h .= '<h2>What is included</h2><ul class="dbhc-feat">';
-			foreach ( $p['features'] as $f ) {
-				$h .= '<li>' . esc_html( $f ) . '</li>';
+		$h .= '<div class="dbhc-cta-row"><a class="dbhc-btn" href="' . ( $plans ? '#dbhc-plans' : esc_url( 'info' === $p['kind'] ? db_hc_url( 'hosting/shared' ) : '#dbhc-types' ) ) . '">' . ( $plans ? 'View plans' : ( 'info' === $p['kind'] ? 'See hosting plans' : 'Choose a type' ) ) . '</a>'
+			. '<a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Talk to us</a></div>';
+		if ( $chips ) {
+			$h .= '<ul class="dbhc-chips">';
+			foreach ( $chips as $c ) {
+				$h .= '<li>' . db_hc_icon( $c, 16 ) . esc_html( $c ) . '</li>';
 			}
 			$h .= '</ul>';
 		}
+		$h .= '</div><div class="dbhc-art">' . db_hc_art( $slug ) . '</div></section>';
+
+		// Hub: every product, grouped.
+		if ( 'hub' === $p['kind'] ) {
+			$groups = array(
+				'Hosting'             => array( 'hosting/shared' => 'server', 'hosting/wordpress' => 'panel', 'hosting/ecommerce' => 'cart', 'hosting/windows' => 'window', 'hosting-deals' => 'tag', 'website-builder' => 'rocket' ),
+				'Servers'             => array( 'servers/linux-vps' => 'cloud', 'servers/managed-vps' => 'chat', 'servers/windows-vps' => 'window', 'servers/dedicated' => 'cpu' ),
+				'E-mail and security' => array( 'email/google-workspace' => 'spark', 'email/microsoft-365' => 'mail', 'ssl-certificates' => 'lock' ),
+			);
+			$h .= '<section class="dbhc-sec" id="dbhc-types"><div class="dbhc-head"><h2>Choose a hosting type</h2><p class="dbhc-sub">Pick what you are building. Every option is managed from one account, next to your domains.</p></div>';
+			foreach ( $groups as $label => $set ) {
+				$h .= '<h3 class="dbhc-group">' . esc_html( $label ) . '</h3><ul class="dbhc-links">';
+				foreach ( $set as $k => $icon ) {
+					$pp   = db_hc_prices( $pages[ $k ] );
+					$h   .= '<li><a class="dbhc-link" href="' . esc_url( db_hc_url( $k ) ) . '"><span class="dbhc-ic">' . db_hc_icon( '=' . $icon ) . '</span><b>' . esc_html( $pages[ $k ]['title'] ) . '</b><span class="dbhc-tx">' . esc_html( $pages[ $k ]['lead'] ) . '</span>'
+						. '<span class="dbhc-go"><em>' . ( $pp ? 'From ' . esc_html( db_hc_money( min( $pp ) ) ) . esc_html( db_hc_unit( $pages[ $k ] ) ) : '' ) . '</em><span>See plans ' . db_hc_icon( '=arrow', 18 ) . '</span></span></a></li>';
+				}
+				$h .= '</ul>';
+			}
+			$h .= '</section>';
+		}
+
+		// Plans.
+		if ( 'ssl' === $p['kind'] ) {
+			$h .= '<section class="dbhc-sec" id="dbhc-plans"><div class="dbhc-head"><h2>Choose a certificate</h2><p class="dbhc-sub">Three ways to secure a site. All are issued after domain validation.</p></div><div class="dbhc-grid">';
+			foreach ( db_hc_ssl() as $c ) {
+				$h .= db_hc_plan_card( $c['name'], db_hc_money( $c['y'] ), '/year', '', $c['pts'], ! empty( $c['pop'] ) );
+			}
+			$h .= '</div></section>';
+		} elseif ( 'deals' === $p['kind'] ) {
+			$h .= '<section class="dbhc-sec" id="dbhc-plans"><div class="dbhc-head"><h2>Current deals</h2><p class="dbhc-sub">The monthly price on a 36-month term, next to the regular price and what the plan renews at.</p></div>';
+			foreach ( array( 'linux' => 'Shared and WordPress hosting', 'windows' => 'Windows hosting' ) as $kind => $label ) {
+				$h .= '<h3 class="dbhc-tlabel">' . esc_html( $label ) . '</h3><div class="dbhc-tw" tabindex="0" role="region" aria-label="' . esc_attr( $label ) . ' deals"><table class="dbhc-t"><thead><tr><th scope="col">Plan</th><th scope="col">Per month</th><th scope="col">36 months</th><th scope="col">Regular price</th><th scope="col">You save</th><th scope="col">Renews at</th></tr></thead><tbody>';
+				foreach ( db_hc_plans( $kind ) as $pl ) {
+					$save = $pl['r'] > 0 ? (int) round( 100 * ( 1 - $pl['t'] / $pl['r'] ) ) : 0;
+					$h   .= '<tr><th scope="row">' . esc_html( $pl['name'] ) . '</th><td><strong>' . esc_html( db_hc_money( $pl['m'] ) ) . '</strong></td><td>' . esc_html( db_hc_money( $pl['t'] ) ) . '</td><td>' . esc_html( db_hc_money( $pl['r'] ) ) . '</td><td><span class="dbhc-save">' . (int) $save . '%</span></td><td>' . esc_html( db_hc_money( $pl['n'] ) ) . '/month</td></tr>';
+				}
+				$h .= '</tbody></table></div>';
+			}
+			$h .= '</section>';
+		} elseif ( 'cards' === $p['kind'] ) {
+			$h .= '<section class="dbhc-sec" id="dbhc-plans"><div class="dbhc-head"><h2>Compare plans</h2><p class="dbhc-sub">Prices are ' . esc_html( $p['unit'] ) . ', in US dollars.</p></div><div class="dbhc-grid">';
+			foreach ( $p['cards'] as $c ) {
+				$is_price = 0 === strpos( $c[1], '$' );
+				$h       .= db_hc_plan_card( $c[0], $c[1], $is_price ? db_hc_unit( $p ) : '', $c[2], $c[3], ! empty( $c[4] ) );
+			}
+			$h .= '</div>' . ( ! empty( $p['note'] ) ? '<p class="dbhc-fine">' . esc_html( $p['note'] ) . '</p>' : '' ) . '</section>';
+		} elseif ( in_array( $p['kind'], array( 'linux', 'windows' ), true ) ) {
+			$h .= '<section class="dbhc-sec" id="dbhc-plans"><div class="dbhc-head"><h2>Compare plans</h2><p class="dbhc-sub">Monthly prices on a 36-month term, in US dollars. The renewal price is on every card.</p></div><div class="dbhc-grid">';
+			foreach ( db_hc_plans( $p['kind'] ) as $pl ) {
+				$pts = array();
+				foreach ( array( 'sites', 'disk', 'visits', 'bw', 'db' ) as $k ) {
+					if ( ! empty( $pl[ $k ] ) ) {
+						$pts[] = $pl[ $k ];
+					}
+				}
+				$save = $pl['r'] > 0 ? (int) round( 100 * ( 1 - $pl['t'] / $pl['r'] ) ) : 0;
+				$h   .= db_hc_plan_card( $pl['name'], db_hc_money( $pl['m'] ), '/month', db_hc_money( $pl['t'] ) . ' for 36 months (regular price ' . db_hc_money( $pl['r'] ) . '). Renews at ' . db_hc_money( $pl['n'] ) . '/month.', $pts, ! empty( $pl['pop'] ), (string) $pl['tag'], $save );
+			}
+			$h .= '</div></section>';
+		}
+
+		// Overview: the longer explanation, kept out of the hero.
+		if ( ! empty( $seo['intro'] ) ) {
+			$h .= '<section class="dbhc-sec dbhc-split"><div><p class="dbhc-eye">Overview</p><h2>Is it right for you?</h2></div><div class="dbhc-body">';
+			foreach ( (array) $seo['intro'] as $para ) {
+				$h .= '<p>' . esc_html( $para ) . '</p>';
+			}
+			$h .= '</div></section>';
+		}
+
+		// What is included.
+		if ( ! empty( $p['features'] ) ) {
+			$h .= '<section class="dbhc-sec dbhc-sec--band"><div class="dbhc-head"><h2>What is included</h2></div><ul class="dbhc-tiles">';
+			foreach ( $p['features'] as $f ) {
+				$h .= '<li class="dbhc-tile"><span class="dbhc-ic">' . db_hc_icon( $f ) . '</span><b>' . esc_html( $f ) . '</b></li>';
+			}
+			$h .= '</ul></section>';
+		}
+
 		$h .= db_hc_sections_html( $slug );
+
+		// Questions.
 		if ( ! empty( $p['faq'] ) ) {
-			$h .= '<h2>Questions</h2>';
+			$h .= '<section class="dbhc-sec dbhc-split"><div><p class="dbhc-eye">Questions</p><h2>Good to know</h2><p class="dbhc-sub">Not answered here? Our team replies within one business day.</p><a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Ask a question</a></div><div>';
 			foreach ( $p['faq'] as $q => $a ) {
 				$h .= '<details><summary>' . esc_html( $q ) . '</summary><p>' . esc_html( $a ) . '</p></details>';
 			}
+			$h .= '</div></section>';
 		}
-		$h .= '<h2>Related pages</h2><ul class="dbhc-rel">';
-		foreach ( (array) ( db_hc_seo()[ $slug ]['related'] ?? array() ) as $rs ) {
-			if ( isset( $pages[ $rs ] ) ) {
-				$h .= '<li><a href="' . esc_url( db_hc_url( $rs ) ) . '">' . esc_html( $pages[ $rs ]['title'] ) . '</a></li>';
+
+		// Related pages.
+		$rel = array();
+		foreach ( (array) ( $seo['related'] ?? array() ) as $rs ) {
+			if ( isset( $pages[ $rs ] ) && $rs !== $slug ) {
+				$rel[ db_hc_url( $rs ) ] = array( $pages[ $rs ]['title'], $pages[ $rs ]['lead'] );
 			}
 		}
-		$h .= '<li><a href="' . esc_url( db_hc_url( 'hosting-plans' ) ) . '">All hosting plans</a></li><li><a href="' . esc_url( home_url( '/domain-transfer/' ) ) . '">Transfer a domain</a></li></ul>';
-		$h .= '<h2>Need a domain too?</h2><p><a class="dbhc-btn" href="' . esc_url( function_exists( 'db_dr_url' ) ? db_dr_url() : home_url( '/register-a-domain/' ) ) . '">Search for a domain</a></p>';
+		if ( 'hosting-plans' !== $slug ) {
+			$rel[ db_hc_url( 'hosting-plans' ) ] = array( 'All hosting plans', 'Every hosting, server, e-mail and SSL option on one page.' );
+		}
+		$rel[ home_url( '/domain-transfer/' ) ] = array( 'Transfer a domain', 'Move a name you already own and manage it next to your hosting.' );
+		$h .= '<section class="dbhc-sec"><div class="dbhc-head"><h2>Explore more</h2></div><ul class="dbhc-links">';
+		foreach ( $rel as $url => $r ) {
+			$h .= '<li><a class="dbhc-link" href="' . esc_url( $url ) . '"><span class="dbhc-ic">' . db_hc_icon( $r[0] ) . '</span><b>' . esc_html( $r[0] ) . '</b><span class="dbhc-tx">' . esc_html( $r[1] ) . '</span><span class="dbhc-go"><em></em><span>Open ' . db_hc_icon( '=arrow', 18 ) . '</span></span></a></li>';
+		}
+		$h .= '</ul></section>';
+
+		// Closing call to action: the domain search.
+		$reg = function_exists( 'db_dr_url' ) ? db_dr_url() : home_url( '/register-a-domain/' );
+		$h  .= '<section class="dbhc-cta" aria-labelledby="dbhc-cta-h"><h2 id="dbhc-cta-h">Need a domain too?</h2><p>Search new and premium names in one place.</p>'
+			. '<form method="get" action="' . esc_url( $reg ) . '" role="search"><label class="screen-reader-text" for="dbhc-q">Find a domain</label><input id="dbhc-q" name="q" type="search" placeholder="yourbrand.com" autocomplete="off" spellcheck="false" maxlength="120" required><button type="submit" class="dbhc-btn dbhc-btn--lime">Search</button></form></section>';
 		return $h . '</div>';
 	}
 }
@@ -739,8 +1010,7 @@ add_action( 'template_redirect', function () {
 	}
 	$p = db_hc_pages()[ $slug ];
 	db_hc_head( $slug );
-	$back = 'hosting-plans' === $slug ? '' : '<p><a class="dbhc-back" href="' . esc_url( db_hc_url( 'hosting-plans' ) ) . '">&larr; All hosting plans</a></p>';
-	db_sales_render( $p['title'], $p['title'], $back . db_hc_body( $slug ) );
+	db_sales_render( $p['title'], $p['title'], db_hc_body( $slug ) );
 }, 11 );
 
 add_action( 'template_redirect', function () {
