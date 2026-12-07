@@ -36,6 +36,14 @@ if ( ! function_exists( 'db_dr_trust_lines' ) ) {
 				return array( 'Buy now, or pay over 3 to 12 months', 'Make an offer: answered within one business day', 'Secure transfer to your account', 'Checkout by Stripe' );
 			case 'priced':
 				return array( 'Renewal price shown before you buy', 'Secure checkout by Stripe', 'One account for names, DNS and billing', 'Add several extensions in one click' );
+			case 'tools':
+				return array( 'Free, no sign-up needed', 'Results come from live DNS and registry data', 'We do not store the names you check', 'Questions? A person answers' );
+			case 'market':
+				return array( 'Every name is checked before it is listed', 'Buy now, or pay over 3 to 12 months', 'Make an offer: answered within one business day', 'Secure transfer to your account' );
+			case 'service':
+				return array( 'A fixed quote before any work starts', 'A named person on your project', 'Your domain and files stay yours', 'We reply within one business day' );
+			case 'learn':
+				return array( 'Written by the brokers who do the deals', 'Checked against live data', 'No jargon, no upsell', 'Ask us if something is unclear' );
 			default:
 				return array( 'One account for names, DNS and billing', 'Add several extensions in one click', 'Secure checkout by Stripe', 'Real people answer your questions' );
 		}
@@ -50,9 +58,9 @@ if ( ! function_exists( 'db_dr_ctx_trust_html' ) ) {
 	 * @param string $ctx Context, see db_dr_trust_lines().
 	 * @return string
 	 */
-	function db_dr_ctx_trust_html( $ctx = 'new' ) {
+	function db_dr_ctx_trust_html( $ctx = 'new', $label = 'With every domain' ) {
 		$GLOBALS['db_dr_has_results'] = true;
-		$h = '<ul class="dbtr" data-rot aria-label="With every domain">';
+		$h = '<ul class="dbtr" data-rot aria-label="' . esc_attr( $label ) . '">';
 		foreach ( db_dr_trust_lines( $ctx ) as $i => $t ) {
 			$h .= '<li' . ( 0 === $i ? ' class="is-on"' : '' ) . '>' . esc_html( $t ) . '</li>';
 		}

@@ -340,7 +340,7 @@ if ( ! function_exists( 'db_sales_css' ) ) {
 	/** Styles for the sales pages. Printed once per page that uses them. */
 	function db_sales_css() {
 		return '<style>.db-sales-page{max-width:1120px;margin:0 auto;padding:0 16px}'
-			. '.dbs2-hero{margin:0 0 26px;padding:clamp(28px,4.4vw,52px);border-radius:28px;color:#fff;background:radial-gradient(900px 420px at 100% 0%,rgba(25,179,166,.45) 0%,rgba(25,179,166,0) 62%),#0c1424}'
+			. '.dbs2-hero--photo{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(18px,3vw,40px);align-items:center}.dbs2-hero-img{margin:0;border-radius:20px;overflow:hidden;aspect-ratio:4/3;max-height:340px;background:#17233a}.dbs2-hero-img img{display:block;width:100%;height:100%;object-fit:cover}.dbs2-hero--photo .dbtr{margin-top:18px}@media (max-width:900px){.dbs2-hero--photo{grid-template-columns:1fr}.dbs2-hero-img{aspect-ratio:16/9;max-height:200px}}.dbs2-hero{margin:0 0 26px;padding:clamp(28px,4.4vw,52px);border-radius:28px;color:#fff;background:radial-gradient(900px 420px at 100% 0%,rgba(25,179,166,.45) 0%,rgba(25,179,166,0) 62%),#0c1424}'
 			. 'html body.db-ui-active .dbs2-eyebrow{margin:0 0 14px;font-size:12.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#b6f0ea}'
 			. 'html body.db-ui-active .dbs2-title{margin:0 0 12px;font-size:clamp(32px,5vw,54px)!important;line-height:1.05;letter-spacing:-.03em;font-weight:800;color:#fff!important;text-align:left}'
 			. 'html body.db-ui-active .dbs2-lead{margin:0;max-width:62ch;font-size:clamp(16.5px,1.5vw,18.5px);line-height:1.6;color:rgba(255,255,255,.84)}'
@@ -735,6 +735,35 @@ if ( ! function_exists( 'db_sales_request_path' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_sales_hero_meta' ) ) {
+	/**
+	 * Photo key (assets/hosting), trust-line context and eyebrow for a page drawn by db_sales_render().
+	 *
+	 * @param string $path  Request path without slashes.
+	 * @param string $crumb Breadcrumb label.
+	 * @return array{0:string,1:string,2:string}
+	 */
+	function db_sales_hero_meta( $path, $crumb ) {
+		$p = (string) $path;
+		if ( 0 === strpos( $p, 'domain-tools' ) || false !== stripos( $crumb, 'tool' ) ) {
+			return array( 'hosting-plans', 'tools', 'Free domain tools' );
+		}
+		if ( preg_match( '#^(all-domains|collections|sold|premium|numeric|[3-6]-character|domain-category)#', $p ) || 'Collections' === $crumb ) {
+			return array( 'hosting-deals', 'market', 'Domains for sale' );
+		}
+		if ( 'find-a-domain' === $p || 'Find a domain' === $crumb ) {
+			return array( 'help', 'new', 'Domain finder' );
+		}
+		if ( 'Payment plans' === $crumb || false !== strpos( $p, 'payment' ) ) {
+			return array( '', 'priced', 'Pay over time' ); // has its own artwork (db-payment-plans-block.php)
+		}
+		if ( preg_match( '#glossary|price-index|learn#', $p ) ) {
+			return array( 'website-builder', 'learn', 'Learn' );
+		}
+		return array( 'hosting-plans', 'new', 'Domain Brothers' );
+	}
+}
+
 if ( ! function_exists( 'db_sales_render' ) ) {
 	/** Renders a public page in the theme. $noindex keeps thin or parameter pages out of search. */
 	function db_sales_render( $title, $crumb, $body, $noindex = false ) {
@@ -777,7 +806,17 @@ if ( ! function_exists( 'db_sales_render' ) ) {
 			$body = substr( $body, 19 );
 		} elseif ( 'Trust center' === $crumb ) { // has its own illustrated header
 			echo '<h1 class="page-title">' . esc_html( $title ) . '</h1>';
-		} else echo '<header class="dbs2-hero"><p class="dbs2-eyebrow">' . esc_html( isset( $eyebrow[ $crumb ] ) ? $eyebrow[ $crumb ] : 'Domain Brothers' ) . '</p><h1 class="dbs2-title">' . esc_html( $title ) . '</h1>' . ( '' !== $lead ? '<p class="dbs2-lead">' . wp_kses( $lead, array( 'a' => array( 'href' => array() ), 'strong' => array() ) ) . '</p>' : '' ) . '</header>';
+		} else {
+			$hm    = db_sales_hero_meta( function_exists( 'db_sales_request_path' ) ? (string) db_sales_request_path() : '', $crumb );
+			$photo = ( function_exists( 'db_hc_photo' ) && '' !== $hm[0] ) ? db_hc_photo( $hm[0] ) : array( '', '' );
+			$img   = '';
+			if ( '' !== $photo[0] && function_exists( 'plugins_url' ) ) {
+				$base = plugins_url( 'assets/hosting/', __FILE__ );
+				$img  = '<div class="dbs2-hero-img"><img src="' . esc_url( $base . $photo[0] . '.webp' ) . '" srcset="' . esc_url( $base . $photo[0] . '-640.webp' ) . ' 640w, ' . esc_url( $base . $photo[0] . '.webp' ) . ' 1200w" sizes="(max-width:900px) 92vw, 520px" width="1200" height="900" alt="' . esc_attr( $photo[1] ) . '" decoding="async" fetchpriority="high"></div>';
+			}
+			$trust = function_exists( 'db_dr_ctx_trust_html' ) ? db_dr_ctx_trust_html( $hm[1], 'Why Domain Brothers' ) : '';
+			echo '<header class="dbs2-hero' . ( '' !== $img ? ' dbs2-hero--photo' : '' ) . '"><div class="dbs2-hero-t"><p class="dbs2-eyebrow">' . esc_html( isset( $eyebrow[ $crumb ] ) ? $eyebrow[ $crumb ] : $hm[2] ) . '</p><h1 class="dbs2-title">' . esc_html( $title ) . '</h1>' . ( '' !== $lead ? '<p class="dbs2-lead">' . wp_kses( $lead, array( 'a' => array( 'href' => array() ), 'strong' => array() ) ) . '</p>' : '' ) . $trust . '</div>' . $img . '</header>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
 		echo db_sales_css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts above.
 		echo '</main></div>';
