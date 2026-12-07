@@ -1271,7 +1271,14 @@ if ( ! function_exists( 'db_sales_route_meta' ) ) {
 			$cols = db_sales_collections();
 			if ( isset( $cols[ $m[1] ] ) ) {
 				$t = $cols[ $m[1] ]['title'];
-				return array( $t . ': Premium Domains for Sale | Domain Brothers', wp_trim_words( (string) $cols[ $m[1] ]['intro'], 26, '' ) . '. Prices and payment plans on every name.' );
+				$title = $t . ': Premium Domains for Sale | Domain Brothers';
+				if ( mb_strlen( $title ) > 60 ) {
+					$title = $t . ' | Domain Brothers'; // 60 characters at most, the phrase first
+					if ( mb_strlen( $title ) > 60 ) {
+						$title = mb_substr( $t, 0, 60 - mb_strlen( ' | Domain Brothers' ) - 1 ) . '… | Domain Brothers';
+					}
+				}
+				return array( $title, wp_trim_words( (string) $cols[ $m[1] ]['intro'], 26, '' ) . '. Prices and payment plans on every name.' );
 			}
 		}
 		return null;
