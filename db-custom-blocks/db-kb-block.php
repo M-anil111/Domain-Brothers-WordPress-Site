@@ -529,7 +529,7 @@ add_action(
 					}
 					$out = array();
 					foreach ( db_kb_search( $q, 3 ) as $it ) {
-						$out[] = array( 'q' => $it['q'], 'a' => wp_kses_post( db_kb_tokens( $it['a'] ) ), 'url' => db_kb_url( $it['cat'], $it['slug'] ), 'score' => $it['score'] );
+						$out[] = array( 'id' => $it['cat'] . '/' . $it['slug'], 'q' => $it['q'], 'a' => wp_kses_post( db_kb_tokens( $it['a'] ) ), 'url' => db_kb_url( $it['cat'], $it['slug'] ), 'score' => $it['score'] );
 					}
 					return rest_ensure_response( array( 'results' => $out ) );
 				},
