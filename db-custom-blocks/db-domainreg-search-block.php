@@ -179,7 +179,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 					. ( 'free' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to register it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : ( 'taken' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to acquire it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : '' ) )
 					. '</li>';
 			}
-			$h .= function_exists( 'db_dr_trust_html' ) ? db_dr_trust_html( ( isset( $st ) && 'domain' === $in['kind'] && 'taken' === db_dr_search_rdap_status( $in['name'] ) ) ? 'taken' : 'new' ) : '';
+			$h .= function_exists( 'db_dr_ctx_trust_html' ) ? db_dr_ctx_trust_html( ( isset( $st ) && 'domain' === $in['kind'] && 'taken' === db_dr_search_rdap_status( $in['name'] ) ) ? 'taken' : 'new' ) : '';
 			$h .= '' !== $rows ? '<h2 class="dbdr-sub">Domains to book</h2><ul class="dbrw-list">' . $rows . '</ul>' : '';
 		}
 

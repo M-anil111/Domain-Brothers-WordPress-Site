@@ -666,7 +666,7 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			}
 		}
 		// What holds for every order (a strip that scrolls sideways on phones).
-		$h .= function_exists( 'db_dr_trust_html' ) ? db_dr_trust_html( $first && 'premium' === $first['status'] ? 'premium' : ( $first && 'unavailable' === $first['status'] ? 'taken' : 'priced' ) ) : '';
+		$h .= function_exists( 'db_dr_ctx_trust_html' ) ? db_dr_ctx_trust_html( $first && 'premium' === $first['status'] ? 'premium' : ( $first && 'unavailable' === $first['status'] ? 'taken' : 'priced' ) ) : '';
 		if ( $rows ) {
 			// Filter chips by extension and availability, in the browser (no extra requests).
 			$exts = array();

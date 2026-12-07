@@ -2,7 +2,7 @@
 /**
  * Domain search results: what the visitor sees around the list.
  *
- *   - db_dr_trust_html()    one line of reassurance that fits what the visitor is doing (new name,
+ *   - db_dr_ctx_trust_html()    one line of reassurance that fits what the visitor is doing (new name,
  *                           name already booked, premium listing, priced results) and rotates on
  *                           narrow screens instead of scrolling sideways;
  *   - db_dr_taken_card()    the "already booked" card: short copy, Jay Mehta's photo, one button;
@@ -42,7 +42,7 @@ if ( ! function_exists( 'db_dr_trust_lines' ) ) {
 	}
 }
 
-if ( ! function_exists( 'db_dr_trust_html' ) ) {
+if ( ! function_exists( 'db_dr_ctx_trust_html' ) ) {
 	/**
 	 * The rotating trust line. Without JavaScript every line shows; with it one line shows at a time
 	 * and changes every 4 seconds (paused on hover and focus, still with reduced motion).
@@ -50,7 +50,7 @@ if ( ! function_exists( 'db_dr_trust_html' ) ) {
 	 * @param string $ctx Context, see db_dr_trust_lines().
 	 * @return string
 	 */
-	function db_dr_trust_html( $ctx = 'new' ) {
+	function db_dr_ctx_trust_html( $ctx = 'new' ) {
 		$GLOBALS['db_dr_has_results'] = true;
 		$h = '<ul class="dbtr" data-rot aria-label="With every domain">';
 		foreach ( db_dr_trust_lines( $ctx ) as $i => $t ) {
@@ -157,12 +157,12 @@ if ( ! function_exists( 'db_dr_resultsui_css' ) ) {
 /* filters and sort */
 .dbfx{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;margin:22px 0}
 .dbfx-side{position:sticky;top:96px;max-height:calc(100vh - 112px);overflow:auto;padding:18px;border-radius:18px;border:1px solid #e6eaf0;background:#fff}
-.dbfx-side h3{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+body .dbfx-side .dbfx-g h3{margin:0 0 8px;padding:0;font-size:12.5px;line-height:1.3;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;border:0}.dbfx-g{min-width:0}
 .dbfx-g{margin:0 0 18px;padding:0 0 16px;border:0;border-bottom:1px solid #eef1f5}.dbfx-g:last-child{border:0;margin:0;padding:0}
 .dbfx-g label{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:15.5px;color:#1f2937;cursor:pointer}.dbfx-g label small{margin-left:auto;color:#94a3b8;font-weight:600}
 .dbfx-g input{width:18px;height:18px;accent-color:#0b1220;flex:none}
 .dbfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap}.dbfx-count{margin:0;font-weight:700;color:#0b1220}
-.dbfx-sort{display:flex;align-items:center;gap:8px;margin-left:auto}.dbfx-sort label{font-size:14px;color:#64748b}.dbfx-sort select{min-height:42px;padding:0 34px 0 14px;border:1.5px solid #d5dbe4;border-radius:12px;background:#fff;font-size:15px;font-weight:600;color:#0b1220}
+.dbfx-sort{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}.dbfx-sort label{font-size:14px;color:#64748b;white-space:nowrap}.dbfx-sort select{width:auto;max-width:100%}.dbfx-sort select{min-height:42px;padding:0 34px 0 14px;border:1.5px solid #d5dbe4;border-radius:12px;background:#fff;font-size:15px;font-weight:600;color:#0b1220}
 .dbfx-reset{border:0;background:none;color:#0f5a63;font-weight:700;cursor:pointer;padding:6px 0;text-decoration:underline}
 .dbfx-open{display:none}
 .dbfx-main [hidden]{display:none!important}.dbfx-empty{padding:24px;border-radius:16px;background:#f4f6fa;color:#475569}
