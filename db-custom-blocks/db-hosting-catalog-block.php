@@ -737,6 +737,22 @@ if ( ! function_exists( 'db_hc_mark' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_hc_form_url' ) ) {
+	/** The request form that fits a page: servers, e-mail or general hosting advice. */
+	function db_hc_form_url( $slug ) {
+		if ( ! function_exists( 'db_rf_url' ) ) {
+			return home_url( '/contact-us/' );
+		}
+		if ( 0 === strpos( $slug, 'servers/' ) ) {
+			return db_rf_url( 'server-quote' );
+		}
+		if ( 0 === strpos( $slug, 'email/' ) ) {
+			return db_rf_url( 'email-setup' );
+		}
+		return db_rf_url( 'hosting-advice' );
+	}
+}
+
 if ( ! function_exists( 'db_hc_hero' ) ) {
 	/**
 	 * Short headline and highlight chips per page (facts already on the page).
@@ -1144,7 +1160,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			$h .= '<p class="dbhc-from">From <b>' . esc_html( db_hc_money( min( $prices ) ) ) . '</b> ' . esc_html( db_hc_unit( $p ) ) . '</p>';
 		}
 		$h .= '<div class="dbhc-cta-row"><a class="dbhc-btn" href="' . ( $plans ? '#dbhc-plans' : esc_url( 'info' === $p['kind'] ? db_hc_url( 'hosting/shared' ) : '#dbhc-types' ) ) . '">' . ( $plans ? 'View plans' : ( 'info' === $p['kind'] ? 'See hosting plans' : 'Choose a type' ) ) . '</a>'
-			. '<a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Talk to us</a></div>';
+			. '<a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( db_hc_form_url( $slug ) ) . '">Get advice</a></div>';
 		if ( $chips ) {
 			$h .= '<ul class="dbhc-chips">';
 			foreach ( $chips as $c ) {
@@ -1250,11 +1266,11 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		// Help band with a photo.
 		$h .= '<section class="dbhc-sec dbhc-help"><div class="dbhc-photo dbhc-photo--sm">' . db_hc_img( 'help' ) . '</div><div><p class="dbhc-eye">Real people</p><h2>Not sure which one fits?</h2><p class="dbhc-sub">Tell us what you are building and we will point you to the right plan, and help you move an existing site.</p>'
 			. '<ul class="dbhc-chips"><li>' . db_hc_icon( '=chat', 16 ) . 'Reply within one business day</li><li>' . db_hc_icon( '=refresh', 16 ) . 'Help moving your site</li></ul>'
-			. '<p class="dbhc-cta-row"><a class="dbhc-btn" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Talk to us</a></p></div></section>';
+			. '<p class="dbhc-cta-row"><a class="dbhc-btn" href="' . esc_url( db_hc_form_url( $slug ) ) . '">Help me choose</a></p></div></section>';
 
 		// Questions.
 		if ( ! empty( $p['faq'] ) ) {
-			$h .= '<section class="dbhc-sec dbhc-split"><div><p class="dbhc-eye">Questions</p><h2>Good to know</h2><p class="dbhc-sub">Not answered here? Our team replies within one business day.</p><a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Ask a question</a></div><div>';
+			$h .= '<section class="dbhc-sec dbhc-split"><div><p class="dbhc-eye">Questions</p><h2>Good to know</h2><p class="dbhc-sub">Not answered here? Our team replies within one business day.</p><a class="dbhc-btn dbhc-btn--ghost" href="' . esc_url( db_hc_form_url( $slug ) ) . '">Ask a question</a></div><div>';
 			foreach ( $p['faq'] as $q => $a ) {
 				$h .= '<details><summary>' . esc_html( $q ) . '</summary><p>' . esc_html( $a ) . '</p></details>';
 			}
