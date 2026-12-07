@@ -121,6 +121,25 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 		}
 		$sld = $in['sld'];
 		$h  .= '<h1 id="dbse-h">' . esc_html( 'domain' === $in['kind'] ? $in['name'] : $sld ) . '</h1>';
+		// The same name on our other extensions (registry data, no prices until the price list exists).
+		$tld_status = array();
+		if ( $inline ) {
+			$tlds_all = function_exists( 'db_dr_typeahead_tlds' ) ? db_dr_typeahead_tlds() : array( '.com', '.net', '.org', '.co', '.ca', '.io' );
+			foreach ( $tlds_all as $t ) {
+				$n = $sld . $t;
+				if ( 'domain' === $in['kind'] && $n === $in['name'] ) {
+					continue;
+				}
+				$tld_status[ $n ] = db_dr_dns_looks_free( $n );
+			}
+		}
+		$bundle_rows = array();
+		foreach ( $tld_status as $n => $st0 ) {
+			if ( 'free' === $st0 ) {
+				$bundle_rows[] = array( 'domain' => $n, 'price' => null );
+			}
+		}
+		$bundle = $inline && function_exists( 'db_dr_bundle_html' ) ? db_dr_bundle_html( $sld, array_slice( $bundle_rows, 0, 6 ), 'ask' ) : '';
 
 		// The exact name: free, taken (brokers), or not known.
 		if ( 'domain' === $in['kind'] ) {
@@ -131,9 +150,9 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 					. ( db_dr_is_on() ? '<a class="dbse-btn" href="' . esc_url( db_dr_url( '', array( 'q' => $in['name'] ) ) ) . '">Register ' . esc_html( $in['name'] ) . '</a>' : '<p>Want it? Our team can register it for you now, before someone else does.</p><a class="dbse-btn" href="' . esc_url( $acq( $in['name'] ) ) . '">Ask us to register it</a>' )
 					. '</div>';
 			} elseif ( 'taken' === $st ) {
-				$h .= '<div class="dbse-hero dbse-hero--taken"><p class="dbse-k">Exact match &middot; Taken</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p>'
-					. '<p>Someone already owns this name and it is not listed for sale with us. Our brokers can contact the owner for you, confidentially, and negotiate a price.</p>'
-					. '<a class="dbse-btn" href="' . esc_url( $acq( $in['name'] ) ) . '">Ask us to acquire it</a></div>';
+				$h .= function_exists( 'db_dr_taken_card' )
+					? db_dr_taken_card( $in['name'], $acq( $in['name'] ), $bundle )
+					: '<div class="dbse-hero dbse-hero--taken"><p class="dbse-k">Already booked</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p><a class="dbse-btn" href="' . esc_url( $acq( $in['name'] ) ) . '">Help me acquire it</a></div>';
 			} else {
 				$h .= '<div class="dbse-hero"><p class="dbse-k">Exact match</p><p class="dbse-name">' . esc_html( $in['name'] ) . '</p>'
 					. '<p>This name is not one of our listings. If it is already owned, our brokers can contact the owner for you.</p>'
@@ -152,7 +171,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 					continue;
 				}
 				// Name servers only: instant, and no registry quota. The typed full name above keeps the registry check.
-				$st   = db_dr_dns_looks_free( $n );
+				$st   = $tld_status[ $n ] ?? db_dr_dns_looks_free( $n );
 				$dot  = strpos( $n, '.' );
 				$nm   = esc_html( substr( $n, 0, $dot ) ) . '<b>' . esc_html( substr( $n, $dot ) ) . '</b>';
 				$rows .= '<li class="dbrw dbrw--' . ( 'free' === $st ? 'available' : ( 'taken' === $st ? 'unavailable' : 'unknown' ) ) . '"><div class="dbrw-main"><p class="dbrw-name">' . $nm . '</p>'
@@ -160,7 +179,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 					. ( 'free' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to register it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : ( 'taken' === $st ? '<a class="dbrw-ask" href="' . esc_url( $acq( $n ) ) . '">Ask us to acquire it<span class="screen-reader-text"> ' . esc_html( $n ) . '</span></a>' : '' ) )
 					. '</li>';
 			}
-			$h .= '<ul class="dbrw-strip" tabindex="0" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
+			$h .= function_exists( 'db_dr_trust_html' ) ? db_dr_trust_html( ( isset( $st ) && 'domain' === $in['kind'] && 'taken' === db_dr_search_rdap_status( $in['name'] ) ) ? 'taken' : 'new' ) : '';
 			$h .= '' !== $rows ? '<h2 class="dbdr-sub">Domains to book</h2><ul class="dbrw-list">' . $rows . '</ul>' : '';
 		}
 

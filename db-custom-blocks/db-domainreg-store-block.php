@@ -653,10 +653,10 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 				$h .= '<div class="dbhx"><p class="dbhx-name">' . $name( $first['domain'] ) . '</p><p class="dbrw-note">We could not check this name right now. Please try again in a minute.</p></div>';
 			}
 			// "Get them all": the exact name and its other available extensions in one click.
-			$all = in_array( $first['status'], array( 'available', 'premium' ), true ) ? db_dr_results_bundle( $r['results'], $in_cart ) : array( 'names' => array() );
+			$all = in_array( $first['status'], array( 'available', 'premium', 'unavailable' ), true ) ? db_dr_results_bundle( $r['results'], $in_cart ) : array( 'names' => array() );
 			if ( $all['names'] ) {
 				$n     = count( $all['names'] );
-				$lead  = 'premium' === $first['status'] ? 'Protect the name on other extensions' : 'Get the name on every extension';
+				$lead  = 'premium' === $first['status'] ? 'Protect the name on other extensions' : ( 'unavailable' === $first['status'] ? 'This one is taken. Get the name on other extensions' : 'Get the name on every extension' );
 				$h    .= '<form class="dbdr-all" method="post" action="' . esc_url( db_dr_url( 'cart' ) ) . '">' . db_dr_form_fields( 'growth_add_many' )
 					. '<p class="dbdr-all-t"><strong>' . esc_html( $lead ) . '</strong> <span>' . esc_html( implode( ', ', $all['names'] ) ) . '</span></p>';
 				foreach ( $all['names'] as $nm ) {
@@ -666,7 +666,7 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			}
 		}
 		// What holds for every order (a strip that scrolls sideways on phones).
-		$h .= '<ul class="dbrw-strip" tabindex="0" aria-label="With every domain"><li>Renewal price shown before you buy</li><li>Secure checkout by Stripe</li><li>One account for names, DNS and billing</li><li>People who answer</li></ul>';
+		$h .= function_exists( 'db_dr_trust_html' ) ? db_dr_trust_html( $first && 'premium' === $first['status'] ? 'premium' : ( $first && 'unavailable' === $first['status'] ? 'taken' : 'priced' ) ) : '';
 		if ( $rows ) {
 			// Filter chips by extension and availability, in the browser (no extra requests).
 			$exts = array();

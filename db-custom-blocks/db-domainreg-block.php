@@ -67,6 +67,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-salesmail-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-migrate-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-migrate-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-resultsui-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-resultsui-block.php';
+}
 if ( is_readable( __DIR__ . '/db-domainreg-search-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-search-block.php';
 }
