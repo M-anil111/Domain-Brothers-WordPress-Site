@@ -347,3 +347,18 @@ if ( ! function_exists( 'db_rf_handle' ) ) {
 		return '';
 	}
 }
+
+// WordPress guesses a near match for /request/ and redirects; the index is ours.
+add_filter(
+	'redirect_canonical',
+	function ( $redirect ) {
+		return '' !== db_rf_slug() ? false : $redirect;
+	},
+	9
+);
+add_filter(
+	'pre_redirect_guess_404_permalink',
+	function ( $pre ) {
+		return '' !== db_rf_slug() ? false : $pre;
+	}
+);

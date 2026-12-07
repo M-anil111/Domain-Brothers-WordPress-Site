@@ -81,7 +81,8 @@ class Page(HTMLParser):
         elif tag == "main": self._main += 1
         elif re.fullmatch(r"h[1-6]", tag): self._t = tag; self._buf = []
         elif tag == "a" and a.get("href"): self._a = [urljoin(self.base, a["href"]), "", self._main > 0, a.get("class", "")]
-        elif tag == "img": self.imgs.append((a.get("src", "") or a.get("data-src", ""), a.get("alt"), a.get("loading", ""), self._main > 0))
+        elif tag == "img": self.imgs.append((a.get("src", "") or a.get("data-src", "") or a.get("data-lazy-src", ""), a.get("alt"), a.get("loading", ""), self._main > 0, bool(a.get("width") and a.get("height"))))
+        elif tag == "form" and self._main: self.forms = getattr(self, "forms", 0) + 1
         elif tag == "button" and self._main: self.buttons += 1
         elif tag == "summary" and self._main: self.details += 1
     def handle_endtag(self, tag):
@@ -125,6 +126,8 @@ def audit(url, body, kw):
     r["img-alt"] = all(i[1] is not None and (i[1].strip() or True) for i in mi) and all(i[1] is not None for i in mi)
     r["img-format"] = all(re.search(r"\.(webp|avif|svg)(\?|$)", i[0]) or i[0].startswith("data:") for i in mi if i[0])
     r["img-lazy"] = all(i[2] == "lazy" for i in mi[2:])
+    r["_imgs"] = len(mi); r["_img_noalt"] = sum(1 for i in mi if i[1] is None); r["_img_old"] = sum(1 for i in mi if i[0] and not i[0].startswith("data:") and not re.search(r"\.(webp|avif|svg)(\?|$)", i[0]))
+    r["_img_nodim"] = sum(1 for i in mi if not i[4]); r["_logos"] = sum(1 for i in p.imgs if "/assets/logos/" in i[0]); r["_forms"] = getattr(p, "forms", 0)
     types = set(); ok = True
     for raw in p.ld:
         try:
