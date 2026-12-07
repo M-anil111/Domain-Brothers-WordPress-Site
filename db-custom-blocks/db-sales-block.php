@@ -874,6 +874,13 @@ if ( ! function_exists( 'db_trust_center_body' ) ) {
 		}
 		$h .= '</dl><h2 class="db-tc-h2">Policies and guides</h2>';
 		$h .= '<ul class="db-sales-links"><li><a href="' . esc_url( home_url( '/terms-of-use/' ) ) . '">Terms of use</a></li><li><a href="' . esc_url( home_url( '/payment-terms/' ) ) . '">Payment terms</a></li><li><a href="' . esc_url( home_url( '/epp-guidelines/' ) ) . '">Transfer (EPP) guidelines</a></li><li><a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a></li></ul>';
+		if ( function_exists( 'db_rf_link' ) ) {
+			$h .= '<h2 class="db-tc-h2">Rights, reports and billing</h2><ul class="db-sales-links">'
+				. '<li><a href="' . esc_url( db_rf_link( 'privacy-request' ) ) . '">Privacy request: see, correct or delete your data</a></li>'
+				. '<li><a href="' . esc_url( db_rf_link( 'trademark-notice' ) ) . '">Trademark or copyright notice</a></li>'
+				. '<li><a href="' . esc_url( db_rf_link( 'abuse-report' ) ) . '">Report abuse</a></li>'
+				. '<li><a href="' . esc_url( db_rf_link( 'billing-help' ) ) . '">Billing and refund help</a></li></ul>';
+		}
 		return $h;
 	}
 }

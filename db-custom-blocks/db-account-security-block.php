@@ -109,7 +109,7 @@ if ( ! function_exists( 'db_acct_notify_change' ) ) {
 			return;
 		}
 		$body = "Your Domain Brothers account details were changed.\n\nIf this was you, there is nothing to do.\n\nIf it was not you, sign in and review your details, and contact us straight away:\n"
-			. home_url( '/contact-us/' ) . "\n";
+			. db_rf_link( 'account-help' ) . "\n";
 		wp_mail( $email, 'Your Domain Brothers account details were changed', $body );
 	}
 }

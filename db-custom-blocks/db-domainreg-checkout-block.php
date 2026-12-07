@@ -1126,7 +1126,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$h    .= db_dr_summary_html( $rows, db_dr_money( $sub ), $btn, '' !== $email ? '' : 'New here? Signing in creates your free account with a 6-digit e-mail code. No password.' ) . '</div>';
 		// Phones: the total and the way forward stay in reach at the bottom of the screen.
 		$h    .= '<p class="dbck-tax">Subtotal in US dollars. It does not include applicable taxes.</p>'
-			. '<div class="dbck-help"><span class="dbck-help-i" aria-hidden="true">&#10003;</span><div><strong>Questions before you pay?</strong><p>Reply to any e-mail from us or use the contact page, and a person answers. <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a></p></div></div>'
+			. '<div class="dbck-help"><span class="dbck-help-i" aria-hidden="true">&#10003;</span><div><strong>Questions before you pay?</strong><p>Reply to any e-mail from us or use the contact page, and a person answers. <a href="' . esc_url( db_rf_link( 'billing-help' ) ) . '">Contact us</a></p></div></div>'
 			. '<div class="dbck-bar"><a class="dbdr-btn" href="' . esc_url( '' !== $email ? db_dr_url( 'checkout' ) : db_dr_signin_url( 'checkout' ) ) . '">Ready for checkout ' . esc_html( db_dr_money( $sub ) ) . '</a></div>';
 		if ( function_exists( 'db_dr_cart_remember' ) ) {
 			db_dr_cart_remember( db_dr_cart() );

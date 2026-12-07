@@ -213,6 +213,13 @@ if ( ! function_exists( 'db_rf_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_rf_link' ) ) {
+	/** Link to a request form, or to the general contact page when the form does not exist. */
+	function db_rf_link( $slug ) {
+		return function_exists( 'db_rf_forms' ) && isset( db_rf_forms()[ $slug ] ) ? db_rf_url( $slug ) : home_url( '/contact-us/' );
+	}
+}
+
 if ( ! function_exists( 'db_rf_slug' ) ) {
 	/** The form slug of this request, '' for none, '_hub' for the index. */
 	function db_rf_slug() {

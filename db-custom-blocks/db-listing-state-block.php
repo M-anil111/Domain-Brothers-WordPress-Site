@@ -485,7 +485,7 @@ if ( ! function_exists( 'db_listing_owner_html' ) ) {
 			$h .= '<li class="db-own-card"><span class="db-own-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . $ic[ $c[0] ] . '</svg></span>'
 				. '<h3>' . esc_html( $c[1] ) . '</h3><p>' . esc_html( $c[2] ) . '</p><a href="' . esc_url( $c[4] ) . '">' . esc_html( $c[3] ) . ' <span aria-hidden="true">&rarr;</span></a></li>';
 		}
-		$h .= '</ul><div class="db-own-cta"><div><h3>Tell us what you want to build</h3><p>One conversation, a clear plan and a fixed quote. A person replies within one business day.</p></div><a class="db-own-btn" href="' . esc_url( $u( '/contact-us/' ) ) . '">Talk to our team</a></div></section>';
+		$h .= '</ul><div class="db-own-cta"><div><h3>Tell us what you want to build</h3><p>One conversation, a clear plan and a fixed quote. A person replies within one business day.</p></div><a class="db-own-btn" href="' . esc_url( db_rf_link( 'build-this-domain' ) ) . '">Talk to our team</a></div></section>';
 		return $h;
 	}
 }

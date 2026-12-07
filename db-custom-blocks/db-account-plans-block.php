@@ -197,7 +197,7 @@ if ( ! function_exists( 'db_acct_plans_html' ) ) {
 			$h .= '<div class="db-pl-foot">'
 				. ( $card ? '<a class="db-pl-btn" href="' . esc_url( $card ) . '">Update payment card</a>' : '' )
 				. '<a class="db-pl-link" href="' . esc_url( home_url( '/payment-terms/' ) ) . '">Payment terms</a>'
-				. '<a class="db-pl-link" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Questions about this plan</a></div>';
+				. '<a class="db-pl-link" href="' . esc_url( db_rf_link( 'billing-help' ) ) . '">Questions about this plan</a></div>';
 			$h .= '</article>';
 		}
 		return $h . '</div>' . db_acct_plans_css();

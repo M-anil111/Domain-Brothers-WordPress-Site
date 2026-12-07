@@ -158,7 +158,7 @@ if ( ! function_exists( 'db_seller_registrar_help' ) ) {
 		foreach ( $r as $name => $how ) {
 			$h .= '<details><summary>' . esc_html( $name ) . '</summary><p>' . esc_html( $how ) . '</p></details>';
 		}
-		return $h . '<p class="dbsl-muted">Stuck? <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Ask a broker</a> and we will walk you through it.</p></section>';
+		return $h . '<p class="dbsl-muted">Stuck? <a href="' . esc_url( db_rf_link( 'seller-help' ) ) . '">Ask a broker</a> and we will walk you through it.</p></section>';
 	}
 }
 

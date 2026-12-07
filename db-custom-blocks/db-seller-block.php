@@ -1261,7 +1261,7 @@ if ( ! function_exists( 'db_seller_dashboard_body' ) ) {
 			return $h . '</div>';
 		}
 		if ( 'active' !== $seller['status'] ) {
-			return $h . '<p class="dbsl-msg dbsl-msg--bad">Your seller account is paused. <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a> for help.</p></div>';
+			return $h . '<p class="dbsl-msg dbsl-msg--bad">Your seller account is paused. <a href="' . esc_url( db_rf_link( 'seller-help' ) ) . '">Contact us</a> for help.</p></div>';
 		}
 		$rows     = db_seller_listings( (int) $seller['id'] );
 		$editable = array_filter( $rows, function ( $r ) { return in_array( $r['review_status'], array( 'draft', 'rejected', 'approved' ), true ); } );
@@ -1426,7 +1426,7 @@ if ( ! function_exists( 'db_seller_dashboard_body' ) ) {
 		}
 		$h .= '</section>';
 		$h .= '<!--dbsl:tail-->';
-		$h .= '<p class="dbsl-muted">Questions? <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact a broker</a>. <a href="' . esc_url( home_url( '/seller-agreement/' ) ) . '">Seller agreement</a>.</p>';
+		$h .= '<p class="dbsl-muted">Questions? <a href="' . esc_url( db_rf_link( 'seller-help' ) ) . '">Contact a broker</a>. <a href="' . esc_url( home_url( '/seller-agreement/' ) ) . '">Seller agreement</a>.</p>';
 		$h .= '<script data-no-delay>document.addEventListener("change",function(e){if(e.target.matches&&e.target.matches("[data-all]")){document.querySelectorAll("#dbsl-bulkf input[name=\'ids[]\']").forEach(function(c){c.checked=e.target.checked;});}});document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-copy]");if(!b){return;}var t=document.getElementById(b.getAttribute("data-copy"));if(t&&navigator.clipboard){navigator.clipboard.writeText(t.textContent).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy";},2000);});}});</script>';
 		return $h . '</div>';
 	}
