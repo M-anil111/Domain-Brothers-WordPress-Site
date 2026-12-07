@@ -705,7 +705,7 @@ if ( ! function_exists( 'db_hc_css' ) ) {
 			. '.db-sales-page .dbhc .dbhc-eye{margin:0 0 16px}.db-sales-page .dbhc .dbhc-from{margin:0 0 24px}.db-sales-page .dbhc .dbhc-fine{margin:22px auto 0}.db-sales-page .dbhc-split .dbhc-sub{margin:0 0 20px}.db-sales-page .dbhc-split .dbhc-body p{margin:0 0 16px}.db-sales-page .dbhc details p{margin:0 0 20px}'
 			. '.db-sales-page .dbhc-cta input[type=search]{border:0!important;box-shadow:none!important;background:none!important;border-radius:999px;margin:0}'
 			. '.dbhc-hero{margin-top:20px;min-height:min(560px,70vh);position:relative;overflow:hidden;background:radial-gradient(60% 80% at 100% 0%,rgba(181,230,29,.28) 0%,rgba(181,230,29,0) 60%),radial-gradient(50% 70% at 0% 100%,rgba(23,112,122,.16) 0%,rgba(23,112,122,0) 60%),linear-gradient(135deg,#f7fbea 0%,#eef3ff 55%,#e6f6f3 100%)}'
-			. '.dbhc-photo{position:relative;margin:0}.dbhc-photo img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:32px;box-shadow:0 40px 70px -30px rgba(11,18,32,.5),0 0 0 1px rgba(11,18,32,.06)}'
+			. '.dbhc-photo{position:relative;margin:0}.db-sales-page .dbhc-photo img{display:block;width:100%;max-width:none;max-height:none;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:32px;box-shadow:0 40px 70px -30px rgba(11,18,32,.5),0 0 0 1px rgba(11,18,32,.06)}'
 			. '.dbhc-float{position:absolute;display:inline-flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:18px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 18px 40px -16px rgba(11,18,32,.45);font-weight:700;font-size:15px;color:#0b1220;line-height:1.2}'
 			. '.dbhc-float .dbhc-ic{width:38px;height:38px;border-radius:12px}.dbhc-float--a{left:-18px;bottom:36px}.dbhc-float--b{right:-14px;top:32px}.dbhc-float--b .dbhc-ic{background:#0b1220;color:#b5e61d}'
 			. '.dbhc-help{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,5vw,72px);align-items:center}.db-sales-page .dbhc-help .dbhc-sub{font-size:19px;color:var(--mute);margin:0 0 20px}.db-sales-page .dbhc-help .dbhc-chips{margin:0 0 24px}.dbhc-help .dbhc-chips li{background:var(--soft)}.db-sales-page .dbhc-help .dbhc-cta-row{margin:0}'
@@ -940,7 +940,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		$h = '<!--dbs-own-hero-->' . db_hc_css() . '<div class="dbhc">';
 
 		// Hero: the page title, a short headline and the lead.
-		$h .= '<header class="dbhc-hero"><div><p class="dbhc-eye">Domain Brothers</p><h1>' . esc_html( $p['title'] ) . '</h1><p class="dbhc-tag">' . esc_html( $headline ) . '</p><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
+		$h .= '<section class="dbhc-hero"><div><p class="dbhc-eye">Domain Brothers</p><h1>' . esc_html( $p['title'] ) . '</h1><p class="dbhc-tag">' . esc_html( $headline ) . '</p><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
 		if ( $prices ) {
 			$h .= '<p class="dbhc-from">From <b>' . esc_html( db_hc_money( min( $prices ) ) ) . '</b> ' . esc_html( db_hc_unit( $p ) ) . '</p>';
 		}
@@ -957,7 +957,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		foreach ( array_slice( $chips, 0, 2 ) as $i => $c ) {
 			$h .= '<span class="dbhc-float dbhc-float--' . ( $i ? 'b' : 'a' ) . '"><span class="dbhc-ic">' . db_hc_icon( $c, 20 ) . '</span>' . esc_html( $c ) . '</span>';
 		}
-		$h .= '</div></header>';
+		$h .= '</div></section>';
 
 		// Hub: every product, grouped.
 		if ( 'hub' === $p['kind'] ) {
