@@ -99,7 +99,7 @@ if ( ! function_exists( 'db_header_panels' ) ) {
 						),
 					),
 				),
-				'card'  => array( 'Not sure which service fits?', 'Tell us the goal. You get a straight answer within one business day.', 'Talk to a broker', $u( '/contact-us/' ) ),
+				'card'  => array( 'Not sure which service fits?', 'Tell us the goal. You get a straight answer within one business day.', 'Tell us what you need', $u( '/request/' ) ),
 			),
 			array(
 				'label' => 'About',
@@ -111,6 +111,7 @@ if ( ! function_exists( 'db_header_panels' ) ) {
 							array( 'About us', $u( '/about-us/' ), 'Who we are and how we work' ),
 							array( 'Our team', $u( '/our-team/' ), 'The brokers behind every deal' ),
 							array( 'Trust center', $u( '/trust-center/' ), 'How payments and transfers are protected' ),
+							array( 'Help Center', $u( '/help/' ), 'Answers to the questions we hear most' ),
 							array( 'Contact us', $u( '/contact-us/' ), 'A reply within one business day' ),
 						),
 					),

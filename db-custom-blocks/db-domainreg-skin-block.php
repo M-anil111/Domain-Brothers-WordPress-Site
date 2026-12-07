@@ -48,13 +48,8 @@ if ( ! function_exists( 'db_dr_cart_side_html' ) ) {
 				. '<a class="dbdr-btn dbdr-btn--go dbdr-btn--full" href="' . esc_url( db_dr_url( 'customize' ) ) . '">Continue to cart</a>';
 		}
 		$h .= '</div>';
-		// Facts that hold for every order.
-		$h .= '<ul class="dbsr-why" aria-label="Why register with Domain Brothers">'
-			. '<li><strong>Renewal price shown first</strong><span>You see what the name renews at before you buy.</span></li>'
-			. '<li><strong>Secure checkout</strong><span>Card, Apple Pay or Google Pay, processed by Stripe.</span></li>'
-			. '<li><strong>One account</strong><span>Names, DNS, renewals and premium purchases in one place.</span></li>'
-			. '<li><strong>People who answer</strong><span>Reply to any e-mail from us and a person replies.</span></li>'
-			. '</ul>';
+		// Facts that hold for every order, as cards with an icon and a link to the matching answer.
+		$h .= function_exists( 'db_dr_why_cards_html' ) ? db_dr_why_cards_html() : '';
 		return $h;
 	}
 

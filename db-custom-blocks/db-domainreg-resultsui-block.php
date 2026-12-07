@@ -119,6 +119,43 @@ if ( ! function_exists( 'db_dr_taken_card' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_why_cards_html' ) ) {
+	/**
+	 * Why register here: four cards with an icon, one line and a link to the Help Center answer,
+	 * then the payment marks, then the questions people ask before they register.
+	 *
+	 * @return string
+	 */
+	function db_dr_why_cards_html() {
+		$GLOBALS['db_dr_has_results'] = true;
+		$ic = static function ( $n ) {
+			return function_exists( 'db_hc_icon' ) ? db_hc_icon( '=' . $n, 24 ) : '';
+		};
+		$kb = static function ( $cat, $slug ) {
+			return function_exists( 'db_kb_url' ) ? db_kb_url( $cat, $slug ) : home_url( '/faqs/' );
+		};
+		$cards = array(
+			array( 'tag', 'Renewal price shown first', 'You see what a name renews at before you buy, so there is no surprise next year.', $kb( 'registration-and-renewal', 'how-do-domain-renewals-work' ) ),
+			array( 'lock', 'Secure checkout', 'Card, Apple Pay or Google Pay, processed by Stripe. We never see your card number.', $kb( 'buying-and-payment-plans', 'what-payment-methods-do-you-accept' ) ),
+			array( 'users', 'One account for everything', 'Names, DNS, renewals and premium purchases in one place, signed in with an e-mailed code.', $kb( 'account-and-security', 'how-do-i-sign-in-to-my-account' ) ),
+			array( 'chat', 'People who answer', 'Reply to any e-mail from us and a person replies, within one business day.', home_url( '/request/' ) ),
+		);
+		$h = '<section class="dbwy" aria-labelledby="dbwy-h"><h2 id="dbwy-h">Why register with Domain Brothers</h2><ul class="dbwy-g">';
+		foreach ( $cards as $c ) {
+			$h .= '<li><a class="dbwy-c" href="' . esc_url( $c[3] ) . '"><span class="dbwy-i">' . $ic( $c[0] ) . '</span><b>' . esc_html( $c[1] ) . '</b><span>' . esc_html( $c[2] ) . '</span><em>Learn more &rarr;</em></a></li>';
+		}
+		$h .= '</ul>';
+		if ( function_exists( 'db_hc_logo' ) ) {
+			$h .= '<p class="dbwy-pay" aria-label="Payment methods"><span>Pay with</span>' . db_hc_logo( 'visa', 34 ) . db_hc_logo( 'mastercard', 34 ) . db_hc_logo( 'applepay', 34 ) . db_hc_logo( 'googlepay', 34 ) . db_hc_logo( 'stripe', 34 ) . '</p>';
+		}
+		$h .= '<ol class="dbwy-steps" aria-label="How it works"><li><b>Search</b><span>Type a name. We check it on every extension we sell.</span></li><li><b>Choose</b><span>Add one name, or the same name on several extensions in one click.</span></li><li><b>Pay and manage</b><span>Check out once, then manage DNS and renewals from your account.</span></li></ol></section>';
+		if ( function_exists( 'db_kb_faq_html' ) ) {
+			$h .= db_kb_faq_html( 'register-a-domain', 6, 'Questions before you register' );
+		}
+		return $h;
+	}
+}
+
 add_action(
 	'wp_footer',
 	function () {
@@ -166,7 +203,26 @@ body .dbfx-side .dbfx-g h3{margin:0 0 8px;padding:0;font-size:12.5px;line-height
 .dbfx-reset{border:0;background:none;color:#0f5a63;font-weight:700;cursor:pointer;padding:6px 0;text-decoration:underline}
 .dbfx-open{display:none}
 .dbfx-main [hidden]{display:none!important}.dbfx-empty{padding:24px;border-radius:16px;background:#f4f6fa;color:#475569}
-.dbrw{border-radius:16px;transition:box-shadow .2s,transform .2s}.dbrw:hover{box-shadow:0 14px 34px -22px rgba(11,18,32,.4)}
+.dbwy{margin:34px 0 8px;color:#334155}.dbwy h2{margin:0 0 16px;font-size:clamp(22px,2.6vw,30px);line-height:1.15;color:#0b1220;letter-spacing:-.02em}
+.dbwy-g{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.dbwy-c{display:flex;flex-direction:column;gap:8px;height:100%;padding:20px;border-radius:20px;background:#fff;border:1px solid #e6eaf0;color:#334155!important;text-decoration:none!important;transition:transform .2s,box-shadow .2s}.dbwy-c:hover{transform:translateY(-3px);box-shadow:0 20px 40px -26px rgba(11,18,32,.45)}
+.dbwy-c b{font-size:18px;line-height:1.25;color:#0b1220}.dbwy-c span{font-size:15px;line-height:1.5;color:#5b6577}.dbwy-c em{margin-top:auto;font-style:normal;font-weight:700;font-size:14px;color:#0f5a63}
+.dbwy-i{display:grid!important;place-items:center;width:44px;height:44px;border-radius:13px;background:#eef6d2;color:#4d6600!important}.dbwy-g li:nth-child(2) .dbwy-i{background:#e3ecff;color:#1d4ed8!important}.dbwy-g li:nth-child(3) .dbwy-i{background:#efe7ff;color:#6d28d9!important}.dbwy-g li:nth-child(4) .dbwy-i{background:#fff1d6;color:#92400e!important}
+.dbwy-pay{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:18px 0 0;font-size:14px;font-weight:700;color:#64748b}.dbwy-pay .dbhc-logo{width:auto;height:30px}
+.dbwy-steps{list-style:none;counter-reset:w;margin:22px 0 0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}.dbwy-steps li{counter-increment:w;display:grid;gap:4px;padding:18px 18px 18px 64px;position:relative;border-radius:18px;background:#f4f6fa}.dbwy-steps li:before{content:counter(w);position:absolute;left:18px;top:18px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0b1220;color:#b5e61d;font-weight:800}.dbwy-steps b{color:#0b1220}.dbwy-steps span{font-size:15px;color:#5b6577}
+/* result rows: name and badges on the left, price in the middle, one action on the right */
+body .dbfx-main ul.dbrw-list,body .dbfx-main ul.dbse-list{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:12px}
+body .dbfx-main li.dbrw,body .dbfx-main ul.dbse-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 22px;align-items:center;margin:0;padding:18px 22px;border:1px solid #e6eaf0;border-radius:18px;background:#fff;transition:box-shadow .2s,border-color .2s,transform .2s}
+body .dbfx-main li.dbrw:hover,body .dbfx-main ul.dbse-list>li:hover{border-color:#c8d0dc;box-shadow:0 16px 36px -24px rgba(11,18,32,.45);transform:translateY(-1px)}
+body .dbfx-main li.dbrw--available{border-left:4px solid #1f9d63}body .dbfx-main li.dbrw--unavailable{background:#fafbfc}body .dbfx-main li.dbrw--premium{border-left:4px solid #6d4be0}
+body .dbfx-main li.dbrw .dbrw-main{display:grid;gap:4px;min-width:0}
+body .dbfx-main li.dbrw .dbrw-name{margin:0;font-size:clamp(19px,2.2vw,24px);line-height:1.2;font-weight:800;color:#0b1220;overflow-wrap:anywhere}
+.dbrw-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 2px}.dbrw-chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#eef1f6;color:#475569}
+.dbrw-chip--ok{background:#dcf5e7;color:#0b6b3a}.dbrw-chip--prem{background:#ece6ff;color:#4c2fb8}.dbrw-chip--no{background:#eceff3;color:#64748b}.dbrw-chip--kind{background:#fff;box-shadow:inset 0 0 0 1px #d5dbe4;color:#475569}
+body .dbfx-main li.dbrw .dbrw-price{margin:0;text-align:right;font-size:14px;color:#64748b}body .dbfx-main li.dbrw .dbrw-price b{display:block;font-size:22px;color:#0b1220;font-variant-numeric:tabular-nums}
+body .dbfx-main li.dbrw .dbrw-note{margin:0;font-size:13.5px;color:#64748b}
+body .dbfx-main li.dbrw .dbrw-ask,body .dbfx-main li.dbrw .dbrw-buy{white-space:nowrap}
+@media (max-width:640px){body .dbfx-main li.dbrw,body .dbfx-main ul.dbse-list>li{grid-template-columns:1fr;gap:10px;padding:16px}body .dbfx-main li.dbrw .dbrw-price{text-align:left}}
 @media (max-width:900px){.dbfx{grid-template-columns:1fr}.dbfx-open{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:1.5px solid #0b1220;border-radius:12px;background:#fff;font-weight:700;cursor:pointer}
 .dbfx-side{position:fixed;inset:auto 0 0 0;top:auto;max-height:78vh;z-index:100003;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .3s ease;box-shadow:0 -20px 50px rgba(11,18,32,.3);padding:20px 20px 28px}.dbfx.is-sheet .dbfx-side{transform:none}
 .dbfx-close{display:block!important;margin:0 0 12px auto}}
@@ -199,6 +255,12 @@ lists.forEach(function(ul){var kind=ul.classList.contains("dbrw-list--ideas")?"v
     var p=li.querySelector(".dbrw-price b,.dbse-price");var pv=p?parseFloat(p.textContent.replace(/[^0-9.]/g,"")):NaN;
     var st=li.classList.contains("dbrw--available")?"avail":li.classList.contains("dbrw--unavailable")?"taken":li.classList.contains("dbrw--premium")||kind==="prem"?"prem":"unk";
     rows.push({el:li,ul:ul,i:rows.length,tld:dot<0?"":txt.slice(dot),sld:dot<0?txt:txt.slice(0,dot),kind:kind,st:st,price:pv});});});
+rows.forEach(function(r){var m=r.el.querySelector(".dbrw-main");if(!m||m.querySelector(".dbrw-chips,.dbrw-tags")){return;}var c=document.createElement("p");c.className="dbrw-chips";
+  function chip(t,k){var s=document.createElement("span");s.className="dbrw-chip dbrw-chip--"+k;s.textContent=t;c.appendChild(s);}
+  chip(r.st==="avail"?"Available":r.st==="taken"?"Already booked":r.st==="prem"?"Premium":"Not checked",r.st==="avail"?"ok":r.st==="prem"?"prem":"no");
+  chip(r.kind==="same"?"Same name":r.kind==="var"?"Variation":"Premium listing","kind");
+  if(r.sld.length<=6){chip("Short","kind");}
+  m.insertBefore(c,m.firstChild);});
 if(rows.length<4){return;}
 var first=lists[0];var anchor=first.previousElementSibling;while(anchor&&!/^H[23]$/.test(anchor.tagName)&&anchor.previousElementSibling&&!anchor.classList.contains("dbdr-help")){anchor=anchor.previousElementSibling;}
 var startEl=first;var p=first.previousElementSibling;while(p&&(/^H[23]$/.test(p.tagName)||p.classList.contains("dbdr-help")||p.classList.contains("dbse-help"))){startEl=p;p=p.previousElementSibling;}

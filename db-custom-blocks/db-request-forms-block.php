@@ -110,6 +110,87 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 					array( 'notes', 'textarea', 'Your question', true, array(), 'Be as specific as you can' ),
 				),
 			),
+			'privacy-request'   => array(
+				'title'   => 'Make a privacy request',
+				'lead'    => 'See, correct or delete the personal data we hold about you, or stop marketing e-mails. We confirm it is you by e-mail first, then answer within the time the law allows.',
+				'subject' => 'Privacy request',
+				'image'   => 'hosting-plans',
+				'fields'  => array(
+					array( 'type', 'select', 'What do you want to do?', true, array( 'See the data you hold about me', 'Correct my data', 'Delete my data', 'Stop marketing e-mails', 'Something else about privacy' ) ),
+					array( 'account', 'text', 'E-mail address of your account, if different', false, array(), 'The e-mail you use to sign in' ),
+					array( 'notes', 'textarea', 'Details', true, array(), 'What should we find, change or delete?' ),
+				),
+			),
+			'trademark-notice'  => array(
+				'title'   => 'Report a trademark or copyright problem',
+				'lead'    => 'Tell us which mark or work is affected and where you found the problem. Our team reviews notices and replies by e-mail.',
+				'subject' => 'Trademark or copyright notice',
+				'image'   => 'hosting-plans',
+				'fields'  => array(
+					array( 'kind', 'select', 'What is affected?', true, array( 'A trademark', 'A copyright', 'Both' ) ),
+					array( 'owner', 'text', 'Rights owner', true, array(), 'Person or company that owns the mark or work' ),
+					array( 'work', 'text', 'The mark or work', true, array(), 'Name and registration number if you have one' ),
+					array( 'url', 'url', 'Address of the page or name concerned', true, array(), 'https://' ),
+					array( 'good_faith', 'checks', 'Statement', true, array( 'I believe in good faith that the use is not authorised by the owner, the owner\'s agent or the law, and the information above is accurate.' ) ),
+					array( 'signature', 'text', 'Your full name as signature', true ),
+				),
+			),
+			'abuse-report'      => array(
+				'title'   => 'Report abuse',
+				'lead'    => 'Spam, phishing, malware or illegal content on a domain or site we host. Give us the address and what you saw.',
+				'subject' => 'Abuse report',
+				'image'   => 'hosting-plans',
+				'fields'  => array(
+					array( 'what', 'select', 'What happened?', true, array( 'Spam or phishing', 'Malware or a hacked site', 'Illegal content', 'Impersonation', 'Something else' ) ),
+					array( 'url', 'url', 'Address of the site, page or e-mail source', true, array(), 'https://' ),
+					array( 'notes', 'textarea', 'What did you see?', true, array(), 'Dates, screenshots described, e-mail headers' ),
+				),
+			),
+			'billing-help'      => array(
+				'title'   => 'Get help with a payment or invoice',
+				'lead'    => 'A failed payment, a double charge, an invoice question or a payment plan question. Add the order number if you have it.',
+				'subject' => 'Billing help',
+				'image'   => 'hosting-plans',
+				'fields'  => array(
+					array( 'issue', 'select', 'What is the problem?', true, array( 'A payment failed', 'I was charged twice', 'Invoice or receipt question', 'Payment plan question', 'Refund question', 'Something else' ) ),
+					array( 'order', 'text', 'Order or invoice number', false, array(), 'From your confirmation e-mail' ),
+					array( 'domain', 'text', 'Domain concerned', false, array(), 'yourbrand.com' ),
+					array( 'notes', 'textarea', 'Details', true, array(), 'What happened and when' ),
+				),
+			),
+			'build-this-domain' => array(
+				'title'   => 'Build something on this domain',
+				'lead'    => 'A website, a store, a logo or an app for the name you own or plan to buy. Tell us the goal and get a plan and a price.',
+				'subject' => 'Build enquiry',
+				'image'   => 'hosting/wordpress',
+				'fields'  => array(
+					array( 'domain', 'text', 'The domain', true, array(), 'yourbrand.com' ),
+					array( 'project', 'checks', 'What do you need?', true, array( 'A website', 'An online store', 'Logo and branding', 'A mobile app', 'Search and marketing', 'Hosting and e-mail' ) ),
+					array( 'budget', 'select', 'Budget', false, array( 'Under $1,000', '$1,000 to $5,000', '$5,000 to $25,000', 'Over $25,000', 'Not sure' ) ),
+					array( 'notes', 'textarea', 'Tell us the goal', false ),
+				),
+			),
+			'account-help'      => array(
+				'title'   => 'Get help with my account',
+				'lead'    => 'Cannot sign in, a code that does not arrive, a new e-mail address or a security worry. We never ask for your code or password.',
+				'subject' => 'Account help',
+				'image'   => 'hosting-plans',
+				'fields'  => array(
+					array( 'issue', 'select', 'What do you need?', true, array( 'I cannot sign in', 'The code does not arrive', 'I want to change my e-mail address', 'I think someone else used my account', 'Delete my account', 'Something else' ) ),
+					array( 'notes', 'textarea', 'Details', true, array(), 'What you see and what you tried' ),
+				),
+			),
+			'seller-help'       => array(
+				'title'   => 'Get help selling my domains',
+				'lead'    => 'Ownership checks, pricing, offers and payouts for names listed with us. A broker answers within one business day.',
+				'subject' => 'Seller help',
+				'image'   => 'hosting-plans',
+				'fields'  => array(
+					array( 'issue', 'select', 'What do you need?', true, array( 'Verify ownership', 'Price my names', 'An offer on my name', 'Payout question', 'List many names at once', 'Something else' ) ),
+					array( 'names', 'textarea', 'The names concerned', false, array(), 'One per line' ),
+					array( 'notes', 'textarea', 'Details', true ),
+				),
+			),
 			'partnership'       => array(
 				'title'   => 'Work with Domain Brothers',
 				'lead'    => 'Agencies, resellers, affiliates and press: tell us who you are and what you have in mind.',
@@ -325,6 +406,17 @@ if ( ! function_exists( 'db_rf_handle' ) ) {
 			$data[ $f[2] ] = mb_substr( $val, 0, 3000 );
 		}
 		// phpcs:enable
+		// A name was given: it also becomes a lead in the CRM, so a broker sees it with the others.
+		$lead_domain = '';
+		foreach ( array( 'domain', 'names' ) as $k ) {
+			if ( ! empty( $post[ $k ] ) && is_string( $post[ $k ] ) ) {
+				$lead_domain = strtolower( trim( (string) strtok( sanitize_textarea_field( $post[ $k ] ), "\n, " ) ) );
+				break;
+			}
+		}
+		if ( '' !== $lead_domain && function_exists( 'db_crm_create_lead' ) && preg_match( '/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $lead_domain ) ) {
+			db_crm_create_lead( array( 'domain' => $lead_domain, 'name' => $name, 'email' => $email, 'phone' => $data['Phone'], 'message' => $def['subject'], 'source' => 'inquiry' ) );
+		}
 		global $wpdb;
 		if ( function_exists( 'db_form_entries_table' ) ) {
 			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery

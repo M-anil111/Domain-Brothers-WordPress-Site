@@ -29,8 +29,18 @@ if ( ! function_exists( 'db_link_hub_items' ) ) {
 			array( '/domain-price-index/', 'Domain price index', 'Median asking prices by length and extension.' ),
 			array( '/domain-tools/', 'Free domain tools', 'WHOIS, DNS, SSL and availability lookups.' ),
 			array( '/category/domain-guides/', 'Domain guides', 'Buying, selling and transfer guides from our brokers.' ),
-			array( '/faqs/', 'FAQs', 'Payments, transfers, offers and selling, answered.' ),
+			array( '/help/', 'Help Center', 'Hundreds of answers on domains, transfers, hosting and e-mail.' ),
 		);
+		// Hosting, servers, e-mail and SSL appear once those pages are visible.
+		if ( function_exists( 'db_hc_visible' ) && db_hc_visible() ) {
+			array_splice( $items, 4, 0, array(
+				array( '/hosting-plans/', 'Web hosting', 'Shared, WordPress, eCommerce and Windows hosting.' ),
+				array( '/servers/linux-vps/', 'VPS and dedicated servers', 'Linux and Windows VPS, managed servers and dedicated hardware.' ),
+				array( '/email/google-workspace/', 'Business e-mail', 'Google Workspace or Microsoft 365 on your own domain.' ),
+				array( '/ssl-certificates/', 'SSL certificates', 'Encrypt your site and show the padlock.' ),
+			) );
+		}
+		$items[] = array( '/request/', 'Ask for advice or a quote', 'Plan advice, server quotes, bulk names and more.' );
 		if ( ! function_exists( 'db_seller_enabled' ) || ! db_seller_enabled() ) {
 			$items = array_values( array_filter( $items, static function ( $i ) {
 				return '/sell-your-domains/' !== $i[0];
@@ -48,7 +58,7 @@ if ( ! function_exists( 'db_link_hub_html' ) ) {
 	 * @param string $current_path Path of the page being viewed, e.g. '/faqs/'.
 	 * @param int    $max          Most links shown.
 	 */
-	function db_link_hub_html( $current_path = '', $max = 8 ) {
+	function db_link_hub_html( $current_path = '', $max = 12 ) {
 		$current = '/' . trim( (string) $current_path, '/' ) . '/';
 		$li      = '';
 		$n       = 0;

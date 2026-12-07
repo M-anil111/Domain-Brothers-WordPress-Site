@@ -540,6 +540,9 @@ add_action( 'template_redirect', function () {
 if ( ! function_exists( 'db_pages_epp_layout' ) ) {
 	/** Each "N. How to obtain ..." block becomes a collapsible section; the first is open. */
 	function db_pages_epp_layout( $html, $title, $transfer_url ) {
+		if ( function_exists( 'db_epp_guide_html' ) ) {
+			return db_epp_guide_html( $title, home_url( '/domain-transfer/' ) );
+		}
 		if ( ! preg_match( '#^(.*?<div class="epp-hlp">)(.*)(</div>\s*)$#s', $html, $w ) ) {
 			return $html;
 		}

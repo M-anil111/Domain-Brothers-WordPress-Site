@@ -203,8 +203,15 @@ if ( ! function_exists( 'db_focus_read_next' ) ) {
 			if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status ) {
 				continue;
 			}
-			$img   = get_the_post_thumbnail( $post, 'medium', array( 'loading' => 'lazy', 'decoding' => 'async', 'alt' => '' ) );
 			$title = wp_strip_all_tags( get_the_title( $post ) );
+			$img   = get_the_post_thumbnail( $post, 'medium', array( 'loading' => 'lazy', 'decoding' => 'async', 'alt' => '' ) );
+			if ( '' === $img ) {
+				// No featured image: a bundled photo, so the card is never a black box.
+				$pool = array( 'hub', 'shared', 'wordpress', 'help', 'deals', 'builder', 'm365', 'workspace' );
+				$pick = $pool[ crc32( (string) $post->post_name ) % count( $pool ) ];
+				$base = plugins_url( 'assets/hosting/', __FILE__ );
+				$img  = '<img src="' . esc_url( $base . $pick . '-640.webp' ) . '" width="640" height="480" alt="" loading="lazy" decoding="async">';
+			}
 			$cards .= '<li><a href="' . esc_url( get_permalink( $post ) ) . '">' . ( $img ? '<span class="dbx-rn-img">' . $img . '</span>' : '' )
 				. '<span class="dbx-rn-t">' . esc_html( $title ) . '</span><span class="dbx-rn-more">Read the guide &rarr;</span></a></li>';
 		}

@@ -300,16 +300,27 @@ if ( ! function_exists( 'db_transfer_page_html' ) ) {
 			$schema[] = array( '@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $f[1] ) );
 		}
 		$guide = esc_url( home_url( '/epp-guidelines/' ) );
+		$kb_faq = function_exists( 'db_kb_faq_html' ) ? db_kb_faq_html( 'domain-transfer', 8, 'Domain transfer questions' ) : '';
+
+		// Sign-in aware: a signed-in customer gets the e-mail filled in and updates there; a visitor is invited to sign in, never forced.
+		$mail = function_exists( 'db_wl_email' ) ? (string) db_wl_email() : '';
+		if ( '' !== $mail ) {
+			$acct = '<p class="dbx-tr-acct is-in" style="margin:18px 0;padding:14px 18px;border-radius:14px;background:#eef6d2;color:#3f5200">' . $ico( '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4 3.6-6 8-6s7.400 2 8 6"/>' ) . ' Signed in as <strong>' . esc_html( $mail ) . '</strong>. Your e-mail is filled in below and every update about this transfer goes there.</p>';
+		} else {
+			$acct = '<div class="dbx-tr-acct" style="margin:18px 0;padding:16px 20px;border-radius:16px;background:#f4f6fa;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between"><p style="margin:0;max-width:60ch">Have an account? <strong>Sign in</strong> to fill in your details and follow this transfer from your account. You can also send the code without one.</p><a class="dbp-btn dbp-btn--primary" href="' . esc_url( add_query_arg( 'auth', 'signin', home_url( '/my-wishlist/' ) ) ) . '">Sign in or create account</a></div>';
+		}
+		$photo = function_exists( 'db_hc_img' ) ? '<div style="margin:0 0 16px">' . db_hc_img( 'ssl-certificates' ) . '</div>' : '';
 
 		$new = '<div class="dbx-tr">'
 			. '<section class="dbx-tr-hero"><p class="dbp-eyebrow">Transfers</p><h1 class="dbx-tr-h1">Domain transfer</h1>'
 			. '<p class="dbx-tr-lead">Send the authorization (EPP) code for a domain you bought or sold through Domain Brothers. We handle the move to the new registrar and keep you updated until it is complete.</p>'
 			. '<ul class="dbx-tr-trust"><li>' . $ico( '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/>' ) . 'Sent over HTTPS</li><li>' . $ico( '<path d="M12 3l8 3v6c0 5-3.400 8-8 9.500C7.400 20 4 17 4 12V6z"/>' ) . 'Stored encrypted (AES-256)</li><li>' . $ico( '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>' ) . 'Erased after 30 days</li></ul></section>'
+			. $acct
 			. $s
 			. '<div class="dbx-tr-grid"><section class="dbx-tr-form" aria-labelledby="dbx-tr-fh"><h2 id="dbx-tr-fh">Transfer details</h2><p class="dbx-tr-note">Fields marked * are required. Not sure where the code is? <a href="' . $guide . '">Read the EPP code guide</a>.</p>' . $inner . '</section>'
-			. '<aside class="dbx-tr-side"><h2>Before you send</h2><ul><li>The domain is at least 60 days old and was not transferred in the last 60 days.</li><li>The registrant email on the domain is current: some registrars send an approval request there.</li><li>Privacy protection does not block transfers, but some registrars ask you to switch it off.</li></ul><p>Questions? <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact the transfer team</a>.</p></aside></div>'
-			. '<section class="dbx-tr-faqs" aria-labelledby="dbx-tr-qh"><h2 id="dbx-tr-qh">Domain transfer questions</h2>' . $faq . '</section>'
-			. '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $schema ) ) . '</script>'
+			. '<aside class="dbx-tr-side">' . $photo . '<h2>Before you send</h2><ul><li>The domain is at least 60 days old and was not transferred in the last 60 days.</li><li>The registrant email on the domain is current: some registrars send an approval request there.</li><li>Privacy protection does not block transfers, but some registrars ask you to switch it off.</li></ul><p>Questions? <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact the transfer team</a>.</p></aside></div>'
+			. ( $kb_faq ? $kb_faq : '<section class="dbx-tr-faqs" aria-labelledby="dbx-tr-qh"><h2 id="dbx-tr-qh">Domain transfer questions</h2>' . $faq . '</section>'
+				. '<script type="application/ld+json">' . wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => $schema ) ) . '</script>' )
 			. '</div>';
 		return substr( $html, 0, $open ) . $new . substr( $html, $end );
 	}
@@ -418,3 +429,20 @@ add_filter( 'wpcf7_validate', function ( $result, $tags ) {
 	}
 	return $result;
 }, 20, 2 );
+
+
+// A signed-in customer's e-mail fills the transfer form (set in the HTML, so it shows before any script runs).
+add_filter(
+	'wpcf7_form_tag',
+	function ( $tag ) {
+		if ( is_admin() || empty( $tag['name'] ) || 'Buyer_EmailID' !== $tag['name'] || ! function_exists( 'db_wl_email' ) ) {
+			return $tag;
+		}
+		$mail = (string) db_wl_email();
+		if ( '' !== $mail ) {
+			$tag['values'] = array( $mail );
+		}
+		return $tag;
+	},
+	20
+);
