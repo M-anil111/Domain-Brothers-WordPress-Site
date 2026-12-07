@@ -318,9 +318,25 @@ if ( ! function_exists( 'db_hc_head' ) ) {
 			}
 			echo '<script type="application/ld+json">' . wp_json_encode( $doc, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 		}, 1 );
-		add_filter( 'pre_get_document_title', static function () use ( $title ) {
-			return $title;
-		}, 20 );
+		// db_sales_render() sets its own title at priority 40; these are later. Rank Math owns the head
+		// on staging and production and has no data for these virtual pages, so it is fed here.
+		foreach ( array( 'pre_get_document_title', 'rank_math/frontend/title', 'rank_math/opengraph/facebook/og_title', 'rank_math/opengraph/twitter/twitter_title' ) as $hook ) {
+			add_filter( $hook, static function () use ( $title ) {
+				return $title;
+			}, 60 );
+		}
+		foreach ( array( 'rank_math/frontend/description', 'rank_math/opengraph/facebook/og_description', 'rank_math/opengraph/twitter/twitter_description' ) as $hook ) {
+			add_filter( $hook, static function () use ( $seo ) {
+				return $seo['meta'];
+			}, 60 );
+		}
+		if ( '' !== $image ) {
+			foreach ( array( 'rank_math/opengraph/facebook/image', 'rank_math/opengraph/twitter/image' ) as $hook ) {
+				add_filter( $hook, static function () use ( $image ) {
+					return $image;
+				}, 60 );
+			}
+		}
 	}
 }
 
