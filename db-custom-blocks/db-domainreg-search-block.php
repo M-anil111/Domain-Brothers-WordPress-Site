@@ -139,7 +139,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 				$bundle_rows[] = array( 'domain' => $n, 'price' => null );
 			}
 		}
-		$bundle = $inline && function_exists( 'db_dr_bundle_html' ) ? db_dr_bundle_html( $sld, array_slice( $bundle_rows, 0, 6 ), 'ask' ) : '';
+		$bundle = $inline && function_exists( 'db_dr_ext_bundle_html' ) ? db_dr_ext_bundle_html( $sld, array_slice( $bundle_rows, 0, 6 ), 'ask' ) : '';
 
 		// The exact name: free, taken (brokers), or not known.
 		if ( 'domain' === $in['kind'] ) {

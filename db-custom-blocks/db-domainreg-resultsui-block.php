@@ -6,7 +6,7 @@
  *                           name already booked, premium listing, priced results) and rotates on
  *                           narrow screens instead of scrolling sideways;
  *   - db_dr_taken_card()    the "already booked" card: short copy, Jay Mehta's photo, one button;
- *   - db_dr_bundle_html()   the same name on other extensions, next to the exact match, one click;
+ *   - db_dr_ext_bundle_html()   the same name on other extensions, next to the exact match, one click;
  *   - filters and sort      a sticky filter column (availability, extension, kind of match, length)
  *                           and a Sort menu at the top right, built in the browser from the rows
  *                           already on the page. Nothing is loaded twice and the list still works
@@ -60,7 +60,7 @@ if ( ! function_exists( 'db_dr_trust_html' ) ) {
 	}
 }
 
-if ( ! function_exists( 'db_dr_bundle_html' ) ) {
+if ( ! function_exists( 'db_dr_ext_bundle_html' ) ) {
 	/**
 	 * The name on other extensions, as chips with their price when we have one.
 	 *
@@ -70,7 +70,7 @@ if ( ! function_exists( 'db_dr_bundle_html' ) ) {
 	 * @param array  $extra Hidden form fields for 'cart' mode.
 	 * @return string
 	 */
-	function db_dr_bundle_html( $sld, array $names, $mode = 'ask', $extra = '' ) {
+	function db_dr_ext_bundle_html( $sld, array $names, $mode = 'ask', $extra = '' ) {
 		if ( count( $names ) < 2 ) {
 			return '';
 		}
@@ -104,7 +104,7 @@ if ( ! function_exists( 'db_dr_taken_card' ) ) {
 	 *
 	 * @param string $name       Full domain.
 	 * @param string $acquire    URL of the acquire form for it.
-	 * @param string $bundle     Optional db_dr_bundle_html() output.
+	 * @param string $bundle     Optional db_dr_ext_bundle_html() output.
 	 * @return string
 	 */
 	function db_dr_taken_card( $name, $acquire, $bundle = '' ) {
