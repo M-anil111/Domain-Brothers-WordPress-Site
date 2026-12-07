@@ -222,6 +222,36 @@ if ( ! function_exists( 'db_hc_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_hc_onpage' ) ) {
+	/**
+	 * On-page SEO data per page: the h1 (contains the focus keyword), the title tag (60 characters
+	 * at most, keyword first) and one outside source worth reading on the subject.
+	 *
+	 * @param string $slug Page slug.
+	 * @return array{h1:string,title:string,src:array{0:string,1:string}}
+	 */
+	function db_hc_onpage( $slug ) {
+		$all = array(
+			'hosting-plans'          => array( 'Hosting plans', 'Hosting Plans: Web, VPS, Servers & Email | Domain Brothers', array( 'Core Web Vitals, explained by Google', 'https://web.dev/articles/vitals' ) ),
+			'hosting/shared'         => array( 'Cheap web hosting', 'Cheap Web Hosting from $0.71/mo | Domain Brothers', array( 'How Google looks at page experience', 'https://developers.google.com/search/docs/appearance/page-experience' ) ),
+			'hosting/wordpress'      => array( 'WordPress hosting', 'WordPress Hosting from $0.71/mo | Domain Brothers', array( 'WordPress server requirements', 'https://wordpress.org/about/requirements/' ) ),
+			'hosting/ecommerce'      => array( 'eCommerce hosting', 'Ecommerce Hosting for Online Stores | Domain Brothers', array( 'WooCommerce server requirements', 'https://woocommerce.com/document/server-requirements/' ) ),
+			'hosting/windows'        => array( 'Windows hosting', 'Windows Hosting with ASP.NET & MSSQL | Domain Brothers', array( 'ASP.NET, from Microsoft', 'https://dotnet.microsoft.com/en-us/apps/aspnet' ) ),
+			'hosting-deals'          => array( 'Hosting deals', 'Hosting Deals on 36-Month Plans | Domain Brothers', array( 'Core Web Vitals, explained by Google', 'https://web.dev/articles/vitals' ) ),
+			'website-builder'        => array( 'Website builder', 'Website Builder: No Code Needed | Domain Brothers', array( 'Google\'s SEO starter guide', 'https://developers.google.com/search/docs/fundamentals/seo-starter-guide' ) ),
+			'servers/linux-vps'      => array( 'Linux VPS hosting', 'Linux VPS Hosting from $4.08/mo | Domain Brothers', array( 'KVM, the Linux virtualisation project', 'https://linux-kvm.org/page/Main_Page' ) ),
+			'servers/managed-vps'    => array( 'Managed VPS hosting', 'Managed VPS Hosting from $41.90/mo | Domain Brothers', array( 'KVM in the Linux kernel documentation', 'https://www.kernel.org/doc/html/latest/virt/kvm/index.html' ) ),
+			'servers/windows-vps'    => array( 'Windows VPS hosting', 'Windows VPS Hosting from $11.70/mo | Domain Brothers', array( 'Windows Server documentation', 'https://learn.microsoft.com/en-us/windows-server/' ) ),
+			'servers/dedicated'      => array( 'Dedicated server hosting', 'Dedicated Server Hosting from $48.70/mo | Domain Brothers', array( 'Why server response time matters', 'https://web.dev/articles/ttfb' ) ),
+			'email/google-workspace' => array( 'Google Workspace', 'Google Workspace for Business Email | Domain Brothers', array( 'Google Workspace, from Google', 'https://workspace.google.com/' ) ),
+			'email/microsoft-365'    => array( 'Microsoft 365 email', 'Microsoft 365 Email for Business | Domain Brothers', array( 'Microsoft 365 documentation', 'https://learn.microsoft.com/en-us/microsoft-365/' ) ),
+			'ssl-certificates'       => array( 'SSL certificates', 'SSL Certificate from $7.72/yr | Domain Brothers', array( 'How certificates work, by Let\'s Encrypt', 'https://letsencrypt.org/how-it-works/' ) ),
+		);
+		$r = $all[ $slug ] ?? array( '', '', array( '', '' ) );
+		return array( 'h1' => $r[0], 'title' => $r[1], 'src' => $r[2] );
+	}
+}
+
 if ( ! function_exists( 'db_hc_head' ) ) {
 	/** Title, description, canonical, Open Graph and JSON-LD for a catalog page. */
 	function db_hc_head( $slug ) {
@@ -229,7 +259,10 @@ if ( ! function_exists( 'db_hc_head' ) ) {
 		$p     = $pages[ $slug ];
 		$seo   = db_hc_seo()[ $slug ];
 		$url   = db_hc_url( $slug );
-		$title = ( 'hosting-plans' === $slug ? 'Hosting plans' : $p['title'] ) . ' | Domain Brothers';
+		$op    = db_hc_onpage( $slug );
+		$title = '' !== $op['title'] ? $op['title'] : $p['title'] . ' | Domain Brothers';
+		list( $photo ) = db_hc_photo( $slug );
+		$image = ( '' !== $photo && function_exists( 'plugins_url' ) ) ? plugins_url( 'assets/hosting/' . $photo . '.webp', __FILE__ ) : '';
 		$faq   = array();
 		foreach ( (array) ( $p['faq'] ?? array() ) as $q => $a ) {
 			$faq[] = array( '@type' => 'Question', 'name' => $q, 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $a ) );
@@ -240,11 +273,34 @@ if ( ! function_exists( 'db_hc_head' ) ) {
 		}
 		$crumbs[] = array( '@type' => 'ListItem', 'position' => count( $crumbs ) + 1, 'name' => $p['title'], 'item' => $url );
 		$graph = array(
-			array( '@type' => 'WebPage', '@id' => $url . '#webpage', 'url' => $url, 'name' => $title, 'description' => $seo['meta'], 'isPartOf' => array( '@id' => home_url( '/#website' ) ), 'inLanguage' => 'en' ),
+			array_filter( array( '@type' => 'WebPage', '@id' => $url . '#webpage', 'url' => $url, 'name' => $title, 'description' => $seo['meta'], 'isPartOf' => array( '@id' => home_url( '/#website' ) ), 'inLanguage' => 'en', 'breadcrumb' => array( '@id' => $url . '#breadcrumb' ),
+				'primaryImageOfPage' => '' !== $image ? array( '@type' => 'ImageObject', 'url' => $image, 'width' => 1200, 'height' => 900 ) : null ) ),
 			array( '@type' => 'BreadcrumbList', '@id' => $url . '#breadcrumb', 'itemListElement' => $crumbs ),
 		);
 		if ( $faq ) {
 			$graph[] = array( '@type' => 'FAQPage', '@id' => $url . '#faq', 'mainEntity' => $faq );
+		}
+		// The service itself, with its price range. Until ordering opens the offer says so (PreOrder).
+		$svc_prices = db_hc_prices( $p );
+		if ( 'hub' === $p['kind'] ) {
+			$items = array();
+			foreach ( $pages as $k => $pp ) {
+				if ( $k !== $slug ) {
+					$items[] = array( '@type' => 'ListItem', 'position' => count( $items ) + 1, 'name' => db_hc_onpage( $k )['h1'], 'url' => db_hc_url( $k ) );
+				}
+			}
+			$graph[] = array( '@type' => 'ItemList', '@id' => $url . '#list', 'name' => 'Hosting plans', 'itemListElement' => $items );
+		} else {
+			$svc = array( '@type' => 'Service', '@id' => $url . '#service', 'name' => $op['h1'], 'serviceType' => $seo['kw'], 'description' => $seo['meta'], 'url' => $url,
+				'provider' => array( '@type' => 'Organization', 'name' => 'Domain Brothers', 'url' => home_url( '/' ) ), 'areaServed' => 'Worldwide' );
+			if ( '' !== $image ) {
+				$svc['image'] = $image;
+			}
+			if ( $svc_prices ) {
+				$svc['offers'] = array( '@type' => 'AggregateOffer', 'priceCurrency' => 'USD', 'lowPrice' => number_format( min( $svc_prices ), 2, '.', '' ), 'highPrice' => number_format( max( $svc_prices ), 2, '.', '' ), 'offerCount' => count( $svc_prices ),
+					'availability' => db_hc_orderable() ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder', 'url' => $url );
+			}
+			$graph[] = $svc;
 		}
 		// Offers only once the plans can really be bought, never while the buttons say "Coming soon".
 		$prices = db_hc_prices( $p );
@@ -253,11 +309,12 @@ if ( ! function_exists( 'db_hc_head' ) ) {
 				'offers' => array( '@type' => 'AggregateOffer', 'priceCurrency' => 'USD', 'lowPrice' => number_format( min( $prices ), 2, '.', '' ), 'highPrice' => number_format( max( $prices ), 2, '.', '' ), 'offerCount' => count( $prices ), 'url' => $url ) );
 		}
 		$doc = array( '@context' => 'https://schema.org', '@graph' => $graph );
-		add_action( 'wp_head', static function () use ( $seo, $url, $title, $doc ) {
+		add_action( 'wp_head', static function () use ( $seo, $url, $title, $doc, $image ) {
 			echo '<link rel="canonical" href="' . esc_url( $url ) . '">' . "\n";
 			if ( ! ( defined( 'DB_RANKMATH_OWNS_HEAD' ) && DB_RANKMATH_OWNS_HEAD ) ) {
 				echo '<meta name="description" content="' . esc_attr( $seo['meta'] ) . '">' . "\n";
-				echo '<meta property="og:type" content="website"><meta property="og:site_name" content="Domain Brothers"><meta property="og:title" content="' . esc_attr( $title ) . '"><meta property="og:description" content="' . esc_attr( $seo['meta'] ) . '"><meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
+				echo '<meta property="og:type" content="website"><meta property="og:site_name" content="Domain Brothers"><meta property="og:title" content="' . esc_attr( $title ) . '"><meta property="og:description" content="' . esc_attr( $seo['meta'] ) . '"><meta property="og:url" content="' . esc_url( $url ) . '">'
+					. ( '' !== $image ? '<meta property="og:image" content="' . esc_url( $image ) . '"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="900"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="' . esc_url( $image ) . '">' : '' ) . "\n";
 			}
 			echo '<script type="application/ld+json">' . wp_json_encode( $doc, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 		}, 1 );
@@ -704,6 +761,7 @@ if ( ! function_exists( 'db_hc_css' ) ) {
 			. '.db-sales-page .dbhc h3.dbhc-tlabel{margin:28px 0 14px;font-size:22px}'
 			. '.db-sales-page .dbhc .dbhc-eye{margin:0 0 16px}.db-sales-page .dbhc .dbhc-from{margin:0 0 24px}.db-sales-page .dbhc .dbhc-fine{margin:22px auto 0}.db-sales-page .dbhc-split .dbhc-sub{margin:0 0 20px}.db-sales-page .dbhc-split .dbhc-body p{margin:0 0 16px}.db-sales-page .dbhc details p{margin:0 0 20px}'
 			. '.db-sales-page .dbhc-cta input[type=search]{border:0!important;box-shadow:none!important;background:none!important;border-radius:999px;margin:0}'
+			. '.db-sales-page .dbhc-split .dbhc-body p.dbhc-src{font-size:15.5px;color:var(--mute)}.dbhc-src a{color:#0f5a63;font-weight:600;text-decoration:underline;text-underline-offset:3px}'
 			. '.dbhc-hero{margin-top:20px;min-height:min(560px,70vh);position:relative;overflow:hidden;background:radial-gradient(60% 80% at 100% 0%,rgba(181,230,29,.28) 0%,rgba(181,230,29,0) 60%),radial-gradient(50% 70% at 0% 100%,rgba(23,112,122,.16) 0%,rgba(23,112,122,0) 60%),linear-gradient(135deg,#f7fbea 0%,#eef3ff 55%,#e6f6f3 100%)}'
 			. '.dbhc-photo{position:relative;margin:0}.db-sales-page .dbhc-photo img{display:block;width:100%;max-width:none;max-height:none;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:32px;box-shadow:0 40px 70px -30px rgba(11,18,32,.5),0 0 0 1px rgba(11,18,32,.06)}'
 			. '.dbhc-float{position:absolute;display:inline-flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border-radius:18px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 18px 40px -16px rgba(11,18,32,.45);font-weight:700;font-size:15px;color:#0b1220;line-height:1.2}'
@@ -893,6 +951,10 @@ if ( ! function_exists( 'db_hc_img' ) ) {
 		if ( '' === $file ) {
 			return '';
 		}
+		$h1 = 'help' === $slug ? '' : db_hc_onpage( $slug )['h1'];
+		if ( '' !== $h1 ) {
+			$alt = $h1 . ': ' . lcfirst( $alt );
+		}
 		$base = function_exists( 'plugins_url' ) ? plugins_url( 'assets/hosting/', __FILE__ ) : '/assets/hosting/';
 		return '<img src="' . esc_url( $base . $file . '.webp' ) . '" srcset="' . esc_url( $base . $file . '-640.webp' ) . ' 640w, ' . esc_url( $base . $file . '.webp' ) . ' 1200w" sizes="(max-width:900px) 92vw, 560px" width="1200" height="900" alt="' . esc_attr( $alt ) . '" decoding="async"' . ( $first ? ' fetchpriority="high"' : ' loading="lazy"' ) . '>';
 	}
@@ -934,13 +996,14 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		$p     = $pages[ $slug ];
 		$seo   = db_hc_seo()[ $slug ] ?? array();
 		list( $headline, $chips ) = db_hc_hero( $slug );
+		$op     = db_hc_onpage( $slug );
 		$prices = db_hc_prices( $p );
 		$plans  = ! in_array( $p['kind'], array( 'hub', 'info' ), true );
 
 		$h = '<!--dbs-own-hero-->' . db_hc_css() . '<div class="dbhc">';
 
 		// Hero: the page title, a short headline and the lead.
-		$h .= '<section class="dbhc-hero"><div><p class="dbhc-eye">Domain Brothers</p><h1>' . esc_html( $p['title'] ) . '</h1><p class="dbhc-tag">' . esc_html( $headline ) . '</p><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
+		$h .= '<section class="dbhc-hero"><div><p class="dbhc-eye">Domain Brothers</p><h1>' . esc_html( $op['h1'] ) . '</h1><p class="dbhc-tag">' . esc_html( $headline ) . '</p><p class="dbhc-lead">' . esc_html( $p['lead'] ) . '</p>';
 		if ( $prices ) {
 			$h .= '<p class="dbhc-from">From <b>' . esc_html( db_hc_money( min( $prices ) ) ) . '</b> ' . esc_html( db_hc_unit( $p ) ) . '</p>';
 		}
@@ -971,7 +1034,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 				$h .= '<h3 class="dbhc-group">' . esc_html( $label ) . '</h3><ul class="dbhc-links">';
 				foreach ( $set as $k => $icon ) {
 					$pp   = db_hc_prices( $pages[ $k ] );
-					$h   .= '<li><a class="dbhc-link" href="' . esc_url( db_hc_url( $k ) ) . '"><span class="dbhc-ic">' . db_hc_icon( '=' . $icon ) . '</span><b>' . esc_html( $pages[ $k ]['title'] ) . '</b><span class="dbhc-tx">' . esc_html( $pages[ $k ]['lead'] ) . '</span>'
+					$h   .= '<li><a class="dbhc-link" href="' . esc_url( db_hc_url( $k ) ) . '"><span class="dbhc-ic">' . db_hc_icon( '=' . $icon ) . '</span><b>' . esc_html( db_hc_onpage( $k )['h1'] ) . '</b><span class="dbhc-tx">' . esc_html( $pages[ $k ]['lead'] ) . '</span>'
 						. '<span class="dbhc-go"><em>' . ( $pp ? 'From ' . esc_html( db_hc_money( min( $pp ) ) ) . esc_html( db_hc_unit( $pages[ $k ] ) ) : '' ) . '</em><span>See plans ' . db_hc_icon( '=arrow', 18 ) . '</span></span></a></li>';
 				}
 				$h .= '</ul>';
@@ -1025,6 +1088,9 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 			foreach ( (array) $seo['intro'] as $para ) {
 				$h .= '<p>' . esc_html( $para ) . '</p>';
 			}
+			if ( '' !== $op['src'][1] ) {
+				$h .= '<p class="dbhc-src">Further reading: <a href="' . esc_url( $op['src'][1] ) . '" rel="noopener">' . esc_html( $op['src'][0] ) . '</a>.</p>';
+			}
 			$h .= '</div></section>';
 		}
 
@@ -1057,7 +1123,7 @@ if ( ! function_exists( 'db_hc_body' ) ) {
 		$rel = array();
 		foreach ( (array) ( $seo['related'] ?? array() ) as $rs ) {
 			if ( isset( $pages[ $rs ] ) && $rs !== $slug ) {
-				$rel[ db_hc_url( $rs ) ] = array( $pages[ $rs ]['title'], $pages[ $rs ]['lead'] );
+				$rel[ db_hc_url( $rs ) ] = array( db_hc_onpage( $rs )['h1'], $pages[ $rs ]['lead'] );
 			}
 		}
 		if ( 'hosting-plans' !== $slug ) {
