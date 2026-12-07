@@ -50,6 +50,13 @@ def keywords():
         k = p.get("primary") or p.get("kw") or p.get("keyword") if isinstance(p, dict) else None
         if slug and k:
             kw[f"/domain-tools/{slug}/"] = k
+    # Domain category pages: db-seo-meta-block.php sets the keyword to "<category name> domains".
+    cats = ["adult", "automobile", "business", "education-non-profit", "entertainment", "featured", "finance-legal", "food-drinks",
+            "health-fitness", "home-living", "international", "latest", "others", "shopping", "sports-recreation", "technology", "travel"]
+    for c in cats:
+        kw[f"/domain-category/{c}/"] = c.replace("-", " ") + " domains"
+    for c, name in (("domain-news", "domain news"), ("top-domains", "top domains"), ("domain-guides", "domain guides")):
+        kw[f"/category/{c}/"] = name
     php = ("define('ABSPATH',__DIR__);function esc_html($s){return $s;}function esc_attr($s){return $s;}function esc_url($s){return $s;}"
            "function home_url($p='/'){return $p;}function apply_filters($t,$v){return $v;}function add_action(){}function add_filter(){}"
            "require 'db-custom-blocks/db-hosting-catalog-block.php';$o=[];foreach(db_hc_seo() as $s=>$r){$o['/'.$s.'/']=$r['kw'];}echo json_encode($o);")
