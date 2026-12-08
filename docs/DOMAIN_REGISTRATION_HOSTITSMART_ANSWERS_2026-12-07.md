@@ -16,7 +16,7 @@ Source: e-mail thread "Domain Registration Integration Documentation For Mindsha
 | 8 | USD | Currency ID **10** | Enter as currency ID |
 | 9 | Prices | They will send confirmed extensions and USD prices; .ca supported | Waiting; the site must show exactly these |
 | 10 | Privacy | **$4.49**, period not stated | Asked: per domain per year? Not shown in the cart until confirmed (task 97) |
-| 11 | Renewal invoices | Created **15 days** before due date | Our pre-charge notice and automatic renewal timing must fit inside that window |
+| 11 | Renewal invoices | Created **15 days** before due date | Checked: our first unpaid-invoice reminder is 14 days before due and card auto-pay is 3 days after the notice (or the due date), so both fall inside their 15-day window; no change |
 | 12 | Transfers | Payment does **not** start a transfer; they accept the order by hand, then status is Pending Transfer, then Active | Asked how fast and how we are told; the customer sees "submitted" until status changes |
 | 13 | Hosting | Spreadsheet to follow; server is provisioned after they accept the order | Waiting |
 | 14 | Migration | Only with a billing cycle longer than one year; $20 to $25 per account | Reflect in the migration request copy once confirmed |
