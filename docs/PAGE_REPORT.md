@@ -75,3 +75,24 @@ Chromium at 375 px, every page loaded and scrolled: all 133 returned 200, none o
 ## Host IT Smart (7 to 8 Dec)
 
 Their answers and our reply are in `docs/DOMAIN_REGISTRATION_HOSTITSMART_ANSWERS_2026-12-07.md`. A second e-mail on 8 Dec asked ten technical questions (API role, WHMCS time zone, .ca fields, renewals, transfers in, privacy per extension, premium names, statuses, rate limits, automatic registration). The request to create the whmcs-notices@domainbrothers.com mailbox went to the Netclues technical team on 8 Dec; the password is to come through a password manager or a one-time link.
+
+## Gap analysis of 8 Dec 2026 (3.152.0 to 3.152.2)
+
+Method: crawl of 179 pages (all audited pages, the Help Center hub, its 15 categories and 30 articles) for JSON-LD validity and duplicates, titles, descriptions, canonicals and banned wording; a check of 1,157 internal links; Lighthouse on eight templates.
+
+| Finding | Fix |
+|---|---|
+| Tool pages, glossary and price index used the short page name as `<title>` (their curated SEO titles were overwritten) | Fixed in 3.151.8 |
+| Hosting and Help Center pages had two WebPage nodes with the same `@id`; domain category pages had two CollectionPage nodes | Rank Math's copy is dropped on those routes (3.152.0) |
+| 10 pages had a breadcrumb on screen but no BreadcrumbList data (tools hub, sell your domains, seller agreement, payment terms, find a domain, collections and 3 collections, trust center) | Added (3.152.0) |
+| `/help-sitemap.xml` was served but not in the sitemap index or robots.txt | Added (3.152.0) |
+| The ".com", ".ca" ... links on All Domains were sent to the registration search for the word "com" | Fixed (3.152.1) |
+| `/about-us/` and `/our-team/` linked to the merged `/about-domain-brothers/` through a 301 | Link rewrite moved earlier so it applies (3.152.1) |
+| Home page: 2,000 elements, 1.6 s of style and layout work, 470 ms blocking time | Below-the-fold sections skipped until near the viewport: performance 85 to 91, blocking time 150 ms |
+| Taken chip and the rotating trust line failed colour contrast | Darker chip text; the trust line no longer fades on first paint (3.152.2). Search page accessibility 100 |
+| Titles and descriptions: no duplicates, none missing, none with an off-site canonical | none needed |
+| 1,157 internal links: no 404; only redirects that are by design (`/seller/` sends signed-out visitors to sign in) | none needed |
+
+Lighthouse mobile after the fixes: home 91, search 95, hosting 96, tools 95, help 94, category 97, about 95, e-mail 97 (performance); accessibility 100 on all but none below 96 earlier; best practices 82 everywhere (one Cloudflare bot-detection script uses a deprecated API; not our code).
+
+**Owner decision, not changed:** the sold list and the site map list `hostitsmart.com` and `hostitsmart.in` as sold domains. They are real sold names, but they put the supplier's brand on a public page. Say if you want them hidden from the public lists.
