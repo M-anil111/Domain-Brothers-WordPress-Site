@@ -59,10 +59,10 @@ return array(
 
 	'domain-registration-lookup' => array(
 		'name'     => 'Domain Registration Lookup',
-		'title'    => 'When Was a Domain Registered? Free Lookup',
-		'meta'     => 'See when a domain was first registered, its registrar, status codes and name servers from the public registry record. Free RDAP lookup.',
+		'title'    => 'When Was a Domain First Registered?',
+		'meta'     => 'Find out when a domain was first registered, plus its registrar, status codes and name servers from the public registry record. Free RDAP lookup.',
 		'kw'       => 'when was a domain first registered',
-		'lead'     => 'Look up the public registry record for any domain: registration and expiry dates, registrar, status codes and name servers.',
+		'lead'     => 'Find out when a domain was first registered. Look up the public registry record for any domain: registration and expiry dates, registrar, status codes and name servers.',
 		'parts'    => array( 'registry' ),
 		'show'     => array( 'Registry record', 'Age and expiry' ),
 		'button'   => 'Look up record',
@@ -78,7 +78,7 @@ return array(
 			array( 'What the status codes mean', array(
 				'Status codes tell you what a registry or registrar allows. "client transfer prohibited" means the registrar has locked the name against transfers, which is normal and protects it from hijacking. "client delete prohibited" and "client update prohibited" are similar protections. A name with no lock status can be moved more easily.',
 			) ),
-			array( 'Who owns a domain?', array(
+			array( 'When was a domain first registered, and who owns it?', array(
 				'Most registrars hide the owner\'s personal details from the public record, and privacy law in many countries requires it. So a lookup usually shows the registrar and dates but not a name or an email.',
 				'If you want to buy a name that someone already owns, you do not need their details. Domain Brothers\' brokerage service contacts the owner for you, keeps your identity private and negotiates the price.',
 			) ),
@@ -165,10 +165,10 @@ return array(
 
 	'ssl-certificate-checker' => array(
 		'name'     => 'SSL Certificate Checker',
-		'title'    => 'SSL Certificate Checker: Expiry and Issuer',
-		'meta'     => 'Check any website\'s SSL certificate: issuer, valid dates, days left and whether it covers the domain. Free, instant.',
+		'title'    => 'SSL Certificate Expiry Check: Days Left',
+		'meta'     => 'Run an SSL certificate expiry check on any website: issuer, valid dates, days left and whether it covers the domain. Free, instant.',
 		'kw'       => 'ssl certificate expiry check',
-		'lead'     => 'Enter a domain to see the SSL certificate it presents: who issued it, when it is valid and how many days are left.',
+		'lead'     => 'Run an SSL certificate expiry check: enter a domain to see the certificate it presents, who issued it, when it is valid and how many days are left.',
 		'parts'    => array( 'ssl' ),
 		'show'     => array( 'SSL certificate' ),
 		'button'   => 'Check certificate',
@@ -178,7 +178,7 @@ return array(
 			array( 'Confirm the name', 'The result says whether the certificate covers the exact name you entered.' ),
 		),
 		'sections' => array(
-			array( 'What this SSL check shows', array(
+			array( 'What this SSL certificate expiry check shows', array(
 				'The tool reads the certificate a site presents and reports the issuer, the valid-from and expiry dates, and whether the domain is covered by the certificate\'s names. It does not test the full certificate chain or which protocol versions a server accepts.',
 			) ),
 			array( 'Why certificate expiry matters', array(
@@ -302,10 +302,10 @@ return array(
 
 	'dmarc-spf-checker' => array(
 		'name'     => 'DMARC and SPF Checker',
-		'title'    => 'DMARC and SPF Checker for Your Domain',
-		'meta'     => 'Check a domain\'s SPF and DMARC records and see its DMARC policy. Free email security check for better deliverability.',
+		'title'    => 'DMARC Verification and SPF Check',
+		'meta'     => 'DMARC verification and SPF check: see a domain\'s DMARC policy and records. Free email security check for better deliverability.',
 		'kw'       => 'dmarc verification',
-		'lead'     => 'Check whether a domain publishes SPF and DMARC records, and what policy DMARC asks receivers to apply.',
+		'lead'     => 'DMARC verification in one step: check whether a domain publishes SPF and DMARC records, and what policy DMARC asks receivers to apply.',
 		'parts'    => array( 'dns', 'dmarc' ),
 		'show'     => array( 'Email security' ),
 		'button'   => 'Check email security',
@@ -319,7 +319,7 @@ return array(
 				'SPF is a record that lists which servers may send mail for your domain. DKIM signs each message so receivers can check it was not altered. DMARC ties the two together and tells receivers what to do with mail that fails: nothing (none), put it in spam (quarantine) or refuse it (reject).',
 				'This tool checks SPF and DMARC. It does not check DKIM, because DKIM records live under a selector name that only your email provider knows.',
 			) ),
-			array( 'What the DMARC policy means', array(
+			array( 'What DMARC verification tells you about the policy', array(
 				'A policy of none only monitors. Quarantine asks receivers to treat failing mail as suspicious. Reject asks them to refuse it, which gives the strongest protection against someone sending mail that pretends to be you. Move up gradually, using DMARC reports to confirm that your legitimate mail passes first.',
 			) ),
 			array( 'Why it matters for deliverability', array(
@@ -337,10 +337,10 @@ return array(
 
 	'domain-ip-lookup' => array(
 		'name'     => 'Domain IP Lookup',
-		'title'    => 'Get the IP Address of a Domain (Free)',
+		'title'    => 'Get IP of Domain: Free IP Address Lookup',
 		'meta'     => 'Find the IP address of any domain and see which network hosts it. Free domain to IP lookup with DNS records.',
 		'kw'       => 'get ip of domain',
-		'lead'     => 'Enter a domain to get its IP address and the network that hosts it.',
+		'lead'     => 'Get the IP of any domain: enter a name to see its IP address and the network that hosts it.',
 		'parts'    => array( 'dns', 'host' ),
 		'show'     => array( 'Hosting network', 'DNS' ),
 		'button'   => 'Find IP',
@@ -350,7 +350,7 @@ return array(
 			array( 'See the network', 'The hosting card names the network that owns the first address and its country.' ),
 		),
 		'sections' => array(
-			array( 'How a domain maps to an IP address', array(
+			array( 'How to get the IP of a domain', array(
 				'A domain name is a label that DNS translates into an IP address. The A record gives an IPv4 address and the AAAA record gives an IPv6 address. Look them up here to confirm where a name points, for example after changing hosts.',
 			) ),
 			array( 'Who hosts a website?', array(
@@ -582,10 +582,10 @@ return array(
 
 	'nslookup-online' => array(
 		'name'       => 'Nslookup Online',
-		'title'      => 'Nslookup Online: Query a Specific DNS Server',
-		'meta'       => 'Run an nslookup online and choose the DNS server: Cloudflare, Google or AdGuard. Look up A, MX, NS, TXT, CNAME, SOA and CAA records.',
+		'title'      => 'Nslookup Specify DNS Server: Online Tool',
+		'meta'       => 'Nslookup with a specified DNS server, online: choose Cloudflare, Google or AdGuard. Look up A, MX, NS, TXT, CNAME, SOA and CAA records.',
 		'kw'         => 'nslookup specify dns server',
-		'lead'       => 'Run an nslookup from your browser and choose which public DNS server answers: Cloudflare, Google or AdGuard.',
+		'lead'       => 'Run nslookup and specify the DNS server from your browser: choose which public DNS server answers, Cloudflare, Google or AdGuard.',
 		'widget'     => 'resolve',
 		'widget_cfg' => array( 'resolver' => 'cloudflare', 'pickresolver' => true, 'button' => 'Run nslookup' ),
 		'parts'      => array(),
@@ -597,7 +597,7 @@ return array(
 			array( 'Read the answer', 'See the records, the time to live and how long the server took to reply.' ),
 		),
 		'sections'   => array(
-			array( 'The command-line equivalent', array(
+			array( 'How to specify a DNS server in nslookup', array(
 				'On Windows, macOS and Linux the same query is: nslookup -type=MX example.com 8.8.8.8. The last part is the DNS server to ask. Leave it out and nslookup uses whichever server your device is set to. This page does the same from the browser, so there is nothing to install.',
 			) ),
 			array( 'Record types you can query', array(
