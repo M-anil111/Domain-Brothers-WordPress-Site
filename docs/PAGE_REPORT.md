@@ -67,3 +67,11 @@ Lighthouse, mobile, local Chromium (beta is `noindex`, so the SEO score is cappe
 Seven of eight pages are at 90 or above for performance; the home page (85, total blocking time 470 ms) is below target. Best practices is 82 everywhere, so one shared cause (probably the cookie or third-party scripts) is worth finding. Rank Math scores are not measured: virtual pages have none.
 
 On-page audit (`docs/ONPAGE_AUDIT.md`, 133 pages): one H1, canonical, Open Graph, viewport, image alt and schema pass on all; title length 123/133; internal links 130/133; at least 300 words 109/133; images in WebP, AVIF or SVG 81/133 (rises once the batch converter has run); 48 pages still have no focus keyword; keyword in the H1 only 34/85, the weakest check.
+
+## Phone-width crawl of all 133 audited pages (8 Dec 2026, 3.151.6)
+
+Chromium at 375 px, every page loaded and scrolled: all 133 returned 200, none overflowed horizontally, no image failed to load, no request returned 4xx or 5xx, each has one H1. Four pages (`/domain-brokerage-services/`, `/domain-management-services/`, `/domain-transfer/`, `/sell-your-domains/`) log a console message `%c%d font-size:0;color:transparent NaN`. It comes from a script on pages that load a Contact Form 7 form (not from our plugin) and has no visible effect.
+
+## Host IT Smart (7 to 8 Dec)
+
+Their answers and our reply are in `docs/DOMAIN_REGISTRATION_HOSTITSMART_ANSWERS_2026-12-07.md`. A second e-mail on 8 Dec asked ten technical questions (API role, WHMCS time zone, .ca fields, renewals, transfers in, privacy per extension, premium names, statuses, rate limits, automatic registration). The request to create the whmcs-notices@domainbrothers.com mailbox went to the Netclues technical team on 8 Dec; the password is to come through a password manager or a one-time link.
