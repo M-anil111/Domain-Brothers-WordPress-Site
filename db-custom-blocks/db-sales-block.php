@@ -786,7 +786,15 @@ if ( ! function_exists( 'db_sales_render' ) ) {
 		// Pages drawn here are not WordPress posts, so the theme and Rank Math would fall back to the 404 title.
 		$GLOBALS['db_drawn_page'] = true; // og:url (db-rankmath-block.php)
 		$doc_title = function ( $t ) use ( $title ) {
-			return ( function_exists( 'db_sales_route_meta' ) && db_sales_route_meta() ) ? $t : $title . ' | Domain Brothers';
+			if ( function_exists( 'db_sales_route_meta' ) && db_sales_route_meta() ) {
+				return $t;
+			}
+			// Tool pages, the glossary and the price index set their own title (db_tp_route_meta). This filter ran last and
+			// replaced it with the short page name, so 17 tool pages had a title without their keyword.
+			if ( function_exists( 'db_tp_route_meta' ) && db_tp_route_meta() ) {
+				return $t;
+			}
+			return $title . ' | Domain Brothers';
 		};
 		add_filter( 'pre_get_document_title', $doc_title, 40 );
 		add_filter( 'rank_math/frontend/title', $doc_title, 40 );
