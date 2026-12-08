@@ -554,3 +554,17 @@ add_action(
 		);
 	}
 );
+
+// The Help Center sitemap was served at /help-sitemap.xml but never advertised: add it to Rank Math's sitemap index and to robots.txt.
+add_filter(
+	'rank_math/sitemap/index',
+	function ( $xml ) {
+		return $xml . '<sitemap><loc>' . esc_url( home_url( '/help-sitemap.xml' ) ) . '</loc><lastmod>' . esc_html( gmdate( 'c', (int) filemtime( __FILE__ ) ) ) . '</lastmod></sitemap>';
+	}
+);
+add_filter(
+	'robots_txt',
+	function ( $output ) {
+		return false !== strpos( (string) $output, '/help-sitemap.xml' ) ? $output : $output . "\nSitemap: " . home_url( '/help-sitemap.xml' ) . "\n";
+	}
+);

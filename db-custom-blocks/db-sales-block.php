@@ -801,6 +801,21 @@ if ( ! function_exists( 'db_sales_render' ) ) {
 		get_header();
 		echo '<div id="primary" class="content-area"><main id="main" class="site-main db-sales-page">';
 		echo '<nav class="db-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="' . esc_url( home_url( '/' ) ) . '">Home</a></li><li><span aria-current="page">' . esc_html( $crumb ) . '</span></li></ol></nav>';
+		// BreadcrumbList data for the pages that had the trail on screen but not in JSON-LD (audit of 7 Dec: 10 pages).
+		$bc_path = function_exists( 'db_sales_request_path' ) ? trim( (string) db_sales_request_path(), '/' ) : '';
+		if ( preg_match( '#^(domain-tools|sell-your-domains|seller-agreement|payment-terms|find-a-domain|collections|collections/[a-z0-9-]+|trust-center)$#', $bc_path ) ) {
+			echo '<script type="application/ld+json">' . wp_json_encode(
+				array(
+					'@context'        => 'https://schema.org',
+					'@type'           => 'BreadcrumbList',
+					'itemListElement' => array(
+						array( '@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => home_url( '/' ) ),
+						array( '@type' => 'ListItem', 'position' => 2, 'name' => wp_strip_all_tags( $crumb ), 'item' => home_url( '/' . $bc_path . '/' ) ),
+					),
+				),
+				JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+			) . '</script>';
+		}
 		// The first lead paragraph moves into a hero header with the title.
 		$lead = '';
 		// A page that draws its own header (with the h1) starts its body with this marker.

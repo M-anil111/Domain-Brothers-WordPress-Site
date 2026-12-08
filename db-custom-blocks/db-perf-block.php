@@ -132,3 +132,20 @@ add_action( 'wp_head', function () {
 		echo '<link rel="preload" as="font" type="font/woff2" href="' . $subset . '" crossorigin>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 }, 99 );
+
+/**
+ * Home page: the browser lays out and styles all 2,000 elements (14,000 px tall on a phone) before it can finish loading.
+ * Lighthouse measured 1.6 s of style and layout work and 470 ms of blocking time. Sections below the first screen are
+ * skipped until they are near the viewport (content-visibility: auto); the remembered size keeps the scroll bar steady.
+ * Anchors and find-in-page still work, and the content stays in the HTML for search engines.
+ */
+add_action(
+	'wp_head',
+	function () {
+		if ( is_admin() || ! is_front_page() ) {
+			return;
+		}
+		echo '<style id="db-home-cv">body.home .dbl-sec~.dbl-sec,body.home .db-pulse,body.home .db-aud,body.home .db-how,body.home .middle-blue-bg,body.home .pageNewContent{content-visibility:auto;contain-intrinsic-size:auto 640px}</style>' . "\n";
+	},
+	30
+);

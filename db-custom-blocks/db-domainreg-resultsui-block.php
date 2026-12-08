@@ -223,7 +223,7 @@ body .dbfx-main li.dbrw--available{border-left:4px solid #1f9d63}body .dbfx-main
 body .dbfx-main li.dbrw .dbrw-main{display:grid;gap:4px;min-width:0}
 body .dbfx-main li.dbrw .dbrw-name{margin:0;font-size:clamp(19px,2.2vw,24px);line-height:1.2;font-weight:800;color:#0b1220;overflow-wrap:anywhere}
 .dbrw-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 2px}.dbrw-chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#eef1f6;color:#475569}
-.dbrw-chip--ok{background:#dcf5e7;color:#0b6b3a}.dbrw-chip--prem{background:#ece6ff;color:#4c2fb8}.dbrw-chip--no{background:#eceff3;color:#64748b}.dbrw-chip--kind{background:#fff;box-shadow:inset 0 0 0 1px #d5dbe4;color:#475569}
+.dbrw-chip--ok{background:#dcf5e7;color:#0b6b3a}.dbrw-chip--prem{background:#ece6ff;color:#4c2fb8}.dbrw-chip--no{background:#eceff3;color:#475569}.dbrw-chip--kind{background:#fff;box-shadow:inset 0 0 0 1px #d5dbe4;color:#475569}
 body .dbfx-main li.dbrw .dbrw-price{margin:0;text-align:right;font-size:14px;color:#64748b}body .dbfx-main li.dbrw .dbrw-price b{display:block;font-size:22px;color:#0b1220;font-variant-numeric:tabular-nums}
 body .dbfx-main li.dbrw .dbrw-note{margin:0;font-size:13.5px;color:#64748b}
 body .dbfx-main li.dbrw .dbrw-ask,body .dbfx-main li.dbrw .dbrw-buy{white-space:nowrap}

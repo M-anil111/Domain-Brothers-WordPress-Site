@@ -270,3 +270,37 @@ add_filter( 'rank_math/json_ld', static function ( $data ) {
 	};
 	return $fix( $data );
 }, 1000 );
+
+/**
+ * One WebPage or CollectionPage node per page. Hosting pages, Help Center pages and domain category pages print their
+ * own node (with breadcrumb, image or item list) beside Rank Math's, so crawlers saw two nodes with the same @id (or two
+ * CollectionPage nodes). Rank Math's copy is removed on those routes; ours carries more.
+ */
+add_filter(
+	'rank_math/json_ld',
+	static function ( $data ) {
+		if ( ! is_array( $data ) || is_admin() ) {
+			return $data;
+		}
+		$drop = array();
+		if ( function_exists( 'db_hc_slug' ) && '' !== (string) db_hc_slug() ) {
+			$drop[] = 'WebPage';
+		}
+		if ( function_exists( 'db_kb_route' ) && db_kb_route() ) {
+			$drop[] = 'WebPage';
+		}
+		if ( function_exists( 'is_tax' ) && is_tax( 'domain_category' ) ) {
+			$drop[] = 'CollectionPage';
+		}
+		if ( ! $drop ) {
+			return $data;
+		}
+		foreach ( $data as $key => $node ) {
+			if ( is_array( $node ) && array_intersect( $drop, db_schema_types( $node ) ) ) {
+				unset( $data[ $key ] );
+			}
+		}
+		return $data;
+	},
+	98
+);
