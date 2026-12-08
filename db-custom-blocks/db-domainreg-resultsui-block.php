@@ -179,7 +179,7 @@ if ( ! function_exists( 'db_dr_resultsui_css' ) ) {
 .dbtr{list-style:none;margin:10px 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;font-weight:600;color:#064e3b;background:#d7f5e8;border-radius:14px;padding:14px 18px}
 .dbtr li{margin:0;display:flex;align-items:center;gap:8px}.dbtr li:before{content:"\\2713";font-weight:800}
 .dbtr.is-rot{position:relative;display:block;min-height:68px;padding:0 18px;overflow:hidden}
-.dbtr.is-rot li{position:absolute;left:18px;right:18px;top:0;bottom:0;align-items:center;opacity:0;transform:translateY(60%);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+.dbtr.is-rot li{position:absolute;left:18px;right:18px;top:0;bottom:0;align-items:center;opacity:0;transform:translateY(60%);pointer-events:none}.dbtr.is-rot.is-ready li{transition:opacity .45s ease,transform .45s ease}
 .dbtr.is-rot li.is-on{opacity:1;transform:none;pointer-events:auto}.dbtr.is-rot li.is-out{transform:translateY(-60%)}
 @media (prefers-reduced-motion:reduce){.dbtr.is-rot li{transition:none}}
 .dbtk{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;margin:18px 0;padding:clamp(20px,3vw,34px);border-radius:24px;background:linear-gradient(135deg,#fff7ed 0%,#fff 60%);border:1px solid #f1d9bd;box-shadow:0 24px 50px -34px rgba(120,53,15,.5)}
@@ -246,7 +246,7 @@ var rm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches
 /* Rotating trust line: one line at a time, on every width. */
 [].forEach.call(document.querySelectorAll(".dbtr[data-rot]"),function(ul){
   var li=[].slice.call(ul.children);if(li.length<2){return;}
-  ul.classList.add("is-rot");var i=0,t,paused=false;
+  ul.classList.add("is-rot");setTimeout(function(){ul.classList.add("is-ready");},120);var i=0,t,paused=false;
   function step(){if(paused||document.hidden){return;}var o=li[i];i=(i+1)%li.length;var n=li[i];o.classList.add("is-out");o.classList.remove("is-on");n.classList.remove("is-out");n.classList.add("is-on");setTimeout(function(){o.classList.remove("is-out");},500);}
   t=setInterval(step,4000);
   ul.addEventListener("mouseenter",function(){paused=true;});ul.addEventListener("mouseleave",function(){paused=false;});
