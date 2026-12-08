@@ -20,7 +20,7 @@ require __DIR__ . '/../../db-custom-blocks/db-qa-admin-block.php';
 $pass = 0; $fail = 0;
 function check( $name, $ok ) { global $pass, $fail; if ( $ok ) { $pass++; echo "PASS $name\n"; } else { $fail++; echo "FAIL $name\n"; } }
 
-check( 'too short an answer is refused', is_wp_error( db_qa_publish( 'How do I pause my plan?', 'No.', 'web-hosting' ) ) );
+check( 'too short an answer is refused', is_wp_error( db_qa_publish( 'How do I pause my plan?', 'No.', 'ssl-certificates' ) ) );
 check( 'unknown category is refused', is_wp_error( db_qa_publish( 'How do I pause my plan?', str_repeat( 'Answer text. ', 6 ), 'nope' ) ) );
 $slug = db_qa_publish( 'How do I pause my payment plan?', '<p>Write to us before the due date and a broker will move the next payment. <script>x()</script></p>', 'buying-and-payment-plans' );
 check( 'publish returns a slug', is_string( $slug ) && '' !== $slug );

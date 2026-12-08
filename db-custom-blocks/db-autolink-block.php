@@ -57,17 +57,7 @@ if ( ! function_exists( 'db_autolink_map' ) ) {
 			array( 'payment plans?|pay (?:for a domain )?in (?:monthly )?instal?ments', '/payment-terms/' ),
 			array( 'sell (?:my|your) domains?(?: names?)?|list (?:your|my) domains? for sale', '/sell-your-domains/' ),
 			array( 'social media handles?', '/acquire-social-media-handles/' ),
-			// Hosting and security pages exist only while the catalog is visible (staging or hosting on sale).
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'cheap web hosting|shared hosting', '/hosting/shared/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'wordpress hosting', '/hosting/wordpress/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'ecommerce hosting', '/hosting/ecommerce/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'windows hosting', '/hosting/windows/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'linux vps(?: hosting)?', '/servers/linux-vps/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'managed vps(?: hosting)?', '/servers/managed-vps/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'windows vps(?: hosting)?', '/servers/windows-vps/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'dedicated servers?(?: hosting)?', '/servers/dedicated/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'google workspace', '/email/google-workspace/' ) : null,
-			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'microsoft 365(?: e-?mail)?', '/email/microsoft-365/' ) : null,
+			// The SSL page exists only while the catalog is visible (staging).
 			( function_exists( 'db_hc_visible' ) && db_hc_visible() ) ? array( 'ssl certificates?', '/ssl-certificates/' ) : null,
 			// Learn: guides and reference pages.
 			array( 'premium domain names?', '/premium-domain-names-complete-guide/' ),

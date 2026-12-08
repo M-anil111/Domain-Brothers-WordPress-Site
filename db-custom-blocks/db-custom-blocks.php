@@ -3,7 +3,7 @@
  * Plugin Name: Domain Brothers Custom Blocks
  * Plugin URI:  https://www.domainbrothers.com
  * Description: All Domain Brothers custom functionality — Stripe checkout & webhooks, CRM lead management, branded email system, thank-you flows, SMTP routing, offer flow, payment plans, modern UI, AEO/SEO, performance hardening, honeypot anti-spam, dynamic meta, and service pages.
- * Version:     3.152.2
+ * Version:     3.153.0
  * Author:      Domain Brothers
  * License:     Proprietary
  * Text Domain: db-blocks
@@ -35,7 +35,7 @@ if ( defined( 'DB_BLOCKS_LOADED' ) ) {
 if ( ! defined( 'DBR_ADR_VERSION' ) && is_readable( __DIR__ . '/designer/db-all-domains-redesign.php' ) ) {
 	require_once __DIR__ . '/designer/db-all-domains-redesign.php';
 }
-define( 'DB_BLOCKS_LOADED', '3.152.2' );
+define( 'DB_BLOCKS_LOADED', '3.153.0' );
 $GLOBALS['db_t_plugin_start'] = microtime( true ); // Page timing (db-platform-block.php).
 
 /*
@@ -5008,6 +5008,7 @@ require_once __DIR__ . '/db-emails-block.php';
 require_once __DIR__ . '/db-email-thankyou-block.php';
 require_once __DIR__ . '/db-acquire-prefill-block.php';
 require_once __DIR__ . '/db-hosting-catalog-block.php';
+require_once __DIR__ . '/db-removed-services-block.php';
 require_once __DIR__ . '/db-request-forms-block.php';
 require_once __DIR__ . '/db-kb-block.php';
 require_once __DIR__ . '/db-qa-admin-block.php';
@@ -5284,7 +5285,8 @@ add_action( 'template_redirect', function () {
 	$map = array(
 		'/digital-marketing/'      => '/digital-marketing-services/',
 		'/software-development/'   => '/custom-software-development-services/',
-		'/other-services/'         => '/web-hosting-maintenance-services/',
+		'/other-services/'         => '/our-services/',
+		'/web-hosting-maintenance-services/' => '/our-services/',
 		'/mobile-app-development/' => '/mobile-app-development-services/',
 	);
 	$home = untrailingslashit( home_url() );

@@ -34,7 +34,7 @@ if ( ! function_exists( 'db_pages_service_slugs' ) ) {
 	function db_pages_service_slugs() {
 		return (array) apply_filters( 'db_pages_service_slugs', array(
 			'domain-appraisal-services', 'domain-management-services', 'domain-brokerage-services',
-			'digital-marketing-services', 'comprehensive-digital-solutions', 'web-hosting-maintenance-services',
+			'digital-marketing-services', 'comprehensive-digital-solutions',
 			'mobile-app-development-services', 'custom-software-development-services',
 			'sell-social-media-handles', 'acquire-social-media-handles', 'about-domain-brothers',
 		) );

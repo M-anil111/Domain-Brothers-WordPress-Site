@@ -29,18 +29,13 @@ if ( ! function_exists( 'db_link_hub_items' ) ) {
 			array( '/domain-price-index/', 'Domain price index', 'Median asking prices by length and extension.' ),
 			array( '/domain-tools/', 'Free domain tools', 'WHOIS, DNS, SSL and availability lookups.' ),
 			array( '/category/domain-guides/', 'Domain guides', 'Buying, selling and transfer guides from our brokers.' ),
-			array( '/help/', 'Help Center', 'Hundreds of answers on domains, transfers, hosting and e-mail.' ),
+			array( '/help/', 'Help Center', 'Hundreds of answers on domains, transfers, payment plans and selling.' ),
 		);
-		// Hosting, servers, e-mail and SSL appear once those pages are visible.
+		// The SSL page appears once it is visible.
 		if ( function_exists( 'db_hc_visible' ) && db_hc_visible() ) {
-			array_splice( $items, 4, 0, array(
-				array( '/hosting-plans/', 'Web hosting', 'Shared, WordPress, eCommerce and Windows hosting.' ),
-				array( '/servers/linux-vps/', 'VPS and dedicated servers', 'Linux and Windows VPS, managed servers and dedicated hardware.' ),
-				array( '/email/google-workspace/', 'Business e-mail', 'Google Workspace or Microsoft 365 on your own domain.' ),
-				array( '/ssl-certificates/', 'SSL certificates', 'Encrypt your site and show the padlock.' ),
-			) );
+			array_splice( $items, 4, 0, array( array( '/ssl-certificates/', 'SSL certificates', 'Encrypt your site and show the padlock.' ) ) );
 		}
-		$items[] = array( '/request/', 'Ask for advice or a quote', 'Plan advice, server quotes, bulk names and more.' );
+		$items[] = array( '/request/', 'Ask for advice or a quote', 'Name advice, bulk names, trademark and billing help.' );
 		if ( ! function_exists( 'db_seller_enabled' ) || ! db_seller_enabled() ) {
 			$items = array_values( array_filter( $items, static function ( $i ) {
 				return '/sell-your-domains/' !== $i[0];

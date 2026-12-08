@@ -12,7 +12,7 @@ $m = db_service_redirect_map();
 check( 'digital-marketing', 'digital-marketing-services' === db_service_redirect_target( '/digital-marketing/', $m ) );
 check( 'no trailing slash, any case', 'custom-software-development-services' === db_service_redirect_target( '/Software-Development', $m ) );
 check( 'mobile app', 'mobile-app-development-services' === db_service_redirect_target( '/mobile-app-development/', $m ) );
-check( 'other services', 'web-hosting-maintenance-services' === db_service_redirect_target( '/other-services/', $m ) );
+check( 'other services', 'our-services' === db_service_redirect_target( '/other-services/', $m ) );
 check( 'old about page goes to about-us', 'about-us' === db_service_redirect_target( '/about-domain-brothers/', $m ) );
 check( 'current page never redirects', '' === db_service_redirect_target( '/digital-marketing-services/', $m ) );
 check( 'child path not matched', '' === db_service_redirect_target( '/blog/digital-marketing/', $m ) );

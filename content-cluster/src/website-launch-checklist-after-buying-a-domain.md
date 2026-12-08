@@ -151,7 +151,7 @@ Keep this website launch checklist and run it again whenever you change hosts or
 
 ## Need a hand?
 
-If you would rather not do it yourself, we build and run sites. See our [website design and development](/website-design-development/), [hosting and maintenance](/web-hosting-maintenance-services/) and [comprehensive digital solutions](/comprehensive-digital-solutions/). For mobile, see [app development](/mobile-app-development-services/). We can work through the website launch checklist with you.
+If you would rather not do it yourself, we build and run sites. See our [website design and development](/website-design-development/) and [comprehensive digital solutions](/comprehensive-digital-solutions/). For mobile, see [app development](/mobile-app-development-services/). We can work through the website launch checklist with you.
 
 ## Frequently asked questions
 

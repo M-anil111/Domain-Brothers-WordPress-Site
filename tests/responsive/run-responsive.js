@@ -78,7 +78,7 @@ const MORE_PAGES = [
 	['chars-3', '/3-character-domains/'], ['chars-4', '/4-character-domains/'], ['chars-5', '/5-character-domains/'], ['chars-6', '/6-character-domains/'],
 	['numeric', '/numeric-domains-for-sale/'], ['deals', '/premium-domain-deals/'],
 	['svc-appraisal', '/domain-appraisal-services/'], ['svc-management', '/domain-management-services/'], ['svc-brokerage', '/domain-brokerage-services/'],
-	['svc-marketing', '/digital-marketing-services/'], ['svc-solutions', '/comprehensive-digital-solutions/'], ['svc-hosting', '/web-hosting-maintenance-services/'],
+	['svc-marketing', '/digital-marketing-services/'], ['svc-solutions', '/comprehensive-digital-solutions/'],
 	['svc-mobile', '/mobile-app-development-services/'], ['svc-software', '/custom-software-development-services/'],
 	['sell-handles', '/sell-social-media-handles/'], ['acquire-handles', '/acquire-social-media-handles/'], ['about-db', '/about-domain-brothers/'],
 	['handle-form', '/acquire-a-handle-now/'], ['acquire-premium', '/acquire-premium-domain/'], ['transfer', '/domain-transfer/'],

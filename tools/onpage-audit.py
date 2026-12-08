@@ -4,7 +4,7 @@
     python3 tools/onpage-audit.py https://beta.domainbrothers.com --out docs/ONPAGE_AUDIT.md
 
 Focus keywords come from the repository (tools/seo-focus.json, tools/seo-tools-keywords.json and
-the hosting catalog); a page without one is reported as "no keyword". Domain listings and posts are
+the SSL catalog page); a page without one is reported as "no keyword". Domain listings and posts are
 templates, so only a sample of each is fetched (--sample). Requests are sequential with a pause:
 the staging host answers 508 under parallel load. Standard library only.
 
@@ -63,7 +63,7 @@ def keywords():
     try:
         kw.update(json.loads(subprocess.run(["php", "-r", php], cwd=ROOT, capture_output=True, text=True, timeout=30).stdout))
     except Exception as e:
-        print("hosting keywords not read:", e, file=sys.stderr)
+        print("catalog keywords not read:", e, file=sys.stderr)
     return kw
 
 class Page(HTMLParser):
@@ -162,8 +162,6 @@ def main():
     urls = []
     st, idx = fetch(base + "/sitemap_index.xml")
     maps = [e.text for e in ET.fromstring(idx).iter(NS + "loc")] if st == 200 else []
-    for extra in ("/hosting-sitemap.xml",):
-        if base + extra not in maps: maps.append(base + extra)
     for m in maps:
         st, x = fetch(m)
         if st != 200: continue

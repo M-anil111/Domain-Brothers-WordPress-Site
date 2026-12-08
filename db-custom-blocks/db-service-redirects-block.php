@@ -6,7 +6,7 @@
  *   /digital-marketing/       -> /digital-marketing-services/
  *   /software-development/    -> /custom-software-development-services/
  *   /mobile-app-development/  -> /mobile-app-development-services/
- *   /other-services/          -> /web-hosting-maintenance-services/
+ *   /other-services/          -> /our-services/
  *
  * A redirect applies only while its target page is published, so nothing
  * points at a missing page. The old pages are also left out of the XML
@@ -25,7 +25,8 @@ if ( ! function_exists( 'db_service_redirect_map' ) ) {
 			'digital-marketing'      => 'digital-marketing-services',
 			'software-development'   => 'custom-software-development-services',
 			'mobile-app-development' => 'mobile-app-development-services',
-			'other-services'         => 'web-hosting-maintenance-services',
+			'other-services'         => 'our-services',
+			'web-hosting-maintenance-services' => 'our-services',
 			// Merged 2026-11-25: three pages competed for "get a name someone else owns".
 			'buy-domains-service'    => 'acquire-premium-domain',
 			// Merged 2026-12-07: two near-identical About pages (2,276 and 2,019 words) split the same searches.

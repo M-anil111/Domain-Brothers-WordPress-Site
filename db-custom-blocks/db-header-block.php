@@ -95,7 +95,6 @@ if ( ! function_exists( 'db_header_panels' ) ) {
 							array( 'Digital marketing', $u( '/digital-marketing-services/' ), 'Search, ads and content' ),
 							array( 'Software development', $u( '/custom-software-development-services/' ), 'Custom tools for your business' ),
 							array( 'Mobile apps', $u( '/mobile-app-development-services/' ), 'iOS and Android' ),
-							array( 'Hosting and maintenance', $u( '/web-hosting-maintenance-services/' ), 'Fast, patched and backed up' ),
 						),
 					),
 				),
@@ -183,7 +182,7 @@ if ( ! function_exists( 'db_header_icon' ) ) {
 		$map   = array(
 			'all domains' => 'globe', 'character' => 'hash', 'numeric' => 'hash', 'sold' => 'check', 'deals' => 'tag', 'finder' => 'search', 'collections' => 'grid',
 			'wishlist' => 'heart', 'payment' => 'card', 'brokerage' => 'chat', 'appraisal' => 'chart', 'management' => 'shield', 'sell a domain' => 'tag', 'transfer' => 'swap',
-			'handle' => 'at', 'website' => 'monitor', 'marketing' => 'horn', 'software' => 'code', 'mobile' => 'phone', 'hosting' => 'server', 'team' => 'users',
+			'handle' => 'at', 'website' => 'monitor', 'marketing' => 'horn', 'software' => 'code', 'mobile' => 'phone', 'team' => 'users',
 			'contact' => 'mail', 'about' => 'info', 'trust' => 'shield', 'faq' => 'help', 'news' => 'news', 'blog' => 'book', 'glossary' => 'book', 'price index' => 'chart', 'epp' => 'key', 'policy' => 'doc', 'terms' => 'doc',
 		);
 		$key   = 'globe';
@@ -260,13 +259,10 @@ if ( ! function_exists( 'db_acct_menu_links' ) ) {
 			array( 'Profile', add_query_arg( 'tab', 'profile', $page ), 'user' ),
 		);
 		$links = array_values( array_filter( $links ) );
-		// Domains, hosting and billing first, as on a registrar's account menu (while on sale).
-		$sc = function_exists( 'db_dr_scope' ) ? db_dr_scope() : array( 'register' => false, 'hosting' => false );
+		// Domains and billing first, as on a registrar's account menu (while on sale).
+		$sc = function_exists( 'db_dr_scope' ) ? db_dr_scope() : array( 'register' => false );
 		if ( ! empty( $sc['register'] ) && function_exists( 'db_dr_url' ) ) {
 			$top = array( array( 'Edit profile', db_dr_url( 'account' ), 'user' ), array( 'My products', db_dr_url( 'domains' ), 'globe' ) );
-			if ( ! empty( $sc['hosting'] ) ) {
-				$top[] = array( 'My hosting', db_dr_url( 'myhosting' ), 'server' );
-			}
 			$top[] = array( 'Renewals and billing', db_dr_url( 'invoices' ), 'bill' );
 			$top[] = array( 'Shop domains', db_dr_url(), 'spark' );
 			$links = array_merge( $top, $links );
@@ -1194,7 +1190,6 @@ if ( ! function_exists( 'db_contact_interest_options' ) ) {
 			'Digital marketing',
 			'Software development',
 			'Mobile app development',
-			'Web hosting and maintenance',
 		) );
 	}
 }

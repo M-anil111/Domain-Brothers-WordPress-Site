@@ -3,10 +3,6 @@
  * Request forms: one short form for each thing a visitor may need to ask for, instead of sending
  * everyone to the general contact page.
  *
- *   /request/hosting-advice/     help choosing a hosting plan
- *   /request/server-quote/       a VPS or dedicated server sized for them
- *   /request/email-setup/        business e-mail (Google Workspace or Microsoft 365) set up and moved
- *   /request/website-migration/  moving a website to us
  *   /request/domain-bulk-quote/  many names at once: buying, registering, transferring
  *   /request/partnership/        resellers, agencies, affiliates, press
  *
@@ -32,67 +28,11 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 		$visits = array( 'Just starting', 'Under 10,000 a month', '10,000 to 100,000 a month', '100,000 to 1 million a month', 'Over 1 million a month', 'Not sure' );
 		$panels = array( 'No control panel', 'cPanel', 'Plesk', 'DirectAdmin', 'Webuzo', 'Not sure' );
 		return array(
-			'hosting-advice'    => array(
-				'title'   => 'Help me choose a hosting plan',
-				'lead'    => 'Tell us what you are building. A person replies within one business day with the plan that fits, and why.',
-				'subject' => 'Hosting advice request',
-				'image'   => 'hosting/shared',
-				'fields'  => array(
-					array( 'what', 'select', 'What are you building?', true, array( 'A business website', 'A blog or portfolio', 'A WordPress site', 'An online store', 'A web app or API', 'A Windows or .NET application', 'E-mail only', 'Not sure yet' ) ),
-					array( 'visits', 'select', 'Visitors you expect', false, $visits ),
-					array( 'domain', 'text', 'Your domain, if you have one', false, array(), 'yourbrand.com' ),
-					array( 'host', 'text', 'Where it is hosted now', false, array(), 'Leave empty for a new site' ),
-					array( 'budget', 'select', 'Monthly budget', false, array( 'Under $5', '$5 to $20', '$20 to $100', 'Over $100', 'Not sure' ) ),
-					array( 'notes', 'textarea', 'Anything we should know', false, array(), 'Software you use, deadlines, questions' ),
-				),
-			),
-			'server-quote'      => array(
-				'title'   => 'Get a VPS or dedicated server quote',
-				'lead'    => 'Describe the workload. We size the server, set up the control panel and send you a clear price.',
-				'subject' => 'Server quote request',
-				'image'   => 'servers/dedicated',
-				'fields'  => array(
-					array( 'type', 'select', 'Which kind of server?', true, array( 'Linux VPS', 'Managed VPS', 'Windows VPS', 'Dedicated server', 'Not sure' ) ),
-					array( 'os', 'select', 'Operating system', false, array( 'Ubuntu', 'CentOS', 'AlmaLinux', 'Windows Server', 'Not sure' ) ),
-					array( 'panel', 'select', 'Control panel', false, $panels ),
-					array( 'size', 'text', 'Size you have in mind', false, array(), 'For example 4 vCPU, 8 GB RAM, 160 GB disk' ),
-					array( 'visits', 'select', 'Traffic or users', false, $visits ),
-					array( 'extras', 'checks', 'Also needed', false, array( 'Backups', 'Managed by your team', 'A second IP address', 'Migration help' ) ),
-					array( 'notes', 'textarea', 'What will it run?', true, array(), 'Sites, apps, databases, how many' ),
-				),
-			),
-			'email-setup'       => array(
-				'title'   => 'Set up business e-mail on my domain',
-				'lead'    => 'Google Workspace or Microsoft 365, set up on your domain and your existing mail moved over, without a gap in delivery.',
-				'subject' => 'Business e-mail setup request',
-				'image'   => 'email/google-workspace',
-				'fields'  => array(
-					array( 'suite', 'select', 'Which suite?', true, array( 'Google Workspace', 'Microsoft 365', 'Not sure, advise me' ) ),
-					array( 'domain', 'text', 'Your domain', true, array(), 'yourbrand.com' ),
-					array( 'boxes', 'text', 'Number of mailboxes', true, array(), 'For example 5' ),
-					array( 'from', 'text', 'Current e-mail provider', false, array(), 'Where your mail is today' ),
-					array( 'move', 'checks', 'Should we also', false, array( 'Move existing mail', 'Set up on phones and laptops', 'Add spam and security rules' ) ),
-					array( 'notes', 'textarea', 'Anything we should know', false ),
-				),
-			),
-			'website-migration' => array(
-				'title'   => 'Move my website to Domain Brothers',
-				'lead'    => 'We copy your site, check it on the new server and switch over only when everything works. Nothing goes offline.',
-				'subject' => 'Website migration request',
-				'image'   => 'hosting/wordpress',
-				'fields'  => array(
-					array( 'domain', 'text', 'Website address', true, array(), 'yourbrand.com' ),
-					array( 'host', 'text', 'Where it is hosted now', false, array(), 'For example GoDaddy' ),
-					array( 'platform', 'select', 'What it runs on', false, array( 'WordPress', 'WooCommerce', 'Custom PHP', 'ASP.NET', 'A website builder', 'Not sure' ) ),
-					array( 'what', 'checks', 'What should we move?', true, array( 'The website', 'E-mail mailboxes', 'DNS records', 'The domain name itself' ) ),
-					array( 'notes', 'textarea', 'Anything we should know', false, array(), 'Size, traffic, deadlines. Please do not send passwords here.' ),
-				),
-			),
 			'domain-bulk-quote' => array(
 				'title'   => 'Quote for many domain names',
 				'lead'    => 'Buying, registering or transferring a list of names? Send it once and get one answer with the prices.',
 				'subject' => 'Bulk domain request',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'goal', 'select', 'What do you need?', true, array( 'Buy premium names', 'Register new names', 'Transfer names to us', 'Sell names through us', 'Something else' ) ),
 					array( 'names', 'textarea', 'Your names, one per line', true, array(), "example.com\nexample.net" ),
@@ -104,9 +44,9 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Ask a question',
 				'lead'    => 'Not in the Help Center? Ask us. A person answers by e-mail within one business day, and good questions become new answers there.',
 				'subject' => 'Question for the Help Center',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
-					array( 'topic', 'select', 'What is it about?', true, array( 'Domains and names', 'Premium domains', 'Payment plans and billing', 'Transfers and EPP codes', 'DNS and name servers', 'Hosting, VPS or servers', 'E-mail or SSL', 'My account', 'Something else' ) ),
+					array( 'topic', 'select', 'What is it about?', true, array( 'Domains and names', 'Premium domains', 'Payment plans and billing', 'Transfers and EPP codes', 'DNS and name servers', 'SSL certificates', 'My account', 'Something else' ) ),
 					array( 'notes', 'textarea', 'Your question', true, array(), 'Be as specific as you can' ),
 				),
 			),
@@ -114,7 +54,7 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Make a privacy request',
 				'lead'    => 'See, correct or delete the personal data we hold about you, or stop marketing e-mails. We confirm it is you by e-mail first, then answer within the time the law allows.',
 				'subject' => 'Privacy request',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'type', 'select', 'What do you want to do?', true, array( 'See the data you hold about me', 'Correct my data', 'Delete my data', 'Stop marketing e-mails', 'Something else about privacy' ) ),
 					array( 'account', 'text', 'E-mail address of your account, if different', false, array(), 'The e-mail you use to sign in' ),
@@ -125,7 +65,7 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Report a trademark or copyright problem',
 				'lead'    => 'Tell us which mark or work is affected and where you found the problem. Our team reviews notices and replies by e-mail.',
 				'subject' => 'Trademark or copyright notice',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'kind', 'select', 'What is affected?', true, array( 'A trademark', 'A copyright', 'Both' ) ),
 					array( 'owner', 'text', 'Rights owner', true, array(), 'Person or company that owns the mark or work' ),
@@ -139,7 +79,7 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Report abuse',
 				'lead'    => 'Spam, phishing, malware or illegal content on a domain or site we host. Give us the address and what you saw.',
 				'subject' => 'Abuse report',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'what', 'select', 'What happened?', true, array( 'Spam or phishing', 'Malware or a hacked site', 'Illegal content', 'Impersonation', 'Something else' ) ),
 					array( 'url', 'url', 'Address of the site, page or e-mail source', true, array(), 'https://' ),
@@ -150,7 +90,7 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Get help with a payment or invoice',
 				'lead'    => 'A failed payment, a double charge, an invoice question or a payment plan question. Add the order number if you have it.',
 				'subject' => 'Billing help',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'issue', 'select', 'What is the problem?', true, array( 'A payment failed', 'I was charged twice', 'Invoice or receipt question', 'Payment plan question', 'Refund question', 'Something else' ) ),
 					array( 'order', 'text', 'Order or invoice number', false, array(), 'From your confirmation e-mail' ),
@@ -162,10 +102,10 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Build something on this domain',
 				'lead'    => 'A website, a store, a logo or an app for the name you own or plan to buy. Tell us the goal and get a plan and a price.',
 				'subject' => 'Build enquiry',
-				'image'   => 'hosting/wordpress',
+				'image'   => 'wordpress',
 				'fields'  => array(
 					array( 'domain', 'text', 'The domain', true, array(), 'yourbrand.com' ),
-					array( 'project', 'checks', 'What do you need?', true, array( 'A website', 'An online store', 'Logo and branding', 'A mobile app', 'Search and marketing', 'Hosting and e-mail' ) ),
+					array( 'project', 'checks', 'What do you need?', true, array( 'A website', 'An online store', 'Logo and branding', 'A mobile app', 'Search and marketing' ) ),
 					array( 'budget', 'select', 'Budget', false, array( 'Under $1,000', '$1,000 to $5,000', '$5,000 to $25,000', 'Over $25,000', 'Not sure' ) ),
 					array( 'notes', 'textarea', 'Tell us the goal', false ),
 				),
@@ -174,7 +114,7 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Get help with my account',
 				'lead'    => 'Cannot sign in, a code that does not arrive, a new e-mail address or a security worry. We never ask for your code or password.',
 				'subject' => 'Account help',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'issue', 'select', 'What do you need?', true, array( 'I cannot sign in', 'The code does not arrive', 'I want to change my e-mail address', 'I think someone else used my account', 'Delete my account', 'Something else' ) ),
 					array( 'notes', 'textarea', 'Details', true, array(), 'What you see and what you tried' ),
@@ -184,7 +124,7 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Get help selling my domains',
 				'lead'    => 'Ownership checks, pricing, offers and payouts for names listed with us. A broker answers within one business day.',
 				'subject' => 'Seller help',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'issue', 'select', 'What do you need?', true, array( 'Verify ownership', 'Price my names', 'An offer on my name', 'Payout question', 'List many names at once', 'Something else' ) ),
 					array( 'names', 'textarea', 'The names concerned', false, array(), 'One per line' ),
@@ -195,7 +135,7 @@ if ( ! function_exists( 'db_rf_forms' ) ) {
 				'title'   => 'Work with Domain Brothers',
 				'lead'    => 'Agencies, resellers, affiliates and press: tell us who you are and what you have in mind.',
 				'subject' => 'Partnership or press enquiry',
-				'image'   => 'hosting-plans',
+				'image'   => 'city',
 				'fields'  => array(
 					array( 'kind', 'select', 'You are a', true, array( 'Agency or freelancer', 'Reseller', 'Affiliate or publisher', 'Journalist or press', 'Investor', 'Something else' ) ),
 					array( 'company', 'text', 'Company or site', false, array(), 'Name and website' ),

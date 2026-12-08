@@ -156,7 +156,7 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 	function db_dr_url( $view = '', array $args = array() ) {
 		// Hosting has its own page (better for search than ?view=hosting) once it is created.
 		// Transfers likewise, once their page is published.
-		$own = array( 'hosting' => 'db_dr_hosting_page_id', 'transfer' => 'db_dr_transfer_page_id', 'extensions' => 'db_dr_extensions_page_id', 'bulk' => 'db_dr_bulk_page_id', 'namegen' => 'db_dr_namegen_page_id' );
+		$own = array( 'transfer' => 'db_dr_transfer_page_id', 'extensions' => 'db_dr_extensions_page_id', 'bulk' => 'db_dr_bulk_page_id', 'namegen' => 'db_dr_namegen_page_id' );
 		$hp  = isset( $own[ $view ] ) ? (int) get_option( $own[ $view ] ) : 0;
 		if ( $hp && 'publish' === get_post_status( $hp ) ) {
 			return $args ? add_query_arg( array_map( 'rawurlencode', $args ), get_permalink( $hp ) ) : get_permalink( $hp );
@@ -171,7 +171,7 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 
 	/**
 	 * The view being shown: ?view=, or the view a page sets in its shortcode
-	 * ([db_domain_register view="hosting"] on /web-hosting/).
+	 * ([db_domain_register view="transfer"]).
 	 *
 	 * @return string
 	 */

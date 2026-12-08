@@ -128,9 +128,6 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	 */
 	function db_dr_account_nav( $current ) {
 		$tabs = array( 'domains' => 'My domains' );
-		if ( function_exists( 'db_dr_hosting_visible' ) && db_dr_hosting_visible() ) {
-			$tabs['myhosting'] = 'My hosting';
-		}
 		$tabs['invoices'] = 'Invoices';
 		$tabs['account']  = 'Account details';
 		$h    = '<nav class="dbdr-tabs" aria-label="Your domain account"><a href="' . esc_url( home_url( '/my-wishlist/' ) ) . '">&larr; My account</a>';
@@ -384,12 +381,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		if ( 'products' === $tab ) {
 			$name  = esc_html( $d['domain'] );
 			$items = array();
-			$vis   = function_exists( 'db_hc_visible' ) && db_hc_visible() && function_exists( 'db_hc_url' );
-			if ( $vis ) {
-				$items[] = array( 'E-mail', 'Get custom e-mail with @' . $name . '.', 'Get started', db_hc_url( 'email/google-workspace' ) );
-				$items[] = array( 'Web hosting', 'Put a website on ' . $name . ' with fast, affordable hosting.', 'See plans', db_hc_url( 'hosting/shared' ) );
-				$items[] = array( 'WordPress hosting', 'Set up a WordPress site that stays fast for ' . $name . '.', 'Get started', db_hc_url( 'hosting/wordpress' ) );
-				$items[] = array( 'Website builder', 'Build a site for ' . $name . ' without writing code.', 'Learn more', db_hc_url( 'website-builder' ) );
+			if ( function_exists( 'db_hc_visible' ) && db_hc_visible() && function_exists( 'db_hc_url' ) ) {
 				$items[] = array( 'SSL certificate', 'Build trust by adding an SSL certificate to ' . $name . '.', 'Get started', db_hc_url( 'ssl-certificates' ) );
 			}
 			$items[] = array( 'Connect domain', 'Point ' . $name . ' to an existing website by changing its name servers.', 'Connect domain', add_query_arg( 'tab', 'dns', $base ) );

@@ -71,7 +71,6 @@ if ( ! function_exists( 'db_svc_config' ) ) {
 			'domain-management-services'          => array( 'icon' => 'shield', 'chips' => array( array( 'clock', 'Auto-renewed' ), array( 'lock', 'Transfer locked' ) ), 'interest' => 'Domain management', 'alt' => 'A shield protecting a portfolio of domain names' ),
 			'digital-marketing-services'          => array( 'icon' => 'horn', 'chips' => array( array( 'trend', '+ Qualified leads' ), array( 'search', 'Search visibility' ) ), 'interest' => 'Digital marketing', 'alt' => 'A campaign megaphone with growing traffic and search visibility' ),
 			'comprehensive-digital-solutions'     => array( 'icon' => 'spark', 'chips' => array( array( 'monitor', 'Website' ), array( 'horn', 'Marketing' ) ), 'interest' => 'Website design and development', 'alt' => 'Website, software and marketing pieces fitting together' ),
-			'web-hosting-maintenance-services'    => array( 'icon' => 'server', 'chips' => array( array( 'check', '99.9% uptime' ), array( 'shield', 'Backed up daily' ) ), 'interest' => 'Web hosting and maintenance', 'alt' => 'A server rack with uptime and backup status' ),
 			'mobile-app-development-services'     => array( 'icon' => 'phone', 'chips' => array( array( 'check', 'iOS and Android' ), array( 'spark', 'Store ready' ) ), 'interest' => 'Mobile app development', 'alt' => 'A mobile phone showing an app ready for the stores' ),
 			'custom-software-development-services' => array( 'icon' => 'code', 'chips' => array( array( 'check', 'Weekly demos' ), array( 'lock', 'You own the code' ) ), 'interest' => 'Software development', 'alt' => 'Code brackets with weekly delivery milestones' ),
 			'sell-social-media-handles'           => array( 'icon' => 'at', 'chips' => array( array( 'users', 'Verified buyer' ), array( 'shield', 'Safe handover' ) ), 'interest' => 'Social media handles', 'alt' => 'A social media username being handed over safely to a verified buyer' ),
@@ -161,7 +160,6 @@ if ( ! function_exists( 'db_svc_built_pages' ) ) {
 			'digital-marketing'          => 'Digital marketing',
 			'software-development'       => 'Software development',
 			'mobile-app-development'     => 'Mobile app development',
-			'other-services'             => 'Web hosting and maintenance',
 			'buy-domains-service'        => 'Buying a domain',
 			'our-services'               => 'Domain brokerage',
 		);

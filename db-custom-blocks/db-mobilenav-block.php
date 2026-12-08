@@ -67,7 +67,6 @@ add_action( 'wp_footer', function () {
 		'Digital Marketing'            => esc_url( home_url( '/digital-marketing-services/' ) ),
 		'Software Development'         => esc_url( home_url( '/custom-software-development-services/' ) ),
 		'Mobile App Development'       => esc_url( home_url( '/mobile-app-development-services/' ) ),
-		'Hosting & Maintenance'        => esc_url( home_url( '/web-hosting-maintenance-services/' ) ),
 	);
 	$logo = function_exists( 'db_brand_logo_url' ) ? db_brand_logo_url() : home_url( '/wp-content/uploads/2017/03/Domain-Brothers.png' );
 	?>

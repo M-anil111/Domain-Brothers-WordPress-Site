@@ -52,7 +52,6 @@ return array(
 	'mobile-app-development-services'      => $build,
 	'mobile-app-development'               => $build,
 	'website-design-development'           => array( 'website-launch-checklist-after-buying-a-domain', 'do-premium-domains-help-seo', 'change-domain-name-without-losing-seo' ),
-	'web-hosting-maintenance-services'     => array( 'website-launch-checklist-after-buying-a-domain', 'how-to-transfer-a-domain', 'domain-parking' ),
 	'faqs'                                 => array( 'how-to-buy-a-domain-name-for-a-website', 'premium-domain-payment-plans-and-financing', 'domain-escrow-explained' ),
 	'about-us'                             => $company,
 	'about-domain-brothers'                => $company,

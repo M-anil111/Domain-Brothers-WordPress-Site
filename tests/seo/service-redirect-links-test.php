@@ -16,12 +16,12 @@ function check( $name, $ok ) {
 	global $pass, $fail;
 	if ( $ok ) { $pass++; echo "PASS $name\n"; } else { $fail++; echo "FAIL $name\n"; }
 }
-$map = array( 'buy-domains-service' => 'acquire-premium-domain', 'other-services' => 'web-hosting-maintenance-services' );
+$map = array( 'buy-domains-service' => 'acquire-premium-domain', 'other-services' => 'our-services' );
 $r   = function ( $h ) use ( $map ) { return db_service_redirect_rewrite_links( $h, $map, 'https://site.test' ); };
 
 check( 'absolute link rewritten', '<a href="https://site.test/acquire-premium-domain/">x</a>' === $r( '<a href="https://site.test/buy-domains-service/">x</a>' ) );
 check( 'relative link without slash', '<a href="/acquire-premium-domain/">x</a>' === $r( '<a href="/buy-domains-service">x</a>' ) );
-check( 'query string kept', "<a href='/web-hosting-maintenance-services/?a=1'>x</a>" === $r( "<a href='/other-services/?a=1'>x</a>" ) );
+check( 'query string kept', "<a href='/our-services/?a=1'>x</a>" === $r( "<a href='/other-services/?a=1'>x</a>" ) );
 check( 'fragment kept', '<a href="/acquire-premium-domain/#faq">x</a>' === $r( '<a href="/buy-domains-service/#faq">x</a>' ) );
 check( 'longer slug untouched', '<a href="/buy-domains-service-old/">x</a>' === $r( '<a href="/buy-domains-service-old/">x</a>' ) );
 check( 'other site untouched', '<a href="https://other.test/buy-domains-service/">x</a>' === $r( '<a href="https://other.test/buy-domains-service/">x</a>' ) );

@@ -105,7 +105,7 @@ if ( ! function_exists( 'db_epp_guide_html' ) ) {
 	 */
 	function db_epp_guide_html( $title, $transfer_url ) {
 		$GLOBALS['db_dr_has_results'] = false;
-		$base  = function_exists( 'plugins_url' ) ? plugins_url( 'assets/hosting/', __FILE__ ) : '';
+		$base  = function_exists( 'plugins_url' ) ? plugins_url( 'assets/photos/', __FILE__ ) : '';
 		$tabs  = '';
 		$panes = '';
 		$ld    = array();

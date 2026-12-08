@@ -51,9 +51,7 @@ if ( ! function_exists( 'db_chat_form_map' ) ) {
 			array( 'refund|invoice|bill|charge|receipt|payment plan|instalment|installment', 'billing-help' ),
 			array( 'sign in|log in|login|password|account|code', 'account-help' ),
 			array( 'sell|list my|payout|commission', 'seller-help' ),
-			array( 'hosting|vps|server|ssl|e-mail|email|workspace|microsoft', 'hosting-advice' ),
 			array( 'build|website|logo|app', 'build-this-domain' ),
-			array( 'move|migrate', 'website-migration' ),
 			array( 'bulk|many domains|portfolio', 'domain-bulk-quote' ),
 		);
 	}
@@ -143,7 +141,7 @@ document.body.appendChild(p);log=p.querySelector('#db-chat-log');inp=p.querySele
 p.querySelector('#db-chat-x').addEventListener('click',close);
 p.addEventListener('keydown',function(e){if(e.key==='Escape'){close();}});
 p.querySelector('#db-chat-f').addEventListener('submit',function(e){e.preventDefault();ask(inp.value);inp.value='';});
-bot('<p>Hi, ask me about domains, payment plans, transfers, hosting or your account. I answer from our Help Center and show you where to read more.</p>');
+bot('<p>Hi, ask me about domains, payment plans, transfers or your account. I answer from our Help Center and show you where to read more.</p>');
 var a=el('div','acts');C.chips.forEach(function(q){var b=el('button','chip');b.type='button';b.textContent=q;b.addEventListener('click',function(){ask(q);});a.appendChild(b);});
 var t=el('button','chip');t.type='button';t.textContent='Talk to a person';t.addEventListener('click',function(){say(el('div','m','<p>We will point you to the right form. A person replies within one business day.</p>')).appendChild(person(''));});a.appendChild(t);
 log.lastChild.appendChild(a);place();}

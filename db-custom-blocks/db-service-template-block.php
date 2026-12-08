@@ -256,43 +256,6 @@ if ( ! function_exists( 'db_svt_pages' ) ) {
 				'close_title' => 'Let us scope your app.',
 				'close_text'  => 'Describe the idea and the users. You get a written scope and a fixed quote.',
 			),
-			'web-hosting-maintenance-services'     => array(
-				'eyebrow' => 'Hosting and Maintenance',
-				'h1'      => 'Hosting and maintenance that keeps your site fast and safe.',
-				'lead'    => 'Managed hosting, updates, backups and monitoring, so your website stays online, secure and fast without you managing a server.',
-				'icon'    => 'server',
-				'chips'   => array( array( 'check', 'Monitored' ), array( 'shield', 'Backed up' ) ),
-				'caption' => 'Online. Patched. Backed up.',
-				'interest' => 'Web hosting and maintenance',
-				'partners' => true,
-				'feat_title' => 'Looked after, so you do not have to.',
-				'features' => array(
-					array( 'server', 'Managed hosting', 'Reliable hosting set up for your site and your traffic.' ),
-					array( 'shield', 'Updates and security', 'Core, plugin and theme updates applied and checked, with security monitoring.' ),
-					array( 'doc', 'Backups', 'Regular backups so a problem is a restore, not a rebuild.' ),
-					array( 'chart', 'Speed and monitoring', 'Uptime monitoring and performance checks to catch problems early.' ),
-					array( 'users', 'Support from a person', 'Ask for a change or report a problem and get a reply from someone who knows your site.' ),
-				),
-				'steps_title' => 'A clear process. From today\'s site to a looked-after one.',
-				'steps'   => array(
-					array( 'search', 'Site review', 'We look at your site, host and current risks.' ),
-					array( 'doc', 'Written plan', 'What we maintain, how often and the price.' ),
-					array( 'server', 'Move and set up', 'Hosting, backups and monitoring switched on.' ),
-					array( 'check', 'Ongoing care', 'Updates, checks and support every month.' ),
-				),
-				'faq_title' => 'Your hosting questions, answered.',
-				'faq_intro' => 'Quick answers about hosting and maintenance with Domain Brothers.',
-				'faqs'    => array(
-					array( 'Do you host sites you did not build?', 'Yes. We review the site first and tell you what it needs.' ),
-					array( 'What is included in maintenance?', 'Updates, security checks, backups, monitoring and support, as set out in the written plan.' ),
-					array( 'How often are backups taken?', 'We agree the schedule in the plan, based on how often your site changes.' ),
-					array( 'What happens if my site goes down?', 'Monitoring flags it, and we investigate and restore it as the plan describes.' ),
-					array( 'Can you move my site without downtime?', 'In most cases yes. We prepare the new host and switch over once it is tested.' ),
-					array( 'Do I keep control of my domain and content?', 'Yes. Your domain, content and accounts stay yours.' ),
-				),
-				'close_title' => 'Give your site a safe home.',
-				'close_text'  => 'Tell us about your site. You get a written plan and a fixed price.',
-			),
 		);
 	}
 }

@@ -737,7 +737,7 @@ if ( ! function_exists( 'db_sales_request_path' ) ) {
 
 if ( ! function_exists( 'db_sales_hero_meta' ) ) {
 	/**
-	 * Photo key (assets/hosting), trust-line context and eyebrow for a page drawn by db_sales_render().
+	 * Photo key (assets/photos), trust-line context and eyebrow for a page drawn by db_sales_render().
 	 *
 	 * @param string $path  Request path without slashes.
 	 * @param string $crumb Breadcrumb label.
@@ -746,10 +746,10 @@ if ( ! function_exists( 'db_sales_hero_meta' ) ) {
 	function db_sales_hero_meta( $path, $crumb ) {
 		$p = (string) $path;
 		if ( 0 === strpos( $p, 'domain-tools' ) || false !== stripos( $crumb, 'tool' ) ) {
-			return array( 'hosting-plans', 'tools', 'Free domain tools' );
+			return array( 'city', 'tools', 'Free domain tools' );
 		}
 		if ( preg_match( '#^(all-domains|collections|sold|premium|numeric|[3-6]-character|domain-category)#', $p ) || 'Collections' === $crumb ) {
-			return array( 'hosting-deals', 'market', 'Domains for sale' );
+			return array( 'deals', 'market', 'Domains for sale' );
 		}
 		if ( 'find-a-domain' === $p || 'Find a domain' === $crumb ) {
 			return array( 'help', 'new', 'Domain finder' );
@@ -758,9 +758,9 @@ if ( ! function_exists( 'db_sales_hero_meta' ) ) {
 			return array( '', 'priced', 'Pay over time' ); // has its own artwork (db-payment-plans-block.php)
 		}
 		if ( preg_match( '#glossary|price-index|learn#', $p ) ) {
-			return array( 'website-builder', 'learn', 'Learn' );
+			return array( 'builder', 'learn', 'Learn' );
 		}
-		return array( 'hosting-plans', 'new', 'Domain Brothers' );
+		return array( 'city', 'new', 'Domain Brothers' );
 	}
 }
 
@@ -834,7 +834,7 @@ if ( ! function_exists( 'db_sales_render' ) ) {
 			$photo = ( function_exists( 'db_hc_photo' ) && '' !== $hm[0] ) ? db_hc_photo( $hm[0] ) : array( '', '' );
 			$img   = '';
 			if ( '' !== $photo[0] && function_exists( 'plugins_url' ) ) {
-				$base = plugins_url( 'assets/hosting/', __FILE__ );
+				$base = plugins_url( 'assets/photos/', __FILE__ );
 				$img  = '<div class="dbs2-hero-img"><img src="' . esc_url( $base . $photo[0] . '.webp' ) . '" srcset="' . esc_url( $base . $photo[0] . '-640.webp' ) . ' 640w, ' . esc_url( $base . $photo[0] . '.webp' ) . ' 1200w" sizes="(max-width:900px) 92vw, 520px" width="1200" height="900" alt="' . esc_attr( $photo[1] ) . '" decoding="async" fetchpriority="high"></div>';
 			}
 			$trust = function_exists( 'db_dr_ctx_trust_html' ) ? db_dr_ctx_trust_html( $hm[1], 'Why Domain Brothers' ) : '';

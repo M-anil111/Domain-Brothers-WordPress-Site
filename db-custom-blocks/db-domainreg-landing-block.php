@@ -6,7 +6,7 @@
  * One set of sections, in the site's own colours (navy and lime):
  *   hero with the search box, real "from" prices and an example of the results,
  *   a product grid (premium marketplace, new domains, transfer, name generator,
- *   brokers, hosting when it is on), extension prices, a trust strip, the four
+ *   brokers), extension prices, a trust strip, the four
  *   steps, and questions.
  *
  * Home page: added through the db_hp_sections filter, only while registration is
@@ -72,7 +72,6 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 		$from    = db_dr_from_prices( $pricing, $s['promoted_tlds'], $s['tlds'], 6 );
 		$search  = db_dr_url();
 		$count   = (int) ( wp_count_posts( 'domain' )->publish ?? 0 );
-		$hosting = '1' === (string) get_option( 'db_dr_hosting_flag' );
 		$svg     = function ( $path, $size = 24 ) {
 			return '<svg viewBox="0 0 24 24" width="' . (int) $size . '" height="' . (int) $size . '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $path . '</svg>';
 		};
@@ -118,9 +117,7 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 			array( '', '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/><circle cx="12" cy="12" r="3"/>', 'Business name generator', 'Describe the business in a few words and get names with a free .com.', db_dr_url( 'namegen' ), 'Generate names' ),
 			array( '', '<path d="M4 6h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>', 'Brokers for taken names', 'Someone owns the name you want? Our brokers contact the owner for you, confidentially.', home_url( '/acquire-premium-domain/' ), 'Acquire a domain' ),
 		);
-		if ( $hosting ) {
-			$tiles[] = array( '', '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.500h.010M7 16.500h.010"/>', 'Web hosting', 'Hosting for your website and e-mail, in the same order as your domain.', db_dr_url( 'hosting' ), 'See hosting plans' );
-		} elseif ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
+		if ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ) {
 			$tiles[] = array( '', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'Sell your domains', 'List names you no longer use. You pay a commission only when a name sells.', home_url( '/sell-your-domains/' ), 'List your domains' );
 		} else {
 			$tiles[] = array( '', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', 'What is a name worth?', 'A broker reads the comparable sales and sends a written price range.', home_url( '/domain-appraisal-services/' ), 'Get an appraisal' );
@@ -283,7 +280,7 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 	/**
 	 * Top of the home page while registration is on (and in the staging showcase):
 	 * a full-width banner with the search, then two equal cards, "New domain names"
-	 * and "Premium domain names", and hosting as a third card only when it is on sale.
+	 * and "Premium domain names", 
 	 * Empty while registration is off: nothing is advertised before it can be bought.
 	 *
 	 * @return string
@@ -295,7 +292,6 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 		$s       = db_dr_settings();
 		$pricing = get_transient( 'db_dr_pricing_' . $s['env'] . '_' . (int) $s['currency_id'] );
 		$from    = is_array( $pricing ) ? db_dr_from_prices( $pricing, $s['promoted_tlds'], $s['tlds'], 6 ) : array();
-		$hosting = ! empty( db_dr_scope()['hosting'] );
 		if ( function_exists( 'db_dr_typeahead_want' ) ) {
 			db_dr_typeahead_want( 'dbl-q' );
 		}
@@ -307,7 +303,7 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 			? 'from ' . esc_html( db_dr_money( $from[0]['price'] ) ) . ( 1 === (int) $from[0]['years'] ? ' a year' : ' for ' . (int) $from[0]['years'] . ' years' )
 			: 'Prices are shown in search';
 		$h  = '<section class="dbb" aria-labelledby="dbb-h"><div class="dbb-in">'
-			. '<p class="dbb-eyebrow">Domain names and web hosting</p>'
+			. '<p class="dbb-eyebrow">Domain names</p>'
 			. '<h1 id="dbb-h" class="dbb-h1">Find your perfect domain</h1>'
 			. '<p class="dbb-lead">Search once to register a new name, buy a premium name we sell, or ask our brokers to approach an owner.</p>'
 			. '<form class="dbb-search" method="get" action="' . esc_url( db_dr_url() ) . '" role="search"><label class="screen-reader-text" for="dbl-q">Type the domain you want</label>'
@@ -324,12 +320,6 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 			. '<p class="dbb-price">Buy now, pay over time, or make an offer</p>'
 			. '<ul><li>Buy now at the listed price, or pay over 3 to 12 months</li><li>Make an offer and get a reply by e-mail</li><li>Brokers approach the owner for names that are not listed</li><li>The name is transferred to your account after payment</li></ul>'
 			. '<a class="dbb-cta" href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse premium domains</a></article>';
-		if ( $hosting ) {
-			$h .= '<article class="dbb-card"><p class="dbb-tag dbb-tag--green">Web hosting</p><h3 class="dbb-card-h">Host your website and e-mail</h3>'
-				. '<p class="dbb-price">Plans with a monthly or yearly price</p>'
-				. '<ul><li>Add hosting to the same checkout as your domain</li><li>Your website and e-mail managed in one account</li></ul>'
-				. '<a class="dbb-cta" href="' . esc_url( db_dr_url( 'hosting' ) ) . '">See hosting plans</a></article>';
-		}
 		// Sticky search: once the hero search scrolls out of view, a slim copy sits under the header.
 		$stick = '<div class="dbb-stick" id="dbb-stick" hidden><form class="dbb-stick-f" method="get" action="' . esc_url( db_dr_url() ) . '" role="search"><label class="screen-reader-text" for="dbb-stick-q">Search domains</label>'
 			. '<input id="dbb-stick-q" name="q" type="search" placeholder="Search a domain name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required>'

@@ -77,12 +77,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param bool   $enabled Whether selling is switched on in the settings.
 	 * @return string Empty when allowed, otherwise the reason.
 	 */
-	function db_dr_command_policy( $action, $enabled, $hosting = false ) {
+	function db_dr_command_policy( $action, $enabled ) {
 		$action = (string) $action;
-		// Hosting needs two more read-only commands, agreed separately with Host IT Smart.
-		if ( $hosting && in_array( $action, db_dr_hosting_commands(), true ) ) {
-			return '';
-		}
 		if ( in_array( $action, db_dr_forbidden_commands(), true ) ) {
 			return $action . ' is never sent: WHMCS registers, renews and transfers by itself when an invoice is paid.';
 		}
@@ -104,16 +100,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @return bool
 	 */
 	function db_dr_may_retry( $action ) {
-		return in_array( (string) $action, array_merge( db_dr_read_commands(), db_dr_hosting_commands() ), true );
-	}
-
-	/**
-	 * Extra read-only commands used only while hosting is switched on.
-	 *
-	 * @return string[]
-	 */
-	function db_dr_hosting_commands() {
-		return array( 'GetProducts', 'GetClientsProducts' );
+		return in_array( (string) $action, db_dr_read_commands(), true );
 	}
 
 	/**
@@ -279,9 +266,6 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'invoice_tax_id'  => '',
 			'invoice_address' => '',
 			'whmcs_tz'        => 'Asia/Kolkata',
-			'hosting_on'      => false,
-			'hosting_gids'    => array(),
-			'hosting_panel'   => '',
 		);
 	}
 
@@ -390,31 +374,6 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				}
 				$s[ $k ] = mb_substr( $v, 0, $max );
 			}
-		}
-
-		if ( array_key_exists( 'hosting_gids', $in ) ) {
-			$ids = array();
-			foreach ( preg_split( '/[\s,;]+/', trim( (string) $in['hosting_gids'] ), -1, PREG_SPLIT_NO_EMPTY ) as $g ) {
-				if ( ctype_digit( $g ) && (int) $g > 0 ) {
-					$ids[] = (int) $g;
-				} else {
-					$err[] = 'Hosting product groups must be WHMCS group IDs (numbers).';
-				}
-			}
-			$s['hosting_gids'] = array_values( array_unique( $ids ) );
-		}
-		if ( array_key_exists( 'hosting_panel', $in ) ) {
-			$v = trim( (string) $in['hosting_panel'] );
-			if ( '' !== db_dr_brand_leak( $v ) ) {
-				$err[] = 'The control panel address must be on our own domain (for example https://panel.domainbrothers.com). Customers open it, so the supplier\'s address cannot be used.';
-			} elseif ( '' === $v || ( 0 === strpos( $v, 'https://' ) && false !== filter_var( $v, FILTER_VALIDATE_URL ) ) ) {
-				$s['hosting_panel'] = $v;
-			} else {
-				$err[] = 'The control panel address must start with https://.';
-			}
-		}
-		if ( array_key_exists( 'hosting_sent', $in ) ) {
-			$s['hosting_on'] = ! empty( $in['hosting_on'] );
 		}
 
 		$want_on      = ! empty( $in['enabled'] );

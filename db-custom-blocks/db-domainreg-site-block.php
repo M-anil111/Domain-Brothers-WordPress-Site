@@ -1,23 +1,22 @@
 <?php
 /**
  * Site-wide content and SEO for selling three things: premium domains (always),
- * new domain registrations, and hosting. Loaded by db-domainreg-block.php.
+ * and new domain registrations. Loaded by db-domainreg-block.php.
  *
  * Structure follows the large registrars (GoDaddy and others): Domains (register,
- * transfer, premium marketplace, sell), Hosting, Services, Learn.
+ * transfer, premium marketplace, sell), Services, Learn.
  *
  * Nothing here advertises something that cannot be bought. Each change follows its
  * switch, read from autoloaded flags (no database query on cached pages):
  *   db_dr_on_flag       new domain registrations are live
- *   db_dr_hosting_flag  hosting is live
- * With both off the site reads exactly as before (a premium marketplace).
+ * With it off the site reads exactly as before (a premium marketplace).
  *
  * Changes:
  *   - home page title and description
  *   - header mega menu and phone drawer (same panels)
  *   - /llms.txt summary and links
- *   - FAQ page topic for registrations, renewals and hosting
- *   - in-text links for "register a domain", "web hosting" and similar phrases
+ *   - FAQ page topic for registrations and renewals
+ *   - in-text links for "register a domain" and similar phrases
  *
  * Page text in WordPress (About, Services hub, etc.) is not rewritten automatically;
  * drafts are in docs/SITE_CONTENT_SEO_PLAN.md for approval.
@@ -33,7 +32,7 @@ if ( ! function_exists( 'db_dr_scope' ) ) {
 	/**
 	 * What is on sale right now, besides premium domains.
 	 *
-	 * @return array{register:bool,hosting:bool}
+	 * @return array{register:bool}
 	 */
 	function db_dr_scope() {
 		$reg = '1' === (string) get_option( 'db_dr_on_flag' );
@@ -44,7 +43,7 @@ if ( ! function_exists( 'db_dr_scope' ) ) {
 		if ( ! $reg && function_exists( 'db_dr_showcase' ) && db_dr_showcase() ) {
 			$reg = true; // staging: everyone sees the launch state
 		}
-		return array( 'register' => $reg, 'hosting' => $reg && '1' === (string) get_option( 'db_dr_hosting_flag' ) );
+		return array( 'register' => $reg );
 	}
 }
 
@@ -137,30 +136,6 @@ add_filter(
 				break;
 			}
 		}
-		if ( $sc['hosting'] ) {
-			$hosting = array(
-				'label' => 'Hosting',
-				'href'  => db_dr_url( 'hosting' ),
-				'cols'  => array(
-					array(
-						'Hosting',
-						array(
-							array( 'Web hosting plans', db_dr_url( 'hosting' ), 'For your website and e-mail' ),
-							array( 'My hosting', db_dr_url( 'myhosting' ), 'Your plans and control panel' ),
-						),
-					),
-				),
-			);
-			// After Domains, before the rest.
-			$at = 1;
-			foreach ( $panels as $i => $p ) {
-				if ( isset( $p['label'] ) && 'Domains' === $p['label'] ) {
-					$at = $i + 1;
-					break;
-				}
-			}
-			array_splice( $panels, $at, 0, array( $hosting ) );
-		}
 		return $panels;
 	}
 );
@@ -210,10 +185,7 @@ add_filter(
 			array( 'Register a domain', $rel( db_dr_url() ), 'Search new domain names with first-year and renewal prices, and premium names in the same results' ),
 			array( 'Transfer a domain', $rel( db_dr_url( 'transfer' ) ), 'Move domains from GoDaddy or another registrar; each name is checked first and the transfer adds a year' ),
 		);
-		if ( $sc['hosting'] ) {
-			$new[] = array( 'Web hosting', $rel( db_dr_url( 'hosting' ) ), 'Hosting plans, ordered with a domain in one checkout' );
-		}
-		return array( 'New domains and hosting' => $new ) + $pages;
+		return array( 'New domains' => $new ) + $pages;
 	}
 );
 add_filter(
@@ -223,7 +195,7 @@ add_filter(
 		if ( ! $sc['register'] ) {
 			return $text;
 		}
-		return 'Domain Brothers sells premium domain names (pay in full or over 3 to 12 months), new domain registrations' . ( $sc['hosting'] ? ' and web hosting' : '' ) . ', and offers domain brokerage. Premium domain sales are final. Contact: sales@domainbrothers.com';
+		return 'Domain Brothers sells premium domain names (pay in full or over 3 to 12 months), new domain registrations, and offers domain brokerage. Premium domain sales are final. Contact: sales@domainbrothers.com';
 	}
 );
 
@@ -240,11 +212,6 @@ add_filter(
 		foreach ( db_dr_landing_faq() as $f ) {
 			$items[] = array( 'q' => $f[0], 'a' => esc_html( $f[1] ) );
 		}
-		if ( $sc['hosting'] && function_exists( 'db_dr_hosting_faq' ) ) {
-			foreach ( db_dr_hosting_faq() as $f ) {
-				$items[] = array( 'q' => $f[0], 'a' => esc_html( $f[1] ) );
-			}
-		}
 		array_splice(
 			$topics,
 			1,
@@ -252,7 +219,7 @@ add_filter(
 			array(
 				array(
 					'id'    => 'registration',
-					'title' => $sc['hosting'] ? 'New domains, renewals and hosting' : 'New domains and renewals',
+					'title' => 'New domains and renewals',
 					'intro' => 'Registering a new name, renewing it, and keeping it.',
 					'icon'  => 'layers',
 					'items' => $items,
@@ -274,8 +241,6 @@ add_filter(
 		}
 		$path = wp_parse_url( db_dr_url(), PHP_URL_PATH );
 		$add  = array( array( 'register (?:a|your) (?:new )?domain(?: name)?|domain (?:name )?registration|new domain names?', $path ) );
-		// "Web hosting" is not linked: the in-text linker links whole pages, and hosting is a
-		// view of the registration page, so the anchor would land on domain search.
 		return array_merge( $add, $map );
 	}
 );
@@ -302,15 +267,12 @@ if ( ! function_exists( 'db_dr_page_addition' ) ) {
 			case 'about-us':
 				return array(
 					'before',
-					'<div class="dbpa"><p class="dbpa-lead">Domain Brothers helps you get the right name and get online. We sell premium domain names, with payment plans over 3 to 12 months, and register new domains at clear prices' . ( ! empty( $sc['hosting'] ) ? ', and we host your website and e-mail, all from one account' : '' ) . '. When the name you want is already owned, our brokers contact the owner for you.</p></div>',
+					'<div class="dbpa"><p class="dbpa-lead">Domain Brothers helps you get the right name and get online. We sell premium domain names, with payment plans over 3 to 12 months, and register new domains at clear prices' . '. When the name you want is already owned, our brokers contact the owner for you.</p></div>',
 				);
 			case 'our-services':
 				$cards = $card( 'Register a new domain', 'Search once to see the names you can register today, with first-year and renewal prices.', db_dr_url(), 'Register a domain' )
 					. $card( 'Transfer a domain to us', 'Move names from GoDaddy or any registrar. We check each name first, and a transfer adds a year.', db_dr_url( 'transfer' ), 'Start a transfer' );
-				if ( ! empty( $sc['hosting'] ) ) {
-					$cards .= $card( 'Web hosting', 'Hosting for your website and e-mail, ordered with your domain in one checkout.', db_dr_url( 'hosting' ), 'See hosting plans' );
-				}
-				return array( 'before', '<div class="dbpa"><h2>Domains' . ( ! empty( $sc['hosting'] ) ? ' and hosting' : '' ) . '</h2><ul class="dbpa-cards">' . $cards . '</ul></div>' );
+				return array( 'before', '<div class="dbpa"><h2>Domains</h2><ul class="dbpa-cards">' . $cards . '</ul></div>' );
 			case 'domain-management-services':
 				return array(
 					'after',
@@ -319,7 +281,7 @@ if ( ! function_exists( 'db_dr_page_addition' ) ) {
 			case 'payment-terms':
 				return array(
 					'after',
-					'<div class="dbpa"><h2>New domains, transfers' . ( ! empty( $sc['hosting'] ) ? ' and hosting' : '' ) . '</h2><p>New domain registrations, transfers' . ( ! empty( $sc['hosting'] ) ? ' and hosting' : '' ) . ' are paid in full by card, Apple Pay or Google Pay, in US dollars. Renewals are invoiced before the due date; automatic renewal payments are optional and can be turned off in My domains. Payment plans apply to premium domains only.</p></div>',
+					'<div class="dbpa"><h2>New domains and transfers</h2><p>New domain registrations and transfers are paid in full by card, Apple Pay or Google Pay, in US dollars. Renewals are invoiced before the due date; automatic renewal payments are optional and can be turned off in My domains. Payment plans apply to premium domains only.</p></div>',
 				);
 		}
 		return null;
@@ -377,7 +339,7 @@ add_filter(
 
 /* ------------------------------------------------ Explore block and schema */
 
-// "Explore Domain Brothers": registration, transfer and hosting entries while on sale.
+// "Explore Domain Brothers": registration and transfer entries while on sale.
 add_filter(
 	'db_link_hub_items',
 	function ( $items ) {
@@ -394,9 +356,6 @@ add_filter(
 			array( $path( db_dr_url() ), 'Register a domain', 'New names with first-year and renewal prices.' ),
 			array( $path( db_dr_url( 'transfer' ) ), 'Transfer a domain', 'Move names from GoDaddy or any registrar.' ),
 		);
-		if ( $sc['hosting'] ) {
-			$new[] = array( $path( db_dr_url( 'hosting' ) ), 'Web hosting', 'Hosting for your website and e-mail.' );
-		}
 		array_splice( $items, 1, 0, $new );
 		return $items;
 	}
@@ -413,7 +372,7 @@ add_filter(
 		foreach ( $data as $k => $node ) {
 			$types = isset( $node['@type'] ) ? (array) $node['@type'] : array();
 			if ( in_array( 'Organization', $types, true ) ) {
-				$data[ $k ]['description'] = 'Domain Brothers sells premium domain names with payment plans, registers and transfers new domain names' . ( $sc['hosting'] ? ', provides web hosting' : '' ) . ' and offers domain brokerage.';
+				$data[ $k ]['description'] = 'Domain Brothers sells premium domain names with payment plans, registers and transfers new domain names and offers domain brokerage.';
 			}
 		}
 		return $data;

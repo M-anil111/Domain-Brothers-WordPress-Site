@@ -228,41 +228,6 @@ return array(
 		'link'        => array( 'https://developer.android.com/design', 'Android design guidance', 'For Android layouts, navigation and components, see Google&rsquo;s' ),
 	),
 
-	'web-hosting-maintenance-services'    => array(
-		'kw'          => 'web hosting maintenance',
-		'lede'        => 'Web hosting maintenance keeps a site fast, secure and online through updates, backups, monitoring and fixes, done on a schedule instead of after a failure.',
-		'h2'          => 'What web hosting maintenance covers and why it matters',
-		'body'        => array(
-			'A website is not finished at launch, and hosting alone does not keep it healthy. Software ages, plugins need patches, certificates expire and traffic changes. <strong>Web hosting maintenance</strong> is the routine work that stops those small issues from becoming downtime, lost data or a hacked site.',
-			array( 'h3' => 'Tasks in a web hosting maintenance plan' ),
-			array(
-				'Core, theme and plugin updates, tested before they reach the live site.',
-				'Regular backups stored off the server, with restores tested.',
-				'Uptime and security monitoring, with alerts that reach a person.',
-				'SSL certificate, DNS and domain renewals tracked.',
-				'Speed checks, image optimisation and database clean-up.',
-			),
-			array( 'h3' => 'Choosing hosting and a maintenance provider' ),
-			'Pick hosting for the site you have, not the cheapest plan. Shared hosting suits small sites; busy stores and web applications need more resources or managed hosting. Ask where backups are kept, how long a restore takes, and who responds when the site goes down at night.',
-			'Web hosting maintenance pricing depends on the number of sites, how often updates run, and whether content edits or development hours are included. Get the scope in writing so you know which requests are covered and which are billed separately.',
-			array( 'h3' => 'How often each task runs' ),
-			'Security updates should go out within days of release, because attackers scan for known flaws. Backups should match how often the site changes: daily for a store or a busy blog, weekly for a brochure site. Monitoring runs all the time, and a full review of speed and plugins suits a monthly or quarterly slot.',
-			array( 'h3' => 'Mistakes that cause outages' ),
-			array(
-				'Running updates on the live site with no recent backup.',
-				'Letting a domain or certificate lapse because the renewal email went to a former employee.',
-				'Leaving unused plugins and themes installed.',
-				'Keeping hosting and domain logins in one person&rsquo;s inbox instead of a shared password manager.',
-			),
-			'Ask for a short monthly note of what was updated, what failed and what was fixed. If nothing is reported, you cannot tell whether the work happened.',
-			array( 'h3' => 'Accounts stay in your name' ),
-			'Domain Brothers keeps hosting, domain and analytics accounts in your name, so you are never locked in. Every change is logged, and a person replies within one business day.',
-			'If the site itself needs rework, see <a href="/website-design-development/">website design and development</a>. For one-off tasks, see our <a href="/web-hosting-maintenance-services/">other services</a>, and if you are moving to a better name, browse <a href="/all-domains/">premium domains</a>.',
-		),
-		'steps'       => 'digital',
-		'steps_title' => 'How a project runs, in four steps',
-		'link'        => array( 'https://wordpress.org/documentation/article/updating-wordpress/', 'Updating WordPress', 'If your site runs on WordPress, read the official guide,' ),
-	),
 
 	'website-design-development'          => array(
 		'kw'          => 'website design',
@@ -291,7 +256,7 @@ return array(
 				'Low-contrast text and missing form labels that shut out some users.',
 				'A site that only the agency can edit.',
 			),
-			'At Domain Brothers, each project starts with a 30-minute discovery call and a written scope with a fixed quote. You review the work weekly, and the code, hosting and accounts belong to you. After launch, <a href="/web-hosting-maintenance-services/">web hosting maintenance</a> keeps the site current, and <a href="/digital-marketing-services/">digital marketing</a> brings visitors to it.',
+			'At Domain Brothers, each project starts with a 30-minute discovery call and a written scope with a fixed quote. You review the work weekly, and the code, hosting and accounts belong to you. After launch, <a href="/digital-marketing-services/">digital marketing</a> brings visitors to it.',
 			array( 'h3' => 'The domain is part of the design' ),
 			'Your domain sits in the browser bar, the logo lock-up and every email signature. A short name that matches the brand makes the rest of the design easier. If you are choosing one, browse our <a href="/all-domains/">premium domains</a>.',
 		),
@@ -302,16 +267,15 @@ return array(
 
 	'comprehensive-digital-solutions'     => array(
 		'kw'          => 'digital solutions',
-		'lede'        => 'Digital solutions that combine a website, marketing, software and hosting under one plan, so each part supports the others.',
+		'lede'        => 'Digital solutions that combine a website, marketing and software under one plan, so each part supports the others.',
 		'h2'          => 'Digital solutions under one plan: when it makes sense',
 		'body'        => array(
-			'Many businesses buy their website, ads, apps and hosting from different suppliers. Each part may work, but no one is responsible for the whole. Joined-up <strong>digital solutions</strong> put one team in charge of how those parts connect, from the domain name to the report that shows where sales came from.',
+			'Many businesses buy their website, ads and apps from different suppliers. Each part may work, but no one is responsible for the whole. Joined-up <strong>digital solutions</strong> put one team in charge of how those parts connect, from the domain name to the report that shows where sales came from.',
 			array( 'h3' => 'What comprehensive digital solutions cover' ),
 			array(
 				'A website or web application built around the business goal.',
 				'Digital marketing across search, ads and email, measured against one set of numbers.',
 				'Custom software or mobile apps where off-the-shelf tools fall short.',
-				'Hosting, maintenance, security and backups.',
 				'The domain name and the accounts behind every service, held in your name.',
 			),
 			array( 'h3' => 'When one provider is the better choice' ),
@@ -324,7 +288,7 @@ return array(
 			'Ask how they would phase the work, which parts come first and why. Check that each part has its own deliverables and that every account is opened in your name. Avoid any arrangement where leaving one service means losing access to another.',
 			'Domain Brothers was founded by brothers Kartik and Jay Mehta, who bring over 27 years of combined experience in online marketing, domain acquisition and strategy. Each project starts with a discovery call and a written scope with milestones and a fixed quote.',
 			array( 'h3' => 'Explore each part' ),
-			'Each service has its own page: <a href="/website-design-development/">website design</a>, <a href="/digital-marketing-services/">digital marketing services</a>, <a href="/custom-software-development-services/">custom software</a>, <a href="/mobile-app-development-services/">mobile apps</a> and <a href="/web-hosting-maintenance-services/">hosting and maintenance</a>.',
+			'Each service has its own page: <a href="/website-design-development/">website design</a>, <a href="/digital-marketing-services/">digital marketing services</a>, <a href="/custom-software-development-services/">custom software</a>, and <a href="/mobile-app-development-services/">mobile apps</a>.',
 			'If the name is the missing piece, browse <a href="/all-domains/">premium domains</a>. Otherwise, <a href="/contact-us/">contact us</a> with what you have and what you need; a person replies within one business day.',
 		),
 		'steps'       => 'digital',
@@ -334,15 +298,14 @@ return array(
 
 	'other-services'                      => array(
 		'kw'          => 'other services',
-		'lede'        => 'Other services we offer: web hosting and maintenance and smaller jobs, each scoped and quoted in writing like any larger project.',
+		'lede'        => 'Other services we offer: smaller jobs such as domain setup, audits and fixes, each scoped and quoted in writing like any larger project.',
 		'h2'          => 'Other services we offer alongside domains and builds',
 		'body'        => array(
 			'Not every job needs a full project. This page covers the <strong>other services</strong> we offer to businesses that already have a site, an app or a domain and need one part handled well. Each job is scoped and quoted in writing before work starts, the same as a larger build.',
 			array( 'h3' => 'Other services we offer' ),
-			'The largest of these is <a href="/web-hosting-maintenance-services/">web hosting maintenance</a>: updates, backups, monitoring and security fixes on a schedule. Smaller requests usually fall into these groups:',
+			'Requests usually fall into these groups:',
 			array(
 				'<strong>Domain setup:</strong> DNS records, redirects, SSL certificates and connecting a new name to an existing site.',
-				'<strong>Business email:</strong> addresses on your own domain, with the records that help messages reach the inbox.',
 				'<strong>Audits:</strong> speed, accessibility and search checks, with a written list of fixes in priority order.',
 				'<strong>Fixes and changes:</strong> broken forms, layout problems, plugin conflicts and content updates.',
 			),

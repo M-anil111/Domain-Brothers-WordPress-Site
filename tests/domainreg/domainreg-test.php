@@ -382,8 +382,6 @@ check( 'services read', 501 === $sv[0]['id'] && 7 === $sv[0]['userid'] && 'acme.
 $hi = array( 'items' => array( array( 'description' => 'Starter - acme.com (05/12/2027 - 04/12/2028)', 'amount' => 47.88 ), array( 'description' => 'Domain Renewal - acme.com - 1 Year/s', 'amount' => 14.99 ) ) );
 check( 'renewal of the customer\'s own active plan counts as a renewal', db_dr_invoice_is_renewal( $hi, array( 'Starter' ) ) && ! db_dr_invoice_is_renewal( $hi, array() ) && ! db_dr_invoice_is_renewal( $hi, array( 'Start' ) ) );
 check( 'plan names on the invoice', array( 'svc:Starter', 'acme.com' ) === db_dr_invoice_renewal_names( $hi, array( 'Starter' ) ) && array( 'Starter hosting', 'acme.com' ) === db_dr_names_label( array( 'svc:Starter', 'acme.com' ) ) );
-check( 'hosting reads allowed only once hosting is set up', '' !== db_dr_command_policy( 'GetProducts', true, false ) && '' === db_dr_command_policy( 'GetProducts', false, true ) && '' === db_dr_command_policy( 'GetClientsProducts', false, true ) && db_dr_may_retry( 'GetProducts' ) );
-check( 'hosting settings validated', array( 5, 9 ) === db_dr_validate_settings( array( 'hosting_gids' => '5, 9 5' ), array() )[0]['hosting_gids'] && 1 === count( db_dr_validate_settings( array( 'hosting_panel' => 'http://panel.x.com' ), array() )[1] ) && true === db_dr_validate_settings( array( 'hosting_sent' => '1', 'hosting_on' => '1' ), array() )[0]['hosting_on'] );
 check( 'hosting landing indexable, My hosting not', db_dr_seo_meta( 'hosting' )['index'] && ! db_dr_seo_meta( 'myhosting' )['index'] );
 $hg = db_dr_ga_items( array( array( 'k' => 'h', 'd' => 'acme.com', 'price' => 47.88 ) ) );
 check( 'GA4 item category for hosting', 'Hosting' === $hg[0]['item_category'] );
@@ -467,7 +465,6 @@ check( 'search intent: a question stays text', 'text' === db_dr_search_intent( '
 check( 'brand guard finds the supplier in addresses and text', 'hostitsmart' === db_dr_brand_leak( 'ns1.HostItSmart.com' ) && 'host it smart' === db_dr_brand_leak( 'Host IT Smart Starter' ) && '' === db_dr_brand_leak( 'ns1.domainbrothers.com' ) );
 check( 'brand scrub replaces the supplier name', 'Domain Brothers Starter' === db_dr_brand_scrub( 'Host IT Smart Starter' ) && 'Free SSL' === db_dr_brand_scrub( 'Free SSL' ) );
 check( 'supplier name servers refused, ours accepted', 1 === count( db_dr_validate_settings( array( 'nameservers' => "ns1.hostitsmart.com\nns2.hostitsmart.com" ), array() )[1] ) && array( 'ns1.domainbrothers.com', 'ns2.domainbrothers.com' ) === db_dr_validate_settings( array( 'nameservers' => "ns1.domainbrothers.com\nns2.domainbrothers.com" ), array() )[0]['nameservers'] );
-check( 'supplier control panel address refused', 1 === count( db_dr_validate_settings( array( 'hosting_panel' => 'https://cp.hostitsmart.com:2083' ), array() )[1] ) );
 $bp = db_dr_products( array( 'products' => array( 'product' => array( array( 'pid' => 3, 'gid' => 5, 'name' => 'Host IT Smart Starter', 'description' => 'Powered by Host IT Smart<br>Free SSL', 'pricing' => array( 'USD' => array( 'monthly' => '3.99', 'msetupfee' => '0.00', 'annually' => '-1.00', 'asetupfee' => '0.00' ) ) ) ) ) ), array( 5 ) );
 check( 'plan names and features from WHMCS never show the supplier', isset( $bp[3] ) && '' === db_dr_brand_leak( $bp[3]['name'] . ' ' . implode( ' ', $bp[3]['features'] ) ) );
 

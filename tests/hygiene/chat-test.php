@@ -17,7 +17,7 @@ $GLOBALS['opts']['db_chat_on'] = '0'; $GLOBALS['stg'] = true; check( 'switch 0 t
 foreach ( array( '/checkout/', '/cart', '/make-an-offer/?domain=x.com', '/register-a-domain/?view=cart', '/register-a-domain/?a=1&view=checkout' ) as $u ) {
 	check( "hidden on $u", db_chat_hidden_here( $u ) );
 }
-foreach ( array( '/', '/help/', '/register-a-domain/?q=abc', '/hosting/shared/', '/checkout-tips/' ) as $u ) {
+foreach ( array( '/', '/help/', '/register-a-domain/?q=abc', '/checkout-tips/' ) as $u ) {
 	check( "shown on $u", ! db_chat_hidden_here( $u ) );
 }
 $slugs = array_column( db_chat_form_map(), 1 );

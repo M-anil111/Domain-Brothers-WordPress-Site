@@ -15,8 +15,7 @@
  *
  * Answers may use tokens, filled when the page is drawn so an answer can never disagree with a price:
  *   {{site}}                       home URL without the trailing slash
- *   {{from:hosting/shared}}        lowest monthly price of a hosting page, for example $0.71
- *   {{price:hosting/shared:Basic}} monthly price of one plan
+ *   {{from:ssl-certificates}}      lowest price on a catalog page, for example $7.72
  *   {{rate:12}}                    payment-plan rate for a term in months, for example 10%
  *   {{terms}}                      payment-plan terms, for example 3, 6, 9 and 12 months
  *
@@ -103,22 +102,6 @@ if ( ! function_exists( 'db_kb_tokens' ) ) {
 						if ( function_exists( 'db_hc_pages' ) && function_exists( 'db_hc_prices' ) && isset( db_hc_pages()[ $a ] ) ) {
 							$p = db_hc_prices( db_hc_pages()[ $a ] );
 							return $p ? db_hc_money( min( $p ) ) : '';
-						}
-						return '';
-					case 'price':
-						if ( function_exists( 'db_hc_pages' ) && isset( db_hc_pages()[ $a ] ) ) {
-							$pg = db_hc_pages()[ $a ];
-							$pl = in_array( $pg['kind'], array( 'linux', 'windows' ), true ) ? db_hc_plans( $pg['kind'] ) : array();
-							foreach ( $pl as $row ) {
-								if ( 0 === strcasecmp( $row['name'], $b ) ) {
-									return db_hc_money( $row['m'] );
-								}
-							}
-							foreach ( (array) ( $pg['cards'] ?? array() ) as $c ) {
-								if ( 0 === strcasecmp( $c[0], $b ) ) {
-									return (string) $c[1];
-								}
-							}
 						}
 						return '';
 					case 'rate':
@@ -276,7 +259,7 @@ if ( ! function_exists( 'db_kb_faq_html' ) ) {
 	/**
 	 * The questions that belong to a page, as an accordion with ONE FAQPage JSON-LD.
 	 *
-	 * @param string $page_slug Page slug, for example 'hosting/shared' or 'domain-transfer'.
+	 * @param string $page_slug Page slug, for example 'ssl-certificates' or 'domain-transfer'.
 	 * @param int    $n         Most questions.
 	 * @param string $title     Heading.
 	 * @return string '' when nothing belongs to the page.
@@ -375,7 +358,7 @@ if ( ! function_exists( 'db_kb_hero' ) ) {
 
 if ( ! function_exists( 'db_kb_help_card' ) ) {
 	function db_kb_help_card() {
-		$form = function_exists( 'db_rf_url' ) ? db_rf_url( 'hosting-advice' ) : home_url( '/contact-us/' );
+		$form = function_exists( 'db_rf_url' ) ? db_rf_url( 'question' ) : home_url( '/contact-us/' );
 		return '<aside class="dbkb-help"><p><b>Did not find your answer?</b>A person replies within one business day.</p><p><a class="dbkb-btn" href="' . esc_url( function_exists( 'db_rf_url' ) ? db_rf_url( 'question' ) : $form ) . '">Ask a question</a></p></aside>';
 	}
 }
@@ -395,8 +378,8 @@ add_action(
 		if ( 'hub' === $kind ) {
 			$total = count( db_kb_all() );
 			$url   = db_kb_url();
-			db_kb_head( 'Help Center: Domains, Hosting, E-mail and SSL Answers | Domain Brothers', 'Answers about domains, transfers, payment plans, hosting, VPS, e-mail and SSL, written by the Domain Brothers team. Search ' . $total . ' questions or ask your own.', $url, array( db_kb_crumbs( array( 'Help Center' => $url ) ) ) );
-			$h  = db_kb_hero( 'Help Center', 'How can we help?', 'Straight answers about domains, transfers, payment plans, hosting and e-mail, from the people who run Domain Brothers.', '<div class="dbkb-search"><label class="screen-reader-text" for="dbkb-q">Search the Help Center</label><input id="dbkb-q" type="search" placeholder="Try: how do I transfer a domain" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="dbkb-res"><ul class="dbkb-res" id="dbkb-res" role="listbox"></ul></div>' );
+			db_kb_head( 'Help Center: Domain, Transfer and Payment Answers | Domain Brothers', 'Answers about domains, transfers, payment plans, selling and SSL, written by the Domain Brothers team. Search ' . $total . ' questions or ask your own.', $url, array( db_kb_crumbs( array( 'Help Center' => $url ) ) ) );
+			$h  = db_kb_hero( 'Help Center', 'How can we help?', 'Straight answers about domains, transfers, payment plans and selling, from the people who run Domain Brothers.', '<div class="dbkb-search"><label class="screen-reader-text" for="dbkb-q">Search the Help Center</label><input id="dbkb-q" type="search" placeholder="Try: how do I transfer a domain" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="dbkb-res"><ul class="dbkb-res" id="dbkb-res" role="listbox"></ul></div>' );
 			$h .= '<div class="dbkb"><section class="dbkb-sec"><h2>Browse by topic</h2><ul class="dbkb-cats">';
 			foreach ( $cats as $s => $c ) {
 				$h .= '<li><a class="dbkb-cat" href="' . esc_url( db_kb_url( $s ) ) . '"><span class="dbkb-ic">' . ( function_exists( 'db_hc_icon' ) ? db_hc_icon( '=' . ( $c['meta']['icon'] ?? 'globe' ), 24 ) : '' ) . '</span><b>' . esc_html( $c['meta']['title'] ) . '</b><span>' . esc_html( $c['meta']['intro'] ) . '</span><span class="dbkb-n">' . count( $c['items'] ) . ' answers</span></a></li>';

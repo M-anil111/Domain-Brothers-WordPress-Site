@@ -172,7 +172,7 @@ Owning a name is the start. In the first week, connect DNS, turn on HTTPS, set u
 
 !img:infographic-i4|Checklist infographic with six launch tasks: DNS, HTTPS, email authentication, redirects, analytics and Search Console, and the core pages|The first-week checklist for a newly bought domain.
 
-Useful references: [Google Search Console](https://search.google.com/search-console/about), [Core Web Vitals on web.dev](https://web.dev/articles/vitals), and the [DMARC overview](https://dmarc.org/overview/). The full checklist is in [Website Launch Checklist After Buying a Domain](/website-launch-checklist-after-buying-a-domain/). If you want help building the site, see our [website design and development](/website-design-development/) and [web hosting and maintenance](/web-hosting-maintenance-services/) services.
+Useful references: [Google Search Console](https://search.google.com/search-console/about), [Core Web Vitals on web.dev](https://web.dev/articles/vitals), and the [DMARC overview](https://dmarc.org/overview/). The full checklist is in [Website Launch Checklist After Buying a Domain](/website-launch-checklist-after-buying-a-domain/). If you want help building the site, see our [website design and development](/website-design-development/) service.
 
 ## Marketing with a premium domain
 

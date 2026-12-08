@@ -37,9 +37,9 @@ return array(
 		array(
 			'slug'    => 'what-is-included-with-a-domain-registration',
 			'q'       => 'What is included with a domain registration?',
-			'a'       => '<p>A registration gives you the right to use the name for the term you paid for, and a place to manage it. It is not a website; you add hosting separately.</p><p>Included in your account:</p><ul><li>the name registered in your name, with you as the registrant;</li><li>My domains, where you change name servers and contact details, switch the transfer lock and get the EPP code;</li><li>renewal reminders before the name expires;</li><li>invoices for every payment.</li></ul><p>Privacy protection is an option in the cart for extensions that support it. Registration does not give you any trademark rights in the name. See <a href="{{site}}/register-a-domain/">register a domain</a>, and add a site with <a href="{{site}}/hosting-plans/">hosting plans</a>.</p>',
+			'a'       => '<p>A registration gives you the right to use the name for the term you paid for, and a place to manage it. It is not a website; you add hosting with a provider of your choice.</p><p>Included in your account:</p><ul><li>the name registered in your name, with you as the registrant;</li><li>My domains, where you change name servers and contact details, switch the transfer lock and get the EPP code;</li><li>renewal reminders before the name expires;</li><li>invoices for every payment.</li></ul><p>Privacy protection is an option in the cart for extensions that support it. Registration does not give you any trademark rights in the name. See <a href="{{site}}/register-a-domain/">register a domain</a>, and read <a href="{{site}}/help/dns-and-name-servers/how-to-point-a-domain-to-hosting/">how to point it to your website</a>.</p>',
 			'tags'    => array( 'whats included', 'features', 'my domains', 'benefits', 'registration includes', 'what do i get', 'invoice' ),
-			'pages'   => array( 'register-a-domain', 'hosting-plans' ),
+			'pages'   => array( 'register-a-domain' ),
 			'related' => array( 'how-do-i-register-a-new-domain', 'what-is-domain-privacy-protection' ),
 			'pop'     => false,
 		),

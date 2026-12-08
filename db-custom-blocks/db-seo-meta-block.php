@@ -208,7 +208,7 @@ if ( ! function_exists( 'db_seo_page_defs' ) ) {
 			),
 			'our-services' => array(
 				'title' => 'Domain and Digital Services in One Place | Domain Brothers',
-				'desc'  => 'Our domain and digital services cover brokerage, design, marketing and hosting under one roof, from acquisition to launch. See what we can build for you.',
+				'desc'  => 'Our domain and digital services cover brokerage, design, marketing and software under one roof, from acquisition to launch. See what we can build for you.',
 				'kw'    => 'domain and digital services',
 			),
 			'buy-domains-service' => array(
@@ -251,14 +251,9 @@ if ( ! function_exists( 'db_seo_page_defs' ) ) {
 				'desc'  => 'Native and cross-platform mobile app development for iOS and Android, shipped fast and built to keep users coming back. Get a free quote for your build.',
 				'kw'    => 'mobile app development',
 			),
-			'web-hosting-maintenance-services' => array(
-				'title' => 'Web Hosting and Maintenance Plans | Domain Brothers',
-				'desc'  => 'Reliable web hosting maintenance plans with backups, uptime monitoring, patching and support, so your new domain never goes dark. Compare plans and start now.',
-				'kw'    => 'web hosting maintenance',
-			),
 			'comprehensive-digital-solutions' => array(
 				'title' => 'Digital Solutions Agency for Your Domain | Domain Brothers',
-				'desc'  => 'One digital solutions agency for domain, design, build, marketing and hosting, with a single point of contact throughout. Scope your project with us today.',
+				'desc'  => 'One digital solutions agency for domain, design, build and marketing, with a single point of contact throughout. Scope your project with us today.',
 				'kw'    => 'digital solutions agency',
 			),
 			'acquire-social-media-handles' => array(
