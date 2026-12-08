@@ -33,6 +33,11 @@ add_action(
 			return;
 		}
 		$s  = (string) get_search_query( false );
+		// ".com", ".ca" ...: the extension links on All Domains search our own listings for that ending. They were sent to the
+		// registration search as the word "com" (found in the 8 Dec link check).
+		if ( 0 === strpos( ltrim( $s ), '.' ) ) {
+			return;
+		}
 		$in = db_dr_search_intent( $s );
 		$pt = get_query_var( 'post_type' );
 		// A name always; a word only from the domain search (the header), not the blog search.

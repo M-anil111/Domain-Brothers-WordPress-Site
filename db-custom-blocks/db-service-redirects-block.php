@@ -163,4 +163,4 @@ add_action( 'template_redirect', function () {
 	ob_start( static function ( $html ) use ( $live, $home ) {
 		return db_service_redirect_rewrite_links( $html, $live, $home );
 	} );
-}, 21 );
+}, -500 ); // early like the category H1 rewrite: at 21 the buffer was not applied to /about-us/ (8 Dec link check)
