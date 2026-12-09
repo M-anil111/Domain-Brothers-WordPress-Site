@@ -465,6 +465,22 @@ add_action( 'pre_get_posts', function ( $q ) {
 	$q->set( 'post__in', $ids ? $ids : array( 0 ) );
 } );
 
+// The theme header prints <link rel="next"> from its own counters, also on a category with nothing
+// (or one page) for sale, pointing at a page 2 that is a 404. Drop it there; categories with a real
+// next page keep what the theme prints.
+add_action( 'template_redirect', function () {
+	if ( is_admin() || ! is_tax( 'domain_category' ) ) {
+		return;
+	}
+	ob_start( static function ( $html ) {
+		global $wp_query;
+		if ( ! is_string( $html ) || ! $wp_query instanceof WP_Query || (int) $wp_query->max_num_pages > max( 1, (int) get_query_var( 'paged' ) ) ) {
+			return $html;
+		}
+		return (string) preg_replace( '#<link rel="next" href="[^"]*" ?/?>\s*#i', '', $html );
+	} );
+}, -500 );
+
 // Domain search results (?s=...&post_type=domain) list only names for sale, as the header's match
 // count does: sold names were mixed into the results (LS-11).
 add_action( 'pre_get_posts', function ( $q ) {
