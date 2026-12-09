@@ -114,3 +114,14 @@ Accepted, with reason:
 - Lighthouse best-practices 82 and robots.txt "Unknown directive" come from Cloudflare's managed block, not our code.
 - Heading order on two pages is flagged by tag only; both set aria-level correctly.
 - Logos and icons: after hosting removal only payment marks (Visa, Mastercard, Apple Pay, Google Pay, PayPal, Stripe) and certificate marks (Let's Encrypt, OpenSSL, Cloudflare) remain, used on search results and the SSL page; icons come from the shared set. Nothing else was added or skipped.
+
+## 9 Dec 2026: search results redesign (3.153.9 to 3.153.11)
+
+| Change | Why |
+|---|---|
+| One-line result rows (68 px, was about 125 px): name, badge and one action; the note that repeated the badge is hidden | Six taken same-name rows pushed every available name below the fold |
+| Available and premium names rank above taken ones; when every same-name row is taken, "Available names close to yours" comes first | The first screen now shows names a visitor can book |
+| Heading "Domains to book" over taken rows renamed "Your name on other extensions" | The old heading said the opposite of the rows under it |
+| Results area up to 1180 px (was 880 px) | Heading, search box and results now share one width |
+| Phone: Filters, count and Sort on one line; full-width action button | Fewer scrolls before the first name |
+| Filter counts darkened to #5b6577 | Axe contrast failure (2.56:1), now above 4.5:1 |

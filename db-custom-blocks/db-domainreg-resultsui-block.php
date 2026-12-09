@@ -201,7 +201,7 @@ if ( ! function_exists( 'db_dr_resultsui_css' ) ) {
 .dbfx-side{position:sticky;top:96px;max-height:calc(100vh - 112px);overflow:auto;padding:18px;border-radius:18px;border:1px solid #e6eaf0;background:#fff}
 body .dbfx-side .dbfx-g h3{margin:0 0 8px;padding:0;font-size:12.5px;line-height:1.3;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;border:0}.dbfx-g{min-width:0}
 .dbfx-g{margin:0 0 18px;padding:0 0 16px;border:0;border-bottom:1px solid #eef1f5}.dbfx-g:last-child{border:0;margin:0;padding:0}
-.dbfx-g label{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:15.5px;color:#1f2937;cursor:pointer}.dbfx-g label small{margin-left:auto;color:#94a3b8;font-weight:600}
+.dbfx-g label{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:15.5px;color:#1f2937;cursor:pointer}.dbfx-g label small{margin-left:auto;color:#5b6577;font-weight:600}
 .dbfx-g input{width:18px;height:18px;accent-color:#0b1220;flex:none}
 .dbfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap}.dbfx-count{margin:0;font-weight:700;color:#0b1220}
 .dbfx-sort{display:flex;align-items:center;gap:8px;margin-left:auto;white-space:nowrap}.dbfx-sort label{font-size:14px;color:#64748b;white-space:nowrap}.dbfx-sort select{width:auto;max-width:100%}.dbfx-sort select{min-height:42px;padding:0 34px 0 14px;border:1.5px solid #d5dbe4;border-radius:12px;background:#fff;font-size:15px;font-weight:600;color:#0b1220}
