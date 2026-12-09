@@ -100,3 +100,17 @@ Lighthouse mobile after the fixes: home 91, search 95, hosting 96, tools 95, hel
 ## 8 Dec 2026: hosting and e-mail removed (3.153.0, 3.153.1)
 
 Removed: hosting, VPS, dedicated, website builder, Google Workspace and Microsoft 365 pages, header Hosting menu, hosting Help Center categories, four request forms, the hosting and maintenance service page, hosting in the cart, My hosting and the website-move request. Kept: `/ssl-certificates/` (staging showcase only) and the shared design helpers. Old addresses answer 301 (`db-removed-services-block.php`). Page count: 14 catalog pages fewer; the SSL page remains.
+
+## 9 Dec 2026: gap-analysis loop (3.153.2 to 3.153.7)
+
+Cycle 1 (342 pages): 163 titles over 60 characters, 14 descriptions over 155, 246 pages without a keyword in the audit, one 404 rel=next, 508s from load only.
+Fixed: Help Center and page titles fit 60 characters (`db_kb_fit_title`), descriptions trimmed and carrying the keyword on virtual pages, empty-category paging and the theme's rel=next, paste blocking in the theme footer script (WCAG 3.3.8, `db_onpage_unblock_paste`), trust-line contrast measured mid-fade (slides without fading), WebP now served in templates that print upload URLs themselves plus bundled WebP copies of the theme's images (`assets/theme-webp`).
+Result (cycle 4): titles over 60 = 0, descriptions over 155 = 0, 606 internal links all 200 or expected redirects, axe clean on 12 pages at desktop and phone width, run-qa 397 pass (the one fail was home TTFB right after a cache clear, 0.4 s warm), Lighthouse mobile home 97, category 97, help 95, about 95, SSL 96, tools 94, accessibility 96-100.
+
+Accepted, with reason:
+- Hero H1s on service, about, contact, handle and tool pages keep their brand headline; the keyword is in title, description and body.
+- Help Center answers are Q&A pages under 300 words by design; the audit's 300-word check does not apply to them.
+- `/register-a-domain/?q=` takes up to 5 s on a name not seen before (live registry lookups, capped at 5 s); Lighthouse 88-95.
+- Lighthouse best-practices 82 and robots.txt "Unknown directive" come from Cloudflare's managed block, not our code.
+- Heading order on two pages is flagged by tag only; both set aria-level correctly.
+- Logos and icons: after hosting removal only payment marks (Visa, Mastercard, Apple Pay, Google Pay, PayPal, Stripe) and certificate marks (Let's Encrypt, OpenSSL, Cloudflare) remain, used on search results and the SSL page; icons come from the shared set. Nothing else was added or skipped.
