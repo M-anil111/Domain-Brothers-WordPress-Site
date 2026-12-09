@@ -268,6 +268,31 @@ if ( ! function_exists( 'db_webp_admin_page' ) ) {
  * analysis, 9 Dec 2026). One output buffer swaps every upload URL in the finished page, only when the
  * copy exists. Started early, like the other page rewrites, so the page cache stores the result.
  */
+if ( ! function_exists( 'db_webp_swap_theme_html' ) ) {
+	/**
+	 * Swaps theme image URLs (the theme's assets/images folder) for the WebP copies bundled in this
+	 * plugin (assets/theme-webp), only for names in $have. The theme is never edited. Pure: tested offline.
+	 *
+	 * @param string   $html       Page HTML.
+	 * @param string   $theme_base Theme images URL, no trailing slash.
+	 * @param string   $copy_base  URL of assets/theme-webp, no trailing slash.
+	 * @param string[] $have       File names without extension that have a copy.
+	 */
+	function db_webp_swap_theme_html( $html, $theme_base, $copy_base, array $have ) {
+		$html = (string) $html;
+		if ( '' === $theme_base || false === strpos( $html, $theme_base . '/' ) ) {
+			return $html;
+		}
+		return (string) preg_replace_callback(
+			'#' . preg_quote( $theme_base, '#' ) . '/([A-Za-z0-9_-]+)\.(?:png|jpe?g)#',
+			static function ( $m ) use ( $copy_base, $have ) {
+				return in_array( $m[1], $have, true ) ? $copy_base . '/' . $m[1] . '.webp' : $m[0];
+			},
+			$html
+		);
+	}
+}
+
 add_action(
 	'template_redirect',
 	static function () {
@@ -280,7 +305,17 @@ add_action(
 		}
 		ob_start(
 			static function ( $html ) use ( $url, $dir ) {
-				return ( is_string( $html ) && false !== strpos( $html, '<img' ) ) ? db_webp_swap_html( $html, $url, $dir, 'db_webp_exists' ) : $html;
+				if ( ! is_string( $html ) || false === strpos( $html, '<img' ) ) {
+					return $html;
+				}
+				$html  = db_webp_swap_html( $html, $url, $dir, 'db_webp_exists' );
+				$have  = array_map(
+					static function ( $f ) {
+						return basename( $f, '.webp' );
+					},
+					(array) glob( __DIR__ . '/assets/theme-webp/*.webp' )
+				);
+				return db_webp_swap_theme_html( $html, get_template_directory_uri() . '/assets/images', plugins_url( 'assets/theme-webp', __FILE__ ), $have );
 			}
 		);
 	},

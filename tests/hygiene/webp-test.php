@@ -23,5 +23,11 @@ check( 'srcset: both copies swapped, width kept', false !== strpos( $o, 'a-300x2
 check( 'srcset: entry without a copy stays', false !== strpos( $o, 'zz.jpg 900w' ) );
 check( 'html without uploads is untouched', '<p>hi</p>' === db_webp_swap_html( '<p>hi</p>', $U, $D, $ex ) );
 check( 'sibling name', '/a/b.webp' === db_webp_sibling( '/a/b.JPEG' ) && '' === db_webp_sibling( '/a/b.gif' ) );
+$T = 'https://example.test/wp-content/themes/DomainFolio/assets/images'; $C = 'https://example.test/wp-content/plugins/db-custom-blocks/assets/theme-webp';
+$o = db_webp_swap_theme_html( '<img src="' . $T . '/service1.png"><img src="' . $T . '/other.png"><img src="' . $T . '/unused_domain.jpg">', $T, $C, array( 'service1', 'unused_domain' ) );
+check( 'theme png swapped for the bundled copy', false !== strpos( $o, $C . '/service1.webp' ) );
+check( 'theme jpg swapped for the bundled copy', false !== strpos( $o, $C . '/unused_domain.webp' ) );
+check( 'theme image without a copy stays', false !== strpos( $o, $T . '/other.png' ) );
+check( 'page without theme images untouched', '<p>x</p>' === db_webp_swap_theme_html( '<p>x</p>', $T, $C, array( 'service1' ) ) );
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
