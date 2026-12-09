@@ -2146,6 +2146,9 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	/**
 	 * AddOrder parameters for renewing one domain (guide 9.3; VERIFY on a test domain).
 	 *
+	 * RETIRED on 9 Dec 2026: not called by the site any more. Renewals are paid against the
+	 * invoice WHMCS creates before expiry (supplier architecture, owner answer 3). Kept for its tests.
+	 *
 	 * @param int    $client_id Client.
 	 * @param string $domain    Name.
 	 * @param int    $years     Years.

@@ -347,9 +347,18 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		if ( 'overview' === $tab ) {
 			$h .= '<dl class="dbdr-facts"><div><dt>Registered</dt><dd>' . esc_html( db_dr_date( $d['regdate'] ) ) . '</dd></div><div><dt>Expires</dt><dd>' . esc_html( db_dr_date( $d['expirydate'] ) ) . '</dd></div>'
 				. '<div><dt>Renewal price</dt><dd>' . ( $d['renewal'] > 0 ? esc_html( db_dr_money( $d['renewal'] ) ) . ' / ' . (int) max( 1, $d['regperiod'] ) . ' yr' : '—' ) . '</dd></div></dl>';
-			$h .= '<section class="dbdr-card" aria-labelledby="dbdr-ren"><h3 id="dbdr-ren">Renew</h3>'
-				. '<p class="dbdr-help">Auto-renew ' . ( $d['autorenew'] ? '<strong>on</strong>: we create a renewal invoice before the expiry date and e-mail you to pay it.' : '<strong>off</strong>: the domain expires on ' . esc_html( db_dr_date( $d['expirydate'] ) ) . ' unless you renew it.' ) . ' There is no automatic card charge.</p>'
-				. '<div class="dbdr-actions">' . $form( 'acct_renew', '<label for="dbdr-ry">Renew for</label> <select id="dbdr-ry" name="years">' . implode( '', array_map( function ( $y ) { return '<option value="' . $y . '">' . $y . ' year' . ( 1 === $y ? '' : 's' ) . '</option>'; }, array( 1, 2, 3, 5 ) ) ) . '</select> <button class="dbdr-btn dbdr-btn--sm">Renew now</button>', ' class="dbdr-inline"' )
+			// Renewals are paid against the invoice WHMCS creates before expiry. There is no
+			// renewal on demand (supplier architecture, owner answer of 9 Dec 2026).
+			$open_inv = in_array( $d['status'], array( 'Active', 'Grace' ), true ) ? db_dr_unpaid_invoices_for( $cid, $d['domain'] ) : array();
+			$h .= '<section class="dbdr-card" aria-labelledby="dbdr-ren"><h3 id="dbdr-ren">Renew</h3>';
+			if ( $open_inv ) {
+				$h .= '<p class="dbdr-help">Your renewal invoice is ready. Pay it before ' . esc_html( db_dr_date( $d['expirydate'] ) ) . ' to keep the domain.</p>';
+			} else {
+				$h .= '<p class="dbdr-help">We create your renewal invoice before the expiry date (' . esc_html( db_dr_date( $d['expirydate'] ) ) . ') and e-mail you the moment it is ready. You can pay it here then.'
+					. ( $d['autorenew'] ? '' : ' Auto-renew is off, so the domain expires on that date unless you pay the invoice.' ) . '</p>';
+			}
+			$h .= '<div class="dbdr-actions">'
+				. ( $open_inv ? $form( 'acct_renew', '<button class="dbdr-btn dbdr-btn--sm">Pay renewal invoice</button>', ' class="dbdr-inline"' ) : '' )
 				. ( $active ? $form( 'acct_autorenew', '<input type="hidden" name="on" value="' . ( $d['autorenew'] ? '0' : '1' ) . '"><button class="dbdr-btn dbdr-btn--sm dbdr-btn--ghost">Turn auto-renew ' . ( $d['autorenew'] ? 'off' : 'on' ) . '</button>', ' class="dbdr-inline"' ) : '' )
 				. '</div></section>';
 			return $h . ( $active ? '' : '<p class="dbdr-help">Renew the domain to manage its settings again.</p>' );
@@ -646,27 +655,8 @@ add_action(
 				wp_safe_redirect( db_dr_url( 'pay', array( 'checkout' => db_dr_invoice_checkout( $email, $cid, $open[0], 'Renewal ' . $d['domain'] ) ) ), 303 );
 				exit;
 			}
-			$years = isset( $in['years'] ) ? max( 1, min( 10, (int) $in['years'] ) ) : 1;
-			$lock  = 'order_' . $email;
-			if ( ! db_dr_lock( $lock ) ) {
-				$fail( 'We are already working on a request. Please wait a moment.' );
-			}
-			try {
-				$r = db_dr_call( 'AddOrder', db_dr_renew_params( $cid, $d['domain'], $years, db_dr_settings()['payment_method'], function_exists( 'db_wl_ip' ) ? db_wl_ip() : '' ) );
-				if ( is_wp_error( $r ) && 'db_dr_unknown_outcome' === $r->get_error_code() ) {
-					db_dr_alert( 'A renewal order for a customer domain has an unknown outcome. Check WHMCS for an unpaid renewal invoice.' );
-					$fail( 'We could not confirm the renewal yet. Please check your invoices in a few minutes before trying again.' );
-				}
-				if ( is_wp_error( $r ) || empty( $r['invoiceid'] ) ) {
-					$fail( is_wp_error( $r ) ? db_dr_customer_wp_error( $r, true )->get_error_message() : 'We could not create the renewal. Please contact Domain Brothers support.' );
-				}
-				$co = db_dr_invoice_checkout( $email, $cid, (int) $r['invoiceid'], 'Renewal ' . $d['domain'] . ', ' . $years . ' yr' );
-				db_dr_update( 'checkouts', array( 'id' => $co ), array( 'order_id' => (int) ( $r['orderid'] ?? 0 ) ) );
-			} finally {
-				db_dr_unlock( $lock );
-			}
-			wp_safe_redirect( db_dr_url( 'pay', array( 'checkout' => $co ) ), 303 );
-			exit;
+			// No renewal invoice yet: we never create one (WHMCS does, before expiry).
+			$fail( 'Your renewal invoice is not ready yet. We create it before the expiry date and e-mail you as soon as it is ready.' );
 		}
 
 		if ( 'Active' !== $d['status'] ) {
