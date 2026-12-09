@@ -129,3 +129,19 @@ Accepted, with reason:
 ### Trust cards on search results (3.153.12)
 
 Four cards (icon, headline, one line, link) replace the green rotating line on wide screens: 4 across above 1100 px, 2 by 2 from 641 to 1100 px. Phones keep the rotating line. The set follows the situation: new name (renewal price first, secure checkout, one account, people who answer), taken name (in confidence, never face to face, secure transfer, we answer) and premium (buy now, make an offer, secure transfer, checkout by Stripe). Every statement is one the old line already made; links go to Payment terms, the offer page, the acquire page, the question form and FAQs. Axe: 0 violations at 1440, 884 and 375 px, no horizontal scroll. Not done: the cards link to existing pages, not Help Center answers (knowledge base work was set aside on 9 Dec).
+
+### Confetti check (3.153.13 and 3.153.14)
+
+Browser test on beta (Chromium, 1440 px). A burst starts within 350 ms of the click, then the link or form carries on.
+
+| Click | Result |
+|---|---|
+| "Ask us to register it" row button | One burst |
+| "Help me acquire it" on a taken name | One burst |
+| Request form "Send my request", valid | One burst, form submits |
+| Request form, empty or invalid | No burst; the browser shows its own messages (fixed: it used to burst before validation) |
+| "Buy now" on a listing page | One burst, then checkout (new: `.db-act-buy`, `.db-pay-go`) |
+| Contact Form 7 forms (contact, offer, acquire, sell) | Burst only on the "mail sent" event, none on "invalid" (new) |
+| Reduced-motion setting | No burst; the link opens straight away |
+
+Not tested in a browser: Add to cart and the cart bundle (selling is off on beta), the offer-thread accept button (needs a signed-in account), and the offer page itself (covered through the shared Contact Form 7 event, not through a real send). Sign-in and create-account buttons get no burst on purpose: the page cannot tell a wrong code from a right one before the server answers.
