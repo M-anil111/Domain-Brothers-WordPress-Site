@@ -269,6 +269,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'invoice_address' => '',
 			'whmcs_tz'        => 'Asia/Kolkata',
 			'accept_order'    => true,
+			'reminder_expiry'  => '30, 14, 7, 3, 1, 0',
+			'reminder_invoice' => '14, 3, 0, -1, -3, -7',
 			'webhook_ips'     => '',
 		);
 	}
@@ -321,6 +323,16 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 
 		if ( array_key_exists( 'accept_order_f', $in ) ) {
 			$s['accept_order'] = ! empty( $in['accept_order'] );
+		}
+		foreach ( array( 'reminder_expiry' => array( 'Expiry reminder days', array( 30, 14, 7, 3, 1, 0 ) ), 'reminder_invoice' => array( 'Renewal invoice reminder days', array( 14, 3, 0, -1, -3, -7 ) ) ) as $k => $def ) {
+			if ( array_key_exists( $k, $in ) ) {
+				$days = db_dr_parse_days( $in[ $k ], array() );
+				if ( $days ) {
+					$s[ $k ] = implode( ', ', $days );
+				} else {
+					$err[] = $def[0] . ': enter whole numbers from -60 to 120 separated by commas, up to 8 (for example ' . implode( ', ', $def[1] ) . ').';
+				}
+			}
 		}
 		if ( array_key_exists( 'webhook_ips', $in ) ) {
 			list( $ips, $e ) = db_dr_parse_ip_list( $in['webhook_ips'] );
@@ -2646,42 +2658,84 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
-	 * Reminder points for an unpaid renewal invoice (days before the due date).
+	 * A list of reminder days from settings ("30, 14, 7, 3, 1, 0"): whole numbers from -60 to 120,
+	 * largest first, no repeats, at most 8. Anything else gives the default.
+	 *
+	 * @param mixed $raw     Text or array from the settings.
+	 * @param int[] $default Default list.
+	 * @return int[]
+	 */
+	function db_dr_parse_days( $raw, array $default ) {
+		$parts = is_array( $raw ) ? $raw : preg_split( '/[\s,;]+/', trim( (string) $raw ), -1, PREG_SPLIT_NO_EMPTY );
+		$out   = array();
+		foreach ( (array) $parts as $p ) {
+			if ( ! is_numeric( $p ) || (string) (int) $p !== (string) $p && (string) (int) $p !== trim( (string) $p ) ) {
+				return $default;
+			}
+			$n = (int) $p;
+			if ( $n < -60 || $n > 120 ) {
+				return $default;
+			}
+			$out[ $n ] = $n;
+		}
+		if ( ! $out || count( $out ) > 8 ) {
+			return $default;
+		}
+		rsort( $out );
+		return array_values( $out );
+	}
+
+	/**
+	 * Reminder points for an unpaid renewal invoice, in days before the due date (negative =
+	 * after it). Supplier architecture section 10: overdue notes 1, 3 and 7 days after the due date.
+	 * Editable in Tools > Domain registration.
 	 *
 	 * @return int[]
 	 */
 	function db_dr_invoice_reminder_days() {
-		return array( 14, 3, 0, -3 );
+		$default = array( 14, 3, 0, -1, -3, -7 );
+		$s       = function_exists( 'db_dr_settings' ) ? db_dr_settings() : array();
+		return isset( $s['reminder_invoice'] ) ? db_dr_parse_days( $s['reminder_invoice'], $default ) : $default;
 	}
 
 	/**
-	 * Reminder points for a name that will not renew by itself (days before expiry).
+	 * Reminder points for a name that will not renew by itself, in days before expiry.
+	 * Supplier architecture section 10: 30, 14, 7, 3, 1 and 0 days. A run that was missed sends only
+	 * the most urgent point passed (see db_dr_stages_passed), never several e-mails at once.
 	 *
 	 * @return int[]
 	 */
 	function db_dr_expiry_reminder_days() {
-		return array( 30, 7, 0 );
+		$default = array( 30, 14, 7, 3, 1, 0 );
+		$s       = function_exists( 'db_dr_settings' ) ? db_dr_settings() : array();
+		return isset( $s['reminder_expiry'] ) ? db_dr_parse_days( $s['reminder_expiry'], $default ) : $default;
 	}
 
 	/**
 	 * Subject and first line for an unpaid-invoice reminder.
 	 *
-	 * @param int      $passed Reminder points passed (1 to 4).
+	 * @param int      $passed Reminder points passed (1 for the first).
 	 * @param string[] $names  Names on the invoice.
 	 * @param string   $due    Due date for display.
+	 * @param int[]    $days   The reminder days in use (default: the invoice list).
 	 * @return array{0:string,1:string}
 	 */
-	function db_dr_invoice_reminder_copy( $passed, array $names, $due ) {
-		$first = $names ? $names[0] : 'your domain';
-		$more  = count( $names ) > 1 ? ' and ' . ( count( $names ) - 1 ) . ' more' : '';
-		if ( $passed >= 4 ) {
+	function db_dr_invoice_reminder_copy( $passed, array $names, $due, array $days = array() ) {
+		$days   = $days ? array_values( $days ) : db_dr_invoice_reminder_days();
+		$offset = isset( $days[ max( 0, (int) $passed - 1 ) ] ) ? (int) $days[ max( 0, (int) $passed - 1 ) ] : 0; // days before the due date
+		$first  = $names ? $names[0] : 'your domain';
+		$more   = count( $names ) > 1 ? ' and ' . ( count( $names ) - 1 ) . ' more' : '';
+		if ( $offset <= -7 ) {
+			return array( 'Last reminder: renew ' . $first . ' now', 'The renewal for ' . $first . $more . ' was due on ' . $due . ' and is still not paid. This is our last reminder before it expires and stops working.' );
+		}
+		if ( $offset < 0 ) {
 			return array( 'Overdue: renew ' . $first . ' to keep it', 'The renewal for ' . $first . $more . ' was due on ' . $due . ' and is not paid. An unpaid name expires and stops working.' );
 		}
-		if ( 3 === (int) $passed ) {
+		if ( 0 === $offset ) {
 			return array( 'Due today: renewal for ' . $first, 'The renewal for ' . $first . $more . ' is due today (' . $due . ').' );
 		}
-		if ( 2 === (int) $passed ) {
-			return array( 'Renewal due in 3 days: ' . $first, 'The renewal for ' . $first . $more . ' is due on ' . $due . '.' );
+		if ( $offset <= 7 ) {
+			return array( 'Renewal due in ' . $offset . ' day' . ( 1 === $offset ? '' : 's' ) . ': ' . $first, 'The renewal for ' . $first . $more . ' is due on ' . $due . '.' );
 		}
 		return array( 'Your renewal invoice for ' . $first, 'It is time to renew ' . $first . $more . '. The renewal is due on ' . $due . '.' );
 	}
