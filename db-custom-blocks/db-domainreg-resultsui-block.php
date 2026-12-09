@@ -50,6 +50,42 @@ if ( ! function_exists( 'db_dr_trust_lines' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_dr_trust_cards' ) ) {
+	/**
+	 * Four cards for a context: icon, headline, one line, and the page that backs it up.
+	 * Only statements that are true for that situation (the same ones as db_dr_trust_lines()).
+	 *
+	 * @param string $ctx new | priced | taken | premium.
+	 * @return array<int,array{0:string,1:string,2:string,3:string}> icon, headline, line, path.
+	 */
+	function db_dr_trust_cards( $ctx ) {
+		$pay = '/payment-terms/';
+		switch ( $ctx ) {
+			case 'taken':
+				return array(
+					array( 'shield', 'In confidence', 'A broker approaches the owner for you.', '/acquire-premium-domain/' ),
+					array( 'users', 'Never face to face', 'You deal with the owner directly only if you want to.', '/acquire-premium-domain/' ),
+					array( 'lock', 'Secure transfer', 'Once a price is agreed, the name moves to your account.', $pay ),
+					array( 'chat', 'We answer', 'A person replies within one business day.', '/request/question/' ),
+				);
+			case 'premium':
+				return array(
+					array( 'cart', 'Buy now', 'Or pay over 3 to 12 months.', $pay ),
+					array( 'tag', 'Make an offer', 'Answered within one business day.', '/make-an-offer/' ),
+					array( 'lock', 'Secure transfer', 'The name moves to your account.', $pay ),
+					array( 'shield', 'Checkout by Stripe', 'We never see your card number.', $pay ),
+				);
+			default:
+				return array(
+					array( 'tag', 'Renewal price first', 'You see what a name renews at before you buy.', $pay ),
+					array( 'lock', 'Secure checkout', 'Card, Apple Pay or Google Pay, by Stripe.', $pay ),
+					array( 'users', 'One account', 'Names, DNS and billing in one place.', '/faqs/' ),
+					array( 'chat', 'People who answer', 'A person replies within one business day.', '/request/question/' ),
+				);
+		}
+	}
+}
+
 if ( ! function_exists( 'db_dr_ctx_trust_html' ) ) {
 	/**
 	 * The rotating trust line. Without JavaScript every line shows; with it one line shows at a time
@@ -64,7 +100,16 @@ if ( ! function_exists( 'db_dr_ctx_trust_html' ) ) {
 		foreach ( db_dr_trust_lines( $ctx ) as $i => $t ) {
 			$h .= '<li' . ( 0 === $i ? ' class="is-on"' : '' ) . '>' . esc_html( $t ) . '</li>';
 		}
-		return $h . '</ul>';
+		$h .= '</ul>';
+		if ( 'With every domain' !== $label || ! in_array( $ctx, array( 'new', 'priced', 'taken', 'premium' ), true ) ) {
+			return $h;
+		}
+		// Search pages: four cards on wide screens, the rotating line on phones.
+		$g = '<ul class="dbtc-g">';
+		foreach ( db_dr_trust_cards( $ctx ) as $c ) {
+			$g .= '<li><a class="dbtc-c" href="' . esc_url( home_url( $c[3] ) ) . '"><span class="dbtc-i" aria-hidden="true">' . ( function_exists( 'db_hc_icon' ) ? db_hc_icon( '=' . $c[0], 22 ) : '' ) . '</span><span class="dbtc-t"><b>' . esc_html( $c[1] ) . '</b><span>' . esc_html( $c[2] ) . '</span></span></a></li>';
+		}
+		return '<div class="dbtc" role="group" aria-label="' . esc_attr( $label ) . '">' . $g . '</ul>' . $h . '</div>';
 	}
 }
 
@@ -233,6 +278,20 @@ body .dbfx-main li.dbrw .dbrw-ask,body .dbfx-main li.dbrw .dbrw-buy{white-space:
 .dbfx-close{display:block!important;margin:0 0 12px auto}}
 .dbfx-close{display:none;border:0;background:#0b1220;color:#fff;border-radius:999px;padding:9px 18px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.dbfx-side{transition:none}}
+/* trust cards (wide screens); the rotating line stays for phones */
+.dbtc{margin:10px 0 18px}.dbtc .dbtr{margin:0}
+.dbtc-g{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.dbtc-g li{margin:0}
+body .dbtc-c{display:flex;align-items:flex-start;gap:12px;height:100%;padding:14px 16px;border:1px solid #e6eaf0;border-radius:16px;background:#fff;color:#334155!important;text-decoration:none!important;transition:transform .2s,box-shadow .2s,border-color .2s}
+body .dbtc-c:hover{transform:translateY(-2px);border-color:#c8d0dc;box-shadow:0 16px 34px -24px rgba(11,18,32,.45)}
+body .dbtc-c:focus-visible{outline:3px solid #7aa300;outline-offset:2px}
+.dbtc-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#eef6d2;color:#4d6600}
+.dbtc-g li:nth-child(2) .dbtc-i{background:#e3ecff;color:#1d4ed8}.dbtc-g li:nth-child(3) .dbtc-i{background:#efe7ff;color:#6d28d9}.dbtc-g li:nth-child(4) .dbtc-i{background:#fff1d6;color:#92400e}
+.dbtc-t{display:grid;gap:2px;min-width:0}.dbtc-t b{font-size:15.5px;line-height:1.25;color:#0b1220}.dbtc-t span{font-size:14px;line-height:1.4;color:#5b6577}
+.dbtc .dbtr{display:none}
+@media (max-width:1100px){.dbtc-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.dbtc-g{display:none}.dbtc .dbtr{display:flex}.dbtc .dbtr.is-rot{display:block}}
+@media (prefers-reduced-motion:reduce){body .dbtc-c{transition:none}}
 /* compact rows: name and badge on one line, one small action, wider results area */
 .dbdr:has(.dbfx),.dbse:has(.dbfx){max-width:1180px}
 body .dbfx-main ul.dbrw-list,body .dbfx-main ul.dbse-list{gap:8px;margin-bottom:26px}
