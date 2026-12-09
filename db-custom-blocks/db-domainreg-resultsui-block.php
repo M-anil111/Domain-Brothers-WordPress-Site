@@ -179,8 +179,8 @@ if ( ! function_exists( 'db_dr_resultsui_css' ) ) {
 .dbtr{list-style:none;margin:10px 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;font-weight:600;color:#064e3b;background:#d7f5e8;border-radius:14px;padding:14px 18px}
 .dbtr li{margin:0;display:flex;align-items:center;gap:8px}.dbtr li:before{content:"\\2713";font-weight:800}
 .dbtr.is-rot{position:relative;display:block;min-height:68px;padding:0 18px;overflow:hidden}
-.dbtr.is-rot li{position:absolute;left:18px;right:18px;top:0;bottom:0;align-items:center;opacity:0;transform:translateY(60%);pointer-events:none}.dbtr.is-rot.is-ready li{transition:opacity .45s ease,transform .45s ease}
-.dbtr.is-rot li.is-on{opacity:1;transform:none;pointer-events:auto}.dbtr.is-rot li.is-out{transform:translateY(-60%)}
+.dbtr.is-rot li{position:absolute;left:18px;right:18px;top:0;bottom:0;align-items:center;transform:translateY(110%);pointer-events:none}.dbtr.is-rot.is-ready li{transition:transform .45s ease}
+.dbtr.is-rot li.is-on{transform:none;pointer-events:auto}.dbtr.is-rot li.is-out{transform:translateY(-110%)}
 @media (prefers-reduced-motion:reduce){.dbtr.is-rot li{transition:none}}
 .dbtk{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;margin:18px 0;padding:clamp(20px,3vw,34px);border-radius:24px;background:linear-gradient(135deg,#fff7ed 0%,#fff 60%);border:1px solid #f1d9bd;box-shadow:0 24px 50px -34px rgba(120,53,15,.5)}
 .dbtk-k{display:inline-flex;align-items:center;gap:8px;margin:0 0 6px;padding:5px 12px;border-radius:999px;background:#fde8d2;color:#9a3412;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
