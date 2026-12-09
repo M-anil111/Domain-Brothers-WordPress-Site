@@ -42,3 +42,9 @@ Source: e-mail thread "Domain Registration Integration Documentation For Mindsha
 - Decide on hosting location and on the unbranded control panel (point 18).
 - Open or request the ResellerClub account, whichever they answer.
 - Set branded name servers in Cloudflare once the glue records exist.
+
+## Update 8 Dec 2026
+
+- The notices mailbox `whmcs-notices@domainbrothers.com` is live (alias set up by the site's e-mail host; DNS configured). Confirmed to the supplier on the same day.
+- Hosting and e-mail services are dropped. No longer needed from the supplier: hosting product groups and price list, GetProducts and GetClientsProducts access, hosting location, control-panel branding, website and e-mail migration, India-only hosting questions.
+- Still open with the supplier: USD registration, renewal and transfer prices, WHOIS privacy price and period, API identifier and secret, test system.

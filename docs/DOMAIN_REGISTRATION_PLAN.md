@@ -1,5 +1,8 @@
 # Domain registration: build plan
 
+> **Scope change, 8 Dec 2026:** Domain Brothers no longer sells web hosting, VPS, dedicated servers, website builder or e-mail services. Everything below about hosting plans, hosting in the cart, My hosting, control panels, site and e-mail migration and hosting product groups is historical and was removed from the plugin in 3.153.0 and 3.153.1. Only domain registration, renewal, transfer, DNS and WHOIS privacy remain with the supplier.
+
+
 Domain Brothers sells new domain registrations under its own name. Host IT Smart's WHMCS 8.4
 (manage.hostitsmart.com) and ResellerClub do the registering, hidden from customers. Source:
 Host IT Smart's "White-Label Domain Registration: Developer Build Guide" (33 pages). The steps

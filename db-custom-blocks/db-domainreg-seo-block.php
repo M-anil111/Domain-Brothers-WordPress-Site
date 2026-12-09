@@ -3,8 +3,7 @@
  * Domain registration: SEO, schema and ecommerce tracking.
  * Loaded by db-domainreg-block.php.
  *
- * SEO: one indexable address (the search landing; the hosting page when hosting
- * is on). Search results, cart, checkout, payment, confirmation and account views
+ * SEO: one indexable address (the search landing). Search results, cart, checkout, payment, confirmation and account views
  * are noindex, with their own titles. The canonical of every view is its landing.
  *
  * Schema: Service with the real price range from the WHMCS price list, and
@@ -46,9 +45,6 @@ if ( ! function_exists( 'db_dr_seo_ctx' ) ) {
 		$view = db_dr_current_view();
 		$q    = isset( $_GET['q'] ) && is_string( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$meta = db_dr_seo_meta( $view, $q );
-		if ( 'hosting' === $view && ! ( function_exists( 'db_dr_hosting_on' ) && db_dr_hosting_on() ) ) {
-			$meta['index'] = false; // a preview is never indexed
-		}
 		if ( 'transfer' === $view && ( ! db_dr_is_on() || isset( $_GET['tnames'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$meta['index'] = false; // a preview, or a check of someone's names
 		}
@@ -92,7 +88,7 @@ add_filter(
 		if ( ! $c ) {
 			return $url;
 		}
-		return in_array( $c['view'], array( 'hosting', 'transfer', 'extensions', 'bulk', 'namegen' ), true ) ? db_dr_url( $c['view'] ) : db_dr_url();
+		return in_array( $c['view'], array( 'transfer', 'extensions', 'bulk', 'namegen' ), true ) ? db_dr_url( $c['view'] ) : db_dr_url();
 	},
 	30
 );
@@ -182,9 +178,6 @@ if ( ! function_exists( 'db_dr_track_html' ) ) {
 			$pricing = db_dr_get_pricing();
 			if ( ! is_wp_error( $pricing ) ) {
 				list( $lines, ) = db_dr_cart_validate( db_dr_cart(), $pricing );
-				if ( function_exists( 'db_dr_cart_hosting_lines' ) ) {
-					$lines = array_merge( $lines, db_dr_cart_hosting_lines()[0] );
-				}
 				if ( $lines ) {
 					$js .= db_dr_ga_push( 'cart' === $view ? 'view_cart' : 'begin_checkout', array( 'currency' => 'USD', 'value' => db_dr_cart_subtotal( $lines ), 'items' => db_dr_ga_items( $lines ) ) );
 				}

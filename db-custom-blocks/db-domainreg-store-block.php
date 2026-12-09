@@ -490,7 +490,7 @@ add_shortcode(
 		$view_key = db_dr_current_view();
 		// The order's own pages stay reachable for its owner even while the search is off
 		// (a payment taken just before switching off must still show its confirmation).
-		if ( ! db_dr_can_search() && ! in_array( $view_key, array( 'pay', 'done', 'domains', 'domain', 'invoices', 'invoice', 'myhosting', 'account', 'namegen' ), true ) ) {
+		if ( ! db_dr_can_search() && ! in_array( $view_key, array( 'pay', 'done', 'domains', 'domain', 'invoices', 'invoice', 'account', 'namegen' ), true ) ) {
 			return '';
 		}
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
@@ -501,7 +501,7 @@ add_shortcode(
 		if ( $show ) {
 			$preview = '<p class="dbdr-preview" role="note"><strong>Test site:</strong> online ordering of new domains opens soon. You can search now, and our team registers a name for you on request.</p>';
 			// The cart and checkout stay closed.
-			if ( in_array( $view_key, array( 'cart', 'customize', 'checkout', 'hosting' ), true ) ) {
+			if ( in_array( $view_key, array( 'cart', 'customize', 'checkout' ), true ) ) {
 				return '<section class="dbdr dbdr--checkout">' . $preview . '<div class="dbx"><h2 class="dbdr-h">Ordering opens soon</h2><p class="dbx-lead">Tell us the name you want and our team registers it for you.</p><a class="dbdr-btn" style="display:inline-flex;align-items:center;color:#fff;text-decoration:none;margin-right:14px" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Search domains</a></div></section>';
 			}
 		}

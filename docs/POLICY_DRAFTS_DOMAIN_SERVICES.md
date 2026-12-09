@@ -1,5 +1,8 @@
 # Policy drafts: new domains, renewals, automatic payments, transfers and hosting
 
+> **Scope change, 8 Dec 2026:** Domain Brothers no longer sells web hosting, VPS, dedicated servers, website builder or e-mail services. Everything below about hosting plans, hosting in the cart, My hosting, control panels, site and e-mail migration and hosting product groups is historical and was removed from the plugin in 3.153.0 and 3.153.1. Only domain registration, renewal, transfer, DNS and WHOIS privacy remain with the supplier.
+
+
 Status: **draft for legal review (task 87). Not published.** These sections must not be copied
 into `content-policies/src/` until the owner and a lawyer approve them: the plugin republishes
 the policy pages from those files automatically.

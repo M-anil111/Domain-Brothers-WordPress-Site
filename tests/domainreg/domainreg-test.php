@@ -352,48 +352,19 @@ $gp = db_dr_ga_push( 'purchase', array( 'transaction_id' => 'abc', 'value' => 40
 check( 'purchase push clears ecommerce first and fires once', false !== strpos( $gp, 'L.push({ecommerce:null})' ) && false !== strpos( $gp, '"event":"purchase"' ) && false !== strpos( $gp, 'dbdr_ev_abc-123' ) && false !== strpos( $gp, 'localStorage' ) );
 check( 'push is safe inside a script tag', false === strpos( db_dr_ga_push( 'view_cart', array( 'x' => '</script><b>&\'"' ) ), '</script>' ) && false === strpos( db_dr_ga_push( 'x', array(), 'k";alert(1)//' ), 'alert(1)//"' ) );
 
-// ---- Hosting plans.
-$gp = array( 'products' => array( 'product' => array(
-	array( 'pid' => '11', 'gid' => '5', 'name' => 'Starter', 'description' => "1 website<br />10 GB storage\nFree SSL", 'pricing' => array( 'USD' => array( 'monthly' => '4.99', 'msetupfee' => '0.00', 'annually' => '47.88', 'asetupfee' => '0.00', 'quarterly' => '-1.00', 'biennially' => '-1' ) ) ),
-	array( 'pid' => '12', 'gid' => '5', 'name' => 'Pro', 'description' => '', 'pricing' => array( 'USD' => array( 'monthly' => '9.99', 'msetupfee' => '5.00', 'annually' => '95.88', 'asetupfee' => '0.00' ) ) ),
-	array( 'pid' => '13', 'gid' => '9', 'name' => 'Host IT Smart own plan', 'pricing' => array( 'USD' => array( 'monthly' => '1.00' ) ) ),
-	array( 'pid' => '14', 'gid' => '5', 'name' => 'INR only', 'pricing' => array( 'INR' => array( 'monthly' => '99' ) ) ),
-) ) );
-$pp = db_dr_products( $gp, array( 5 ) );
-check( 'hosting: only our product groups, only USD prices', array( 11, 12 ) === array_keys( $pp ) );
-check( 'hosting: cycles not offered are dropped', array( 'monthly' => 4.99, 'annually' => 47.88 ) === $pp[11]['cycles'] );
-check( 'hosting: a cycle with a set-up fee is not offered', array( 'annually' => 95.88 ) === $pp[12]['cycles'] );
-check( 'hosting: features read from the description', array( '1 website', '10 GB storage', 'Free SSL' ) === $pp[11]['features'] );
-check( 'hosting: lowest monthly price', 3.99 === db_dr_per_month( $pp[11]['cycles'] ) && 7.99 === db_dr_per_month( $pp[12]['cycles'] ) );
-$hc = db_dr_cart_encode( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ), array( 'd' => 'acme.com', 'y' => 1 ), array( 'k' => 'h', 'pid' => 11, 'c' => 'weekly', 'd' => 'x.com' ) ), 'k' );
-$hd = db_dr_cart_decode( $hc, 'k' );
-check( 'cart keeps hosting lines and drops a bad billing period', 2 === count( $hd ) && 'h' === $hd[0]['k'] && 11 === $hd[0]['pid'] && 'annually' === $hd[0]['c'] && 'acme.com' === $hd[1]['d'] );
-list( $hl, $hn ) = db_dr_cart_hosting( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ), array( 'd' => 'acme.com', 'y' => 1 ), array( 'k' => 'h', 'pid' => 12, 'c' => 'monthly', 'd' => 'b.com' ), array( 'k' => 'h', 'pid' => 99, 'c' => 'monthly', 'd' => 'c.com' ) ), $pp );
-check( 'hosting lines priced from WHMCS', 2 === count( $hl ) && 47.88 === $hl[0]['price'] && 'Starter' === $hl[0]['name'] && 0 === $hl[0]['i'] );
-check( 'hosting: unavailable period falls back, a withdrawn plan is removed, each with a note', 'annually' === $hl[1]['c'] && 2 === count( $hn ) );
+// ---- Domain-only cart lines.
 list( $vl, ) = db_dr_cart_validate( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ), array( 'd' => 'acme.com', 'y' => 1, 'p' => 0 ) ), $pricing );
-check( 'domain validation ignores hosting lines', 1 === count( $vl ) && 'acme.com' === $vl[0]['d'] );
-list( $al, ) = db_dr_cart_add( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ) ), 'acme.com' );
-check( 'a hosting line for a name does not block registering the name', 2 === count( $al ) );
-$mo = db_dr_add_order_params( 7, $vl, array( 'payment_method' => 'mailin' ), array( 'ns1.x.com', 'ns2.x.com' ), array(), '', $hl );
-check( 'mixed order: plans first, then registrations with their own index', 11 === $mo['pid[0]'] && 'annually' === $mo['billingcycle[0]'] && 'acme.com' === $mo['domain[0]'] && 12 === $mo['pid[1]'] && 'acme.com' === $mo['domain[2]'] && 'register' === $mo['domaintype[2]'] && ! isset( $mo['domaintype[0]'] ) );
-$sv = db_dr_services( array( 'products' => array( 'product' => array( array( 'id' => '501', 'clientid' => '7', 'pid' => '11', 'name' => 'Starter', 'domain' => 'Acme.com', 'status' => 'Active', 'nextduedate' => '2027-12-05', 'recurringamount' => '47.88', 'billingcycle' => 'Annually' ) ) ) ) );
-check( 'services read', 501 === $sv[0]['id'] && 7 === $sv[0]['userid'] && 'acme.com' === $sv[0]['domain'] && 'annually' === $sv[0]['cycle'] && 47.88 === $sv[0]['amount'] );
-$hi = array( 'items' => array( array( 'description' => 'Starter - acme.com (05/12/2027 - 04/12/2028)', 'amount' => 47.88 ), array( 'description' => 'Domain Renewal - acme.com - 1 Year/s', 'amount' => 14.99 ) ) );
-check( 'renewal of the customer\'s own active plan counts as a renewal', db_dr_invoice_is_renewal( $hi, array( 'Starter' ) ) && ! db_dr_invoice_is_renewal( $hi, array() ) && ! db_dr_invoice_is_renewal( $hi, array( 'Start' ) ) );
-check( 'plan names on the invoice', array( 'svc:Starter', 'acme.com' ) === db_dr_invoice_renewal_names( $hi, array( 'Starter' ) ) && array( 'Starter hosting', 'acme.com' ) === db_dr_names_label( array( 'svc:Starter', 'acme.com' ) ) );
-check( 'hosting landing indexable, My hosting not', db_dr_seo_meta( 'hosting' )['index'] && ! db_dr_seo_meta( 'myhosting' )['index'] );
-$hg = db_dr_ga_items( array( array( 'k' => 'h', 'd' => 'acme.com', 'price' => 47.88 ) ) );
-check( 'GA4 item category for hosting', 'Hosting' === $hg[0]['item_category'] );
+check( 'domain validation drops an unknown line kind', 1 === count( $vl ) && 'acme.com' === $vl[0]['d'] );
+check( 'a stored cart never keeps a line of an unknown kind', 1 === count( db_dr_cart_decode( db_dr_cart_encode( array( array( 'k' => 'h', 'pid' => 11, 'c' => 'annually', 'd' => 'acme.com' ), array( 'd' => 'acme.com', 'y' => 1 ) ), 'k' ), 'k' ) ) );
+$hg = db_dr_ga_items( array( array( 'd' => 'acme.com', 'price' => 14.99 ), array( 'k' => 't', 'd' => 'b.com', 'price' => 9.99 ) ) );
+check( 'GA4 item categories', 'Domain registration' === $hg[0]['item_category'] && 'Domain transfer' === $hg[1]['item_category'] );
 
 // ---- Site-wide wording follows what is on sale.
-$h0 = db_dr_home_seo( array( 'register' => false, 'hosting' => false ) );
-$h1 = db_dr_home_seo( array( 'register' => true, 'hosting' => false ) );
-$h2 = db_dr_home_seo( array( 'register' => true, 'hosting' => true ) );
+$h0 = db_dr_home_seo( array( 'register' => false ) );
+$h1 = db_dr_home_seo( array( 'register' => true ) );
 check( 'premium only: home title left to the existing setup', '' === $h0['title'] && '' === $h0['description'] );
 check( 'registration on: title names new and premium domains, not hosting', false !== stripos( $h1['title'], 'Domain Names' ) && false !== stripos( $h1['title'], 'Premium' ) && false === stripos( $h1['title'] . $h1['description'], 'hosting' ) );
-check( 'hosting on: title and description name hosting', false !== stripos( $h2['title'], 'Hosting' ) && false !== stripos( $h2['description'], 'hosting' ) );
-check( 'home titles fit search results (60-70 chars) and descriptions (<= 160)', strlen( $h1['title'] ) <= 70 && strlen( $h2['title'] ) <= 70 && strlen( $h1['description'] ) <= 160 && strlen( $h2['description'] ) <= 160 );
+check( 'home titles fit search results (60-70 chars) and descriptions (<= 160)', strlen( $h1['title'] ) <= 70 && strlen( $h1['description'] ) <= 160 );
 
 // ---- "Get them all" on the exact-match card.
 $rr = array(
@@ -441,7 +412,7 @@ check( 'transfer line survives the signed cookie, without any code', array( arra
 $tpr = array( '.com' => array( 'register' => array( 1 => 12.99 ), 'renew' => array( 1 => 14.99 ), 'transfer' => array( 1 => 11.5 ), 'addons' => array() ), '.io' => array( 'register' => array( 1 => 40 ), 'renew' => array(), 'transfer' => array(), 'addons' => array() ) );
 list( $tv, $tn ) = db_dr_cart_validate( array( array( 'k' => 't', 'd' => 'acme.com' ), array( 'k' => 't', 'd' => 'acme.io' ), array( 'd' => 'new.com', 'y' => 1, 'p' => 0 ) ), $tpr );
 check( 'transfer priced from the transfer list, extension without transfers removed', 2 === count( $tv ) && 't' === $tv[0]['k'] && 11.5 === $tv[0]['price'] && 1 === $tv[0]['y'] && 1 === count( $tn ) && false !== strpos( $tn[0], 'acme.io' ) );
-$top = db_dr_add_order_params( 7, $tv, array( 'payment_method' => 'stripe' ), array( 'ns1.x.com', 'ns2.x.com' ), array(), '1.2.3.4', array(), array( 'acme.com' => 'C0de!' ) );
+$top = db_dr_add_order_params( 7, $tv, array( 'payment_method' => 'stripe' ), array( 'ns1.x.com', 'ns2.x.com' ), array(), '1.2.3.4', array( 'acme.com' => 'C0de!' ) );
 check( 'AddOrder: transfer with its code, registration unchanged', 'transfer' === $top['domaintype[0]'] && 'C0de!' === $top['eppcode[0]'] && 1 === $top['regperiod[0]'] && 'register' === $top['domaintype[1]'] && ! isset( $top['eppcode[1]'] ) );
 check( 'transfer page indexable with its own title', db_dr_seo_meta( 'transfer' )['index'] && false !== stripos( db_dr_seo_meta( 'transfer' )['title'], 'Transfer' ) && strlen( db_dr_seo_meta( 'transfer' )['title'] ) <= 70 && strlen( db_dr_seo_meta( 'transfer' )['description'] ) <= 160 );
 check( 'GA4 item category for a transfer', 'Domain transfer' === db_dr_ga_items( array( $tv[0] ) )[0]['item_category'] );
@@ -465,27 +436,21 @@ check( 'search intent: a question stays text', 'text' === db_dr_search_intent( '
 check( 'brand guard finds the supplier in addresses and text', 'hostitsmart' === db_dr_brand_leak( 'ns1.HostItSmart.com' ) && 'host it smart' === db_dr_brand_leak( 'Host IT Smart Starter' ) && '' === db_dr_brand_leak( 'ns1.domainbrothers.com' ) );
 check( 'brand scrub replaces the supplier name', 'Domain Brothers Starter' === db_dr_brand_scrub( 'Host IT Smart Starter' ) && 'Free SSL' === db_dr_brand_scrub( 'Free SSL' ) );
 check( 'supplier name servers refused, ours accepted', 1 === count( db_dr_validate_settings( array( 'nameservers' => "ns1.hostitsmart.com\nns2.hostitsmart.com" ), array() )[1] ) && array( 'ns1.domainbrothers.com', 'ns2.domainbrothers.com' ) === db_dr_validate_settings( array( 'nameservers' => "ns1.domainbrothers.com\nns2.domainbrothers.com" ), array() )[0]['nameservers'] );
-$bp = db_dr_products( array( 'products' => array( 'product' => array( array( 'pid' => 3, 'gid' => 5, 'name' => 'Host IT Smart Starter', 'description' => 'Powered by Host IT Smart<br>Free SSL', 'pricing' => array( 'USD' => array( 'monthly' => '3.99', 'msetupfee' => '0.00', 'annually' => '-1.00', 'asetupfee' => '0.00' ) ) ) ) ) ), array( 5 ) );
-check( 'plan names and features from WHMCS never show the supplier', isset( $bp[3] ) && '' === db_dr_brand_leak( $bp[3]['name'] . ' ' . implode( ' ', $bp[3]['features'] ) ) );
 
 // ---- Following a paid order: our own e-mails, each once.
 $dm = array( array( 'domain' => 'new.com', 'status' => 'Active' ), array( 'domain' => 'moved.com', 'status' => 'Pending Transfer' ) );
-$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), array(), $dm, array(), 3600, array() );
+$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), $dm, 3600, array() );
 check( 'order: registration done while the transfer runs', array( 'registered' => array( 'new.com' ) ) === $op['send'] && 'paid' === $op['status'] );
-$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), array(), $dm, array(), 3 * 86400, array( 'registered' ) );
+$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), $dm, 3 * 86400, array( 'registered' ) );
 check( 'order: a transfer is not late after 3 days, and nothing is sent twice', array() === $op['send'] && 'paid' === $op['status'] );
 $dm[1]['status'] = 'Active';
-$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), array(), $dm, array(), 5 * 86400, array( 'registered' ) );
+$op = db_dr_order_progress( array( 'new.com' ), array( 'moved.com' ), $dm, 5 * 86400, array( 'registered' ) );
 check( 'order: transfer completed closes the order', array( 'transferred' => array( 'moved.com' ) ) === $op['send'] && 'active' === $op['status'] );
 $dm[1]['status'] = 'Cancelled';
-$op = db_dr_order_progress( array(), array( 'moved.com' ), array(), $dm, array(), 4 * 86400, array() );
+$op = db_dr_order_progress( array(), array( 'moved.com' ), $dm, 4 * 86400, array() );
 check( 'order: failed transfer e-mailed and flagged', array( 'xfer_failed' => array( 'moved.com' ) ) === $op['send'] && 'paid_issue' === $op['status'] && false !== strpos( $op['problem'], 'moved.com' ) );
-$op = db_dr_order_progress( array( 'slow.com' ), array(), array(), array(), array(), 3 * 86400, array() );
+$op = db_dr_order_progress( array( 'slow.com' ), array(), array(), 3 * 86400, array() );
 check( 'order: registration still waiting after 48 hours', isset( $op['send']['reg_slow'] ) && 'paid_issue' === $op['status'] );
-$op = db_dr_order_progress( array(), array(), array( 'site.com' ), array(), array( array( 'domain' => 'site.com', 'status' => 'Active' ) ), 600, array() );
-check( 'order: hosting ready', array( 'hosting_ready' => array( 'site.com' ) ) === $op['send'] && 'active' === $op['status'] );
-$op = db_dr_order_progress( array(), array(), array( 'site.com' ), array(), array(), 600, array() );
-check( 'order: hosting status unknown yet keeps following', array() === $op['send'] && 'paid' === $op['status'] );
 
 // ---- Account details.
 $cv = db_dr_client_form_values( array( 'client' => array( 'firstname' => 'Ana', 'lastname' => 'Lee', 'email' => 'ana@example.test', 'countrycode' => 'ca', 'phonenumberformatted' => '+1.4165550100', 'tax_id' => '' ) ) );
@@ -536,11 +501,6 @@ check( 'e-mail html: paragraphs, escaped text, lists, line breaks', false !== st
 check( 'e-mail html: https links clickable without the closing full stop', false !== strpos( $th, '<a href="https://x.test/register-a-domain/?view=cart&amp;restore=5">https://x.test/register-a-domain/?view=cart&amp;restore=5</a>.' ) );
 check( 'e-mail html: no link for http or script-looking text', false === strpos( db_dr_text_to_html( 'http://x.test javascript:alert(1)' ), '<a ' ) );
 
-// ---- Website and e-mail move request.
-list( $mf, $me ) = db_dr_migrate_fields( array( 'site' => 'https://www.Acme.com/shop', 'host' => 'GoDaddy', 'what' => array( 'website', 'email', 'bogus' ), 'mailboxes' => '12', 'notes' => "WordPress site\nwith a shop" ) );
-check( 'move request: cleaned fields', array() === $me && 'acme.com' === $mf['Domain'] && 'Website, E-mail' === $mf['Move'] && '12' === $mf['Mailboxes'] && 'GoDaddy' === $mf['Current host'] );
-check( 'move request: domain and a choice are required', 2 === count( db_dr_migrate_fields( array( 'site' => 'not a name' ) )[1] ) );
-check( 'move request: passwords are refused', 1 === count( db_dr_migrate_fields( array( 'site' => 'acme.com', 'what' => array( 'website' ), 'notes' => 'cPanel password: hunter2' ) )[1] ) );
 
 // ---- Sales e-mails: expired names, monthly list, search follow-up, sellers.
 $D = 86400;

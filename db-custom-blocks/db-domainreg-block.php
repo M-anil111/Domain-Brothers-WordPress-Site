@@ -671,7 +671,6 @@ add_action(
 		update_option( 'db_dr_settings', $s, false );
 		// Autoloaded yes/no for pages that only need to know whether registration is live.
 		update_option( 'db_dr_on_flag', db_dr_is_on() ? '1' : '0', true );
-		delete_option( 'db_dr_hosting_flag' );
 		foreach ( $err as $e ) {
 			db_dr_notice( 'error', $e );
 		}

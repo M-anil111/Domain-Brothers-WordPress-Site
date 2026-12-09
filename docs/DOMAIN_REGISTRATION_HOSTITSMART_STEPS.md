@@ -1,5 +1,8 @@
 # Domain Brothers × Host IT Smart: set-up steps
 
+> **Scope change, 8 Dec 2026:** Domain Brothers no longer sells web hosting, VPS, dedicated servers, website builder or e-mail services. Everything below about hosting plans, hosting in the cart, My hosting, control panels, site and e-mail migration and hosting product groups is historical and was removed from the plugin in 3.153.0 and 3.153.1. Only domain registration, renewal, transfer, DNS and WHOIS privacy remain with the supplier.
+
+
 Domain Brothers (domainbrothers.com) will sell domain registrations under its own name, with
 Host IT Smart's WHMCS (manage.hostitsmart.com) and ResellerClub as the backend, following your
 "White-Label Domain Registration: Developer Build Guide". This list covers the one-time tasks

@@ -154,8 +154,7 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 	 * @return string
 	 */
 	function db_dr_url( $view = '', array $args = array() ) {
-		// Hosting has its own page (better for search than ?view=hosting) once it is created.
-		// Transfers likewise, once their page is published.
+		// Transfers, extensions, bulk search and the name generator have their own pages once published.
 		$own = array( 'transfer' => 'db_dr_transfer_page_id', 'extensions' => 'db_dr_extensions_page_id', 'bulk' => 'db_dr_bulk_page_id', 'namegen' => 'db_dr_namegen_page_id' );
 		$hp  = isset( $own[ $view ] ) ? (int) get_option( $own[ $view ] ) : 0;
 		if ( $hp && 'publish' === get_post_status( $hp ) ) {
@@ -183,7 +182,7 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 		$v = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( $_GET['view'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( '' === $v && is_singular() ) {
 			$post = get_post();
-			if ( $post && preg_match( '/\[db_domain_register\s+[^\]]*view=["\']?(hosting|transfer|extensions|bulk|namegen)/', (string) $post->post_content, $m ) ) {
+			if ( $post && preg_match( '/\[db_domain_register\s+[^\]]*view=["\']?(transfer|extensions|bulk|namegen)/', (string) $post->post_content, $m ) ) {
 				$v = $m[1];
 			}
 		}
@@ -233,15 +232,12 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 	}
 
 	/**
-	 * The stored form of one cart line (domain or hosting plan).
+	 * The stored form of one cart line (domain or transfer).
 	 *
 	 * @param array<string,mixed> $l Line.
 	 * @return array<string,mixed>
 	 */
 	function db_dr_cart_line_store( array $l ) {
-		if ( isset( $l['k'] ) && 'h' === $l['k'] ) {
-			return array( 'k' => 'h', 'pid' => (int) $l['pid'], 'c' => (string) $l['c'], 'd' => (string) $l['d'] );
-		}
 		if ( isset( $l['k'] ) && 't' === $l['k'] ) {
 			return array( 'k' => 't', 'd' => (string) $l['d'] ); // never the authorisation code
 		}
@@ -267,7 +263,7 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 	}
 
 	/**
-	 * Domain names registered by a stored checkout (hosting lines left out).
+	 * Domain names registered by a stored checkout (transfers left out).
 	 *
 	 * @param mixed $cart Decoded checkout cart.
 	 * @return string[]
@@ -278,24 +274,6 @@ if ( ! function_exists( 'db_dr_url' ) ) {
 			foreach ( $cart['lines'] as $l ) {
 				if ( is_array( $l ) && empty( $l['k'] ) && ! empty( $l['d'] ) ) {
 					$out[] = (string) $l['d'];
-				}
-			}
-		}
-		return $out;
-	}
-
-	/**
-	 * Hosting plans in a stored checkout, as labels ("Starter hosting for acme.com").
-	 *
-	 * @param mixed $cart Decoded checkout cart.
-	 * @return string[]
-	 */
-	function db_dr_cart_hosting_labels( $cart ) {
-		$out = array();
-		if ( is_array( $cart ) && ! empty( $cart['lines'] ) && is_array( $cart['lines'] ) ) {
-			foreach ( $cart['lines'] as $l ) {
-				if ( is_array( $l ) && isset( $l['k'] ) && 'h' === $l['k'] ) {
-					$out[] = (string) ( $l['name'] ?? 'Hosting' ) . ' hosting' . ( ! empty( $l['d'] ) ? ' for ' . $l['d'] : '' );
 				}
 			}
 		}
@@ -537,21 +515,8 @@ add_action(
 				$years = isset( $in['years'] ) && is_array( $in['years'] ) ? $in['years'] : array();
 				$priv  = isset( $in['privacy'] ) && is_array( $in['privacy'] ) ? $in['privacy'] : array();
 				$rm    = isset( $in['remove'] ) && is_string( $in['remove'] ) ? strtolower( $in['remove'] ) : '';
-				$rmh   = isset( $in['remove_h'] ) && is_string( $in['remove_h'] ) && ctype_digit( $in['remove_h'] ) ? (int) $in['remove_h'] : -1;
-				$hcyc  = isset( $in['hcycle'] ) && is_array( $in['hcycle'] ) ? $in['hcycle'] : array();
 				$out   = array();
 				foreach ( $lines as $i => $l ) {
-					if ( isset( $l['k'] ) && 'h' === $l['k'] ) {
-						if ( $i === $rmh ) {
-							db_dr_flash( 'The hosting plan was removed from your cart.', 'ok' );
-							continue;
-						}
-						if ( isset( $hcyc[ $i ] ) && is_string( $hcyc[ $i ] ) && isset( db_dr_cycles()[ $hcyc[ $i ] ] ) ) {
-							$l['c'] = $hcyc[ $i ];
-						}
-						$out[] = $l;
-						continue;
-					}
 					if ( $l['d'] === $rm ) {
 						continue;
 					}
@@ -611,15 +576,10 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 			return db_dr_url( 'checkout' );
 		}
 		list( $lines, $notes ) = db_dr_cart_validate( db_dr_cart(), $pricing );
-		// Hosting plans from a fresh WHMCS product list, like the domain prices.
-		list( $hlines, $hnotes ) = function_exists( 'db_dr_cart_hosting_lines' ) ? db_dr_cart_hosting_lines( true ) : array( array(), array() );
-		foreach ( array_merge( $notes, $hnotes ) as $n ) {
+		foreach ( $notes as $n ) {
 			db_dr_flash( $n );
 		}
-		if ( $hnotes ) {
-			return db_dr_url( 'cart' ); // the customer must see what changed before paying
-		}
-		if ( ! $lines && ! $hlines ) {
+		if ( ! $lines ) {
 			return db_dr_url( 'cart' );
 		}
 		if ( empty( $in['agree'] ) ) {
@@ -723,21 +683,21 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 					'id'         => $id,
 					'email'      => $email,
 					'client_id'  => (int) $client,
-					'cart'       => wp_json_encode( array( 'lines' => array_merge( $lines, $hlines ), 'ns' => $ns, 'sub' => round( db_dr_cart_subtotal( $lines ) + db_dr_cart_subtotal( $hlines ), 2 ) ) ),
+					'cart'       => wp_json_encode( array( 'lines' => $lines, 'ns' => $ns, 'sub' => round( db_dr_cart_subtotal( $lines ), 2 ) ) ),
 					'status'     => 'creating',
 					'created_at' => $now,
 					'updated_at' => $now,
 				)
 			);
 			$started = time();
-			$r       = db_dr_call( 'AddOrder', db_dr_add_order_params( (int) $client, $lines, $s, $ns, $extra, function_exists( 'db_wl_ip' ) ? db_wl_ip() : '', $hlines, $epp ) );
+			$r       = db_dr_call( 'AddOrder', db_dr_add_order_params( (int) $client, $lines, $s, $ns, $extra, function_exists( 'db_wl_ip' ) ? db_wl_ip() : '', $epp ) );
 			unset( $epp, $epp_in );
 
 			if ( is_wp_error( $r ) && 'db_dr_unknown_outcome' === $r->get_error_code() ) {
 				// Guide 9.4 step 4: find the order before doing anything else.
 				db_dr_update( 'checkouts', array( 'id' => $id ), array( 'status' => 'needs_review', 'last_error' => 'AddOrder outcome unknown.' ) );
 				$o     = db_dr_call( 'GetOrders', array( 'userid' => (int) $client, 'limitnum' => 5 ) );
-				$found = is_wp_error( $o ) ? null : db_dr_match_order( $o, array_values( array_filter( array_merge( wp_list_pluck( $lines, 'd' ), wp_list_pluck( $hlines, 'd' ) ) ) ), $started - 600, $s['whmcs_tz'] );
+				$found = is_wp_error( $o ) ? null : db_dr_match_order( $o, array_values( array_filter( wp_list_pluck( $lines, 'd' ) ) ), $started - 600, $s['whmcs_tz'] );
 				if ( $found ) {
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 					$taken = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}db_dr_checkouts WHERE order_id = %d AND id <> %s", (int) $found['order_id'], $id ) );
@@ -776,10 +736,10 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 				db_dr_update( 'checkouts', array( 'id' => $id ), array( 'total' => $inv['total'], 'balance' => $inv['balance'] ) );
 				// WHMCS is the price authority. If its invoice differs from what the cart showed,
 				// our cached price list is stale: refresh it, tell the customer and log it.
-				if ( abs( $inv['subtotal'] - db_dr_cart_subtotal( $lines ) - db_dr_cart_subtotal( $hlines ) ) > 0.004 ) {
+				if ( abs( $inv['subtotal'] - db_dr_cart_subtotal( $lines ) ) > 0.004 ) {
 					db_dr_get_pricing( true );
 					db_dr_flash( 'Prices were updated since you opened your cart. The amounts below are the current prices.', 'ok' );
-					error_log( 'db-domainreg: invoice ' . (int) $r['invoiceid'] . ' subtotal ' . $inv['subtotal'] . ' differs from cart subtotal ' . ( db_dr_cart_subtotal( $lines ) + db_dr_cart_subtotal( $hlines ) ) . '; price list refreshed' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+					error_log( 'db-domainreg: invoice ' . (int) $r['invoiceid'] . ' subtotal ' . $inv['subtotal'] . ' differs from cart subtotal ' . db_dr_cart_subtotal( $lines ) . '; price list refreshed' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 				}
 			}
 			db_dr_cart_save( array() );
@@ -907,7 +867,6 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 					? 'Names: ' . implode( ', ', $names ) . "\n\nRegistration usually completes within a few minutes. We will e-mail you if anything needs your attention.\n\n"
 					: ( '' !== $what && ! $xfers ? $what . "\n\n" : '' ) )
 				. ( $xfers ? 'Transfers: ' . implode( ', ', $xfers ) . "\n\nA transfer takes up to 5 to 7 days. If your current registrar e-mails you to approve it, approving it finishes it sooner.\n\n" : '' )
-				. ( db_dr_cart_hosting_labels( $cart ) ? implode( "\n", db_dr_cart_hosting_labels( $cart ) ) . "\n\nYour hosting is set up after payment; you will find it in My hosting with a link to its control panel.\n\n" : '' )
 				. "Details:\n" . db_dr_url( 'done', array( 'checkout' => $co['id'] ) );
 			db_dr_mail( $co['email'], 'Payment received: ' . $ref, $body );
 		}
@@ -1010,12 +969,6 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 				return $tv;
 			}
 		}
-		if ( function_exists( 'db_dr_hosting_view' ) ) {
-			$hv = db_dr_hosting_view( $v );
-			if ( null !== $hv ) {
-				return $hv;
-			}
-		}
 		return function_exists( 'db_dr_account_view' ) ? db_dr_account_view( $v ) : null;
 	}
 
@@ -1063,23 +1016,13 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $pricing )->get_error_message() ) . '</p>';
 		}
 		list( $lines, $notes ) = db_dr_cart_validate( db_dr_cart(), $pricing );
-		list( $hlines, $hnotes ) = function_exists( 'db_dr_cart_hosting_lines' ) ? db_dr_cart_hosting_lines() : array( array(), array() );
-		foreach ( array_merge( $notes, $hnotes ) as $n ) {
+		foreach ( $notes as $n ) {
 			$h .= '<p class="dbdr-flash dbdr-flash--error" role="alert">' . esc_html( $n ) . '</p>';
 		}
-		if ( ! $lines && ! $hlines ) {
+		if ( ! $lines ) {
 			return $h . '<div class="dbdr-empty"><p>Your cart is empty.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Search for a domain</a></div>';
 		}
 		$h .= '<div class="dbdr-cols"><form class="dbdr-cart" method="post" action="' . esc_url( db_dr_url( 'cart' ) ) . '">' . db_dr_form_fields( 'update' ) . '<input type="hidden" name="privacy_sent" value="1"><ul class="dbdr-lines">';
-		foreach ( $hlines as $hl ) {
-			$hid = 'dbdr-hc-' . (int) $hl['i'];
-			$h  .= '<li class="dbdr-line dbdr-line--h"><div class="dbdr-line-top"><span class="dbdr-name">' . esc_html( $hl['name'] ) . ' <small>hosting' . ( '' !== $hl['d'] ? ' for ' . esc_html( $hl['d'] ) : '' ) . '</small></span><span class="dbdr-price">' . esc_html( db_dr_money( $hl['price'] ) ) . '</span></div>'
-				. '<div class="dbdr-line-opts"><label for="' . esc_attr( $hid ) . '">Billing</label> <select id="' . esc_attr( $hid ) . '" name="hcycle[' . (int) $hl['i'] . ']" onchange="this.form.submit()">';
-			foreach ( $hl['cycles'] as $c => $p ) {
-				$h .= '<option value="' . esc_attr( $c ) . '"' . selected( $c, $hl['c'], false ) . '>' . esc_html( db_dr_cycles()[ $c ][0] . ' — ' . db_dr_money( $p ) . ( db_dr_cycles()[ $c ][1] > 1 ? ' (' . db_dr_money( $p / db_dr_cycles()[ $c ][1] ) . '/mo)' : '' ) ) . '</option>';
-			}
-			$h .= '</select><span class="dbdr-renew">Renews at the same price</span><button type="submit" class="dbck-rm" name="remove_h" value="' . (int) $hl['i'] . '">' . $trash . '<span class="screen-reader-text">Remove ' . esc_html( $hl['name'] ) . '</span></button></div></li>';
-		}
 		foreach ( $lines as $l ) {
 			$d = $l['d'];
 			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
@@ -1112,13 +1055,10 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		}
 		$h .= '</ul><noscript><button type="submit" class="dbdr-btn dbdr-btn--ghost">Update cart</button></noscript>'
 			. '<p class="dbdr-more"><a href="' . esc_url( db_dr_url() ) . '">Search for another domain</a></p></form>';
-		$sub   = round( db_dr_cart_subtotal( $lines ) + db_dr_cart_subtotal( $hlines ), 2 );
+		$sub   = round( db_dr_cart_subtotal( $lines ), 2 );
 		$rows  = array();
 		if ( $lines ) {
 			$rows[] = array( count( $lines ) . ' domain' . ( 1 === count( $lines ) ? '' : 's' ), db_dr_money( db_dr_cart_subtotal( $lines ) ) );
-		}
-		if ( $hlines ) {
-			$rows[] = array( count( $hlines ) . ' hosting plan' . ( 1 === count( $hlines ) ? '' : 's' ), db_dr_money( db_dr_cart_subtotal( $hlines ) ) );
 		}
 		$rows[] = array( 'Taxes', 'Calculated at review' );
 		$email = db_dr_customer_email();
@@ -1134,9 +1074,6 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		$reg_lines = array_values( array_filter( $lines, function ( $l ) { return empty( $l['k'] ); } ) );
 		if ( $reg_lines && function_exists( 'db_dr_bundle_html' ) ) {
 			$h .= db_dr_bundle_html( $reg_lines, $pricing );
-		}
-		if ( $lines && ! $hlines && function_exists( 'db_dr_hosting_upsell_html' ) ) {
-			$h .= db_dr_hosting_upsell_html( $lines[0]['d'] );
 		}
 		return $h;
 	}
@@ -1156,8 +1093,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			return db_dr_steps_html( 'checkout' ) . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $pricing )->get_error_message() ) . '</p>';
 		}
 		list( $lines, ) = db_dr_cart_validate( db_dr_cart(), $pricing );
-		list( $hlines, ) = function_exists( 'db_dr_cart_hosting_lines' ) ? db_dr_cart_hosting_lines() : array( array(), array() );
-		if ( ! $lines && ! $hlines ) {
+		if ( ! $lines ) {
 			return db_dr_steps_html( 'cart' ) . '<div class="dbdr-empty"><p>Your cart is empty.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Search for a domain</a></div>';
 		}
 		$s      = db_dr_settings();
@@ -1236,11 +1172,8 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 			}
 			$rows[] = array( $l['d'] . ' (' . $l['y'] . ' yr' . ( 1 === (int) $l['y'] ? '' : 's' ) . ( $l['p'] ? ', privacy' : '' ) . ')', db_dr_money( $l['price'] ) );
 		}
-		foreach ( $hlines as $hl ) {
-			$rows[] = array( $hl['name'] . ' hosting (' . strtolower( db_dr_cycles()[ $hl['c'] ][0] ) . ')', db_dr_money( $hl['price'] ) );
-		}
 		$rows[] = array( 'Taxes', 'Calculated next' );
-		$h     .= db_dr_summary_html( $rows, db_dr_money( db_dr_cart_subtotal( $lines ) + db_dr_cart_subtotal( $hlines ) ), '<a class="dbdr-link" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Edit cart</a>' ) . '</div>';
+		$h     .= db_dr_summary_html( $rows, db_dr_money( db_dr_cart_subtotal( $lines ) ), '<a class="dbdr-link" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Edit cart</a>' ) . '</div>';
 		return $h;
 	}
 
@@ -1448,7 +1381,7 @@ if ( ! function_exists( 'db_dr_view' ) ) {
 		}
 		$cart  = json_decode( (string) $co['cart'], true );
 		$xfers = db_dr_cart_transfer_names( $cart );
-		$names = array_merge( db_dr_cart_reg_names( $cart ), array_map( function ( $n ) { return $n . ' (transfer)'; }, $xfers ), db_dr_cart_hosting_labels( $cart ) );
+		$names = array_merge( db_dr_cart_reg_names( $cart ), array_map( function ( $n ) { return $n . ' (transfer)'; }, $xfers ) );
 		$what  = is_array( $cart ) && ! empty( $cart['what'] ) ? (string) $cart['what'] : '';
 		$list  = '<ul class="dbdr-done-list">';
 		foreach ( $names ? $names : array( $what ) as $n ) {

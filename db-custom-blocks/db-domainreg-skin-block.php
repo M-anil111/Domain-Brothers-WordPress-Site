@@ -113,7 +113,7 @@ if ( ! function_exists( 'db_dr_bundle_html' ) ) {
 if ( ! function_exists( 'db_dr_view_customize' ) ) {
 	/**
 	 * "Customize your domain": the step between the results and the cart. The term
-	 * and privacy protection for each new name, hosting when it is on sale, then
+	 * and privacy protection for each new name, then
 	 * Continue to cart. The form uses the cart's own update action.
 	 *
 	 * @param string|null $html Earlier answer.
@@ -131,7 +131,7 @@ if ( ! function_exists( 'db_dr_view_customize' ) ) {
 		}
 		$reg = array_values( array_filter( $lines, function ( $l ) { return empty( $l['k'] ); } ) );
 		if ( ! $reg ) {
-			// Nothing to choose (empty cart, or transfers and hosting only): straight to the cart.
+			// Nothing to choose (empty cart, or transfers only): straight to the cart.
 			return '<p class="dbdr-help">Nothing to customize.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url( 'cart' ) ) . '">Go to your cart</a>';
 		}
 		$h = db_dr_flash_html() . '<p class="dbcz-added"><span aria-hidden="true">&#10003;</span> Added to cart</p><p class="dbcz-kind">Domain registration</p>'
@@ -155,9 +155,6 @@ if ( ! function_exists( 'db_dr_view_customize' ) ) {
 		$h .= '<div class="dbcz-inc"><strong>Included with every domain</strong><ul><li>Name server and contact management in My domains</li><li>Transfer lock against unwanted transfers</li><li>Renewal reminders by e-mail before the name expires</li></ul></div>'
 			. '<button type="submit" class="dbdr-btn dbcz-go">Continue to cart</button></form>';
 		$h .= db_dr_bundle_html( $reg );
-		if ( function_exists( 'db_dr_hosting_upsell_html' ) ) {
-			$h .= db_dr_hosting_upsell_html( $reg[0]['d'] );
-		}
 		return $h;
 	}
 }

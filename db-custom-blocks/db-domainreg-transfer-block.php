@@ -9,7 +9,7 @@
  * extension (WHMCS transfer price list), it is registered, it is unlocked, and it
  * is older than 60 days (registration and last transfer), read from the
  * registry's public RDAP record. Names that pass, or that could not be checked,
- * go in the same cart as registrations and hosting. The authorisation code is
+ * go in the same cart as registrations. The authorisation code is
  * asked for at checkout and sent to WHMCS with AddOrder (domaintype=transfer);
  * it is never stored here. Progress then shows in My domains ("Transfer in
  * progress", from WHMCS).

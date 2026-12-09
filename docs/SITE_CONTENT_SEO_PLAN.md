@@ -1,5 +1,8 @@
 # Site content and SEO: premium domains, new domains and hosting
 
+> **Scope change, 8 Dec 2026:** Domain Brothers no longer sells web hosting, VPS, dedicated servers, website builder or e-mail services. Everything below about hosting plans, hosting in the cart, My hosting, control panels, site and e-mail migration and hosting product groups is historical and was removed from the plugin in 3.153.0 and 3.153.1. Only domain registration, renewal, transfer, DNS and WHOIS privacy remain with the supplier.
+
+
 Written 2026-12-05. Domain Brothers is moving from a premium domain marketplace to three things:
 premium domains (live), new domain registrations (built, off until Host IT Smart's keys are in)
 and web hosting (built, off until Host IT Smart adds the hosting API access). Structure follows

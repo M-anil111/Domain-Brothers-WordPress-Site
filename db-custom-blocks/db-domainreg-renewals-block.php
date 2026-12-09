@@ -290,30 +290,6 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 	}
 
 	/**
-	 * Names of the customer's active hosting services (only while hosting is set up).
-	 *
-	 * @param int $cid Client.
-	 * @return string[]|null Null when WHMCS could not be read.
-	 */
-	function db_dr_active_service_names( $cid ) {
-		$s = db_dr_settings();
-		if ( empty( $s['hosting_gids'] ) || ! function_exists( 'db_dr_services' ) ) {
-			return array();
-		}
-		$r = db_dr_call( 'GetClientsProducts', array( 'clientid' => (int) $cid, 'limitnum' => 100 ) );
-		if ( is_wp_error( $r ) ) {
-			return null;
-		}
-		$out = array();
-		foreach ( db_dr_services( $r ) as $x ) {
-			if ( $x['userid'] === (int) $cid && 'Active' === $x['status'] && '' !== $x['name'] ) {
-				$out[] = $x['name'];
-			}
-		}
-		return array_values( array_unique( $out ) );
-	}
-
-	/**
 	 * Update one renewal row.
 	 *
 	 * @param int                 $iid Invoice.
@@ -370,10 +346,6 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 				$unpaid[ $oid ] = array( 'id' => $oid, 'userid' => $cid, 'duedate' => (string) ( $g['duedate'] ?? '' ) );
 			}
 		}
-		$svc     = db_dr_active_service_names( $cid );
-		if ( null === $svc ) {
-			return; // hosting is set up but WHMCS could not list the services: next run
-		}
 		$mode    = function_exists( 'db_stripe_mode' ) && 'live' === db_stripe_mode() ? 'live' : 'test';
 		$autopay = ! empty( $c['autopay'] ) && '' !== $c['stripe_pm'] && '' !== $c['stripe_cus'] && $c['stripe_mode'] === $mode;
 
@@ -390,7 +362,7 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 					continue;
 				}
 				$due   = db_dr_whmcs_ts( $i['duedate'], $tz );
-				$names = db_dr_invoice_renewal_names( $inv, $svc );
+				$names = db_dr_invoice_renewal_names( $inv );
 				$base  = array(
 					'invoice_id'   => $iid,
 					'email'        => $c['email'],
@@ -402,7 +374,7 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 				);
 				// Not a pure renewal (a new order the customer has not paid, or an invoice with
 				// other lines), or long overdue: never charged or chased from here.
-				$skip = ! db_dr_invoice_is_renewal( $inv, $svc ) || $inv['balance'] <= 0 ? 'skipped' : ( $due > 0 && $due < $now - 30 * DAY_IN_SECONDS ? 'stale' : '' );
+				$skip = ! db_dr_invoice_is_renewal( $inv ) || $inv['balance'] <= 0 ? 'skipped' : ( $due > 0 && $due < $now - 30 * DAY_IN_SECONDS ? 'stale' : '' );
 				if ( '' !== $skip ) {
 					$wpdb->insert( $t, array_merge( $base, array( 'status' => $skip ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 					continue;
@@ -486,8 +458,8 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 	function db_dr_renewal_notice( array $c, array $names, $amount, $when, $pay ) {
 		db_dr_mail(
 			$c['email'],
-			'Renewal on ' . gmdate( 'j M', $when ) . ': ' . ( $names ? db_dr_names_label( $names )[0] : 'your domain' ),
-			'We will renew ' . implode( ', ', db_dr_names_label( $names ) ) . ' and charge ' . db_dr_money( $amount ) . ' to your ' . ( '' !== $c['stripe_card'] ? $c['stripe_card'] : 'saved card' ) . ' on or after ' . gmdate( 'j F Y', $when ) . ".\n\n"
+			'Renewal on ' . gmdate( 'j M', $when ) . ': ' . ( $names ? $names[0] : 'your domain' ),
+			'We will renew ' . implode( ', ', $names ) . ' and charge ' . db_dr_money( $amount ) . ' to your ' . ( '' !== $c['stripe_card'] ? $c['stripe_card'] : 'saved card' ) . ' on or after ' . gmdate( 'j F Y', $when ) . ".\n\n"
 			. "Nothing to do if that is right.\n\nPay now, or see the invoice:\n" . $pay . "\n\nDo not want to renew, or want to stop automatic payments? Change it in My domains before that date:\n" . db_dr_url( 'domains' )
 		);
 	}
@@ -534,7 +506,7 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 		$now   = time();
 		$due   = (int) $row['due_ts'];
 		$fresh = db_dr_client_row( $c['email'] );
-		$co    = db_dr_invoice_checkout( $c['email'], (int) $c['client_id'], $iid, 'Renewal ' . implode( ', ', db_dr_names_label( $names ) ) );
+		$co    = db_dr_invoice_checkout( $c['email'], (int) $c['client_id'], $iid, 'Renewal ' . implode( ', ', $names ) );
 
 		// An earlier run was interrupted after it asked Stripe to charge: look before charging again.
 		if ( 'charging' === $row['status'] && $fresh && '' !== $fresh['stripe_cus'] ) {
@@ -557,11 +529,7 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 		if ( is_wp_error( $inv ) ) {
 			return; // WHMCS unavailable: next run
 		}
-		$svc = db_dr_active_service_names( (int) $c['client_id'] );
-		if ( null === $svc ) {
-			return;
-		}
-		if ( 'Unpaid' !== $inv['status'] || $inv['balance'] <= 0 || ! db_dr_invoice_is_renewal( $inv, $svc ) ) {
+		if ( 'Unpaid' !== $inv['status'] || $inv['balance'] <= 0 || ! db_dr_invoice_is_renewal( $inv ) ) {
 			db_dr_renewal_set( $iid, array( 'status' => 'closed' ) );
 			return;
 		}
@@ -585,9 +553,6 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 			if ( $dom['userid'] === (int) $c['client_id'] && in_array( $dom['status'], array( 'Active', 'Grace' ), true ) ) {
 				$ok[] = $dom['domain'];
 			}
-		}
-		foreach ( $svc as $sv ) {
-			$ok[] = 'svc:' . $sv;
 		}
 		if ( ! $names || array_diff( $names, $ok ) ) {
 			db_dr_renewal_set( $iid, array( 'status' => 'remind', 'reminded' => db_dr_stages_passed( $due, $now, db_dr_invoice_reminder_days() ), 'last_error' => 'A name on the invoice is not active; not charged.' ) );
@@ -661,10 +626,10 @@ if ( ! function_exists( 'db_dr_renewals_run' ) ) {
 		if ( $attempt < 2 ) {
 			$again = $now + 3 * DAY_IN_SECONDS;
 			db_dr_renewal_set( $iid, array( 'status' => 'failed_card', 'attempts' => $attempt, 'charge_after' => $again, 'last_error' => $why ) );
-			db_dr_mail( $c['email'], 'We could not charge your card for ' . ( $names ? db_dr_names_label( $names )[0] : 'your renewal' ), 'The renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', db_dr_names_label( $names ) ) . " did not go through.\n\nPay with another card:\n" . $pay . "\n\nWe will try your saved card once more on " . gmdate( 'j F Y', $again ) . '.' );
+			db_dr_mail( $c['email'], 'We could not charge your card for ' . ( $names ? $names[0] : 'your renewal' ), 'The renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', $names ) . " did not go through.\n\nPay with another card:\n" . $pay . "\n\nWe will try your saved card once more on " . gmdate( 'j F Y', $again ) . '.' );
 		} else {
 			db_dr_renewal_set( $iid, array( 'status' => 'remind', 'attempts' => $attempt, 'reminded' => db_dr_stages_passed( $due, $now, db_dr_invoice_reminder_days() ), 'last_error' => $why ) );
-			db_dr_mail( $c['email'], 'Action needed: renew ' . ( $names ? db_dr_names_label( $names )[0] : 'your domain' ), 'We tried your saved card twice and the renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', db_dr_names_label( $names ) ) . " did not go through. The name will expire unless the invoice is paid.\n\nPay the renewal:\n" . $pay );
+			db_dr_mail( $c['email'], 'Action needed: renew ' . ( $names ? $names[0] : 'your domain' ), 'We tried your saved card twice and the renewal payment of ' . db_dr_money( $cents / 100 ) . ' for ' . implode( ', ', $names ) . " did not go through. The name will expire unless the invoice is paid.\n\nPay the renewal:\n" . $pay );
 		}
 	}
 }
@@ -698,7 +663,7 @@ if ( ! function_exists( 'db_dr_admin_renewals_section' ) ) {
 		echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>Invoice</th><th>Customer</th><th>Names</th><th>Amount</th><th>Due (UTC)</th><th>Status</th><th>Charge on or after</th><th>Last error</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$names = json_decode( (string) $r['names'], true );
-			echo '<tr><td>' . (int) $r['invoice_id'] . '</td><td>' . esc_html( $r['email'] ) . '</td><td>' . esc_html( is_array( $names ) ? implode( ', ', db_dr_names_label( $names ) ) : '' ) . '</td><td>' . esc_html( db_dr_money( (int) $r['amount_cents'] / 100 ) ) . '</td><td>' . esc_html( $r['due_ts'] ? gmdate( 'Y-m-d', (int) $r['due_ts'] ) : '—' ) . '</td><td>' . esc_html( $labels[ $r['status'] ] ?? $r['status'] ) . '</td><td>' . esc_html( in_array( $r['status'], array( 'noticed', 'failed_card' ), true ) ? gmdate( 'Y-m-d H:i', (int) $r['charge_after'] ) : '—' ) . '</td><td>' . esc_html( $r['last_error'] ) . '</td></tr>';
+			echo '<tr><td>' . (int) $r['invoice_id'] . '</td><td>' . esc_html( $r['email'] ) . '</td><td>' . esc_html( is_array( $names ) ? implode( ', ', $names ) : '' ) . '</td><td>' . esc_html( db_dr_money( (int) $r['amount_cents'] / 100 ) ) . '</td><td>' . esc_html( $r['due_ts'] ? gmdate( 'Y-m-d', (int) $r['due_ts'] ) : '—' ) . '</td><td>' . esc_html( $labels[ $r['status'] ] ?? $r['status'] ) . '</td><td>' . esc_html( in_array( $r['status'], array( 'noticed', 'failed_card' ), true ) ? gmdate( 'Y-m-d H:i', (int) $r['charge_after'] ) : '—' ) . '</td><td>' . esc_html( $r['last_error'] ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
 	}

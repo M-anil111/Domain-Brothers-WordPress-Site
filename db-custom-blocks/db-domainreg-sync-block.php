@@ -161,19 +161,11 @@ if ( ! function_exists( 'db_dr_sync_note' ) ) {
 		$done = 0;
 		$bad  = 0;
 		$seen = array();
-		$svc  = array();
-		$host = function_exists( 'db_dr_hosting_on' ) && db_dr_hosting_on();
 		foreach ( $rows as $co ) {
 			$cart  = json_decode( (string) $co['cart'], true );
 			$reg   = db_dr_cart_reg_names( $cart );
 			$xfer  = function_exists( 'db_dr_cart_transfer_names' ) ? db_dr_cart_transfer_names( $cart ) : array();
-			$hdoms = array();
-			foreach ( ( is_array( $cart ) && ! empty( $cart['lines'] ) && is_array( $cart['lines'] ) ? $cart['lines'] : array() ) as $l ) {
-				if ( is_array( $l ) && isset( $l['k'] ) && 'h' === $l['k'] && ! empty( $l['d'] ) ) {
-					$hdoms[] = (string) $l['d'];
-				}
-			}
-			if ( ! $reg && ! $xfer && ! $hdoms ) {
+			if ( ! $reg && ! $xfer ) {
 				// A renewal or invoice payment: nothing to follow.
 				db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'active' ) );
 				continue;
@@ -186,19 +178,15 @@ if ( ! function_exists( 'db_dr_sync_note' ) ) {
 			if ( ( $reg || $xfer ) && null === $seen[ $cid ] ) {
 				continue; // WHMCS did not answer: try again in five minutes
 			}
-			if ( $hdoms && $host && ! array_key_exists( $cid, $svc ) ) {
-				$r           = db_dr_call( 'GetClientsProducts', array( 'clientid' => $cid ) );
-				$svc[ $cid ] = is_wp_error( $r ) ? array() : array_values( array_filter( db_dr_services( $r ), function ( $x ) use ( $cid ) { return $x['userid'] === $cid; } ) );
-			}
 			$sent = is_array( $cart ) && ! empty( $cart['sent'] ) && is_array( $cart['sent'] ) ? $cart['sent'] : array();
 			// Age from when we first saw the payment: saving our notes moves updated_at.
 			$paid = is_array( $cart ) && ! empty( $cart['paid_ts'] ) ? (int) $cart['paid_ts'] : (int) strtotime( $co['updated_at'] . ' UTC' );
-			$p    = db_dr_order_progress( $reg, $xfer, $hdoms, ( $reg || $xfer ) ? $seen[ $cid ] : array(), ( $hdoms && $host ) ? $svc[ $cid ] : array(), time() - $paid, $sent );
+			$p    = db_dr_order_progress( $reg, $xfer, ( $reg || $xfer ) ? $seen[ $cid ] : array(), time() - $paid, $sent );
 			foreach ( $p['send'] as $key => $names ) {
 				list( $subject, $body ) = db_dr_order_mail( $key, $names, (int) $co['order_id'] );
 				db_dr_mail( $co['email'], $subject, $body );
 				$sent[] = $key;
-				if ( in_array( $key, array( 'reg_problem', 'reg_slow', 'xfer_failed', 'xfer_slow', 'hosting_slow' ), true ) ) {
+				if ( in_array( $key, array( 'reg_problem', 'reg_slow', 'xfer_failed', 'xfer_slow' ), true ) ) {
 					db_dr_alert( 'Order ' . (int) $co['order_id'] . ' needs attention (' . $key . '): ' . implode( ', ', $names ) . '. Check it in WHMCS, then complete it or refund the customer.' );
 				}
 			}
@@ -389,10 +377,6 @@ if ( ! function_exists( 'db_dr_order_mail' ) ) {
 				return array( 'Your transfer of ' . $list . ' did not complete', 'The transfer of ' . $list . " did not complete. The usual reasons are a wrong authorisation code, a transfer lock still on at the current registrar, or the current registrar refusing the transfer.\n\nOur team has been told and will e-mail you about the next step. If the transfer cannot go ahead, you will be refunded for " . ( $one ? 'it' : 'those names' ) . '.' );
 			case 'xfer_slow':
 				return array( 'An update on your transfer of ' . $list, 'The transfer of ' . $list . " is taking longer than usual. If your current registrar sent you an e-mail to approve the transfer, approving it finishes the transfer.\n\nOur team is checking it and will e-mail you." );
-			case 'hosting_ready':
-				return array( 'Your hosting is ready', 'Your hosting for ' . $list . " is set up and ready.\n\nOpen My hosting to reach your control panel:\n" . db_dr_url( 'myhosting' ) . "\n\nNeed your control panel log-in details? Reply to this e-mail and we will send them." );
-			case 'hosting_slow':
-				return array( 'An update on your hosting order ' . (int) $order_id, 'Setting up your hosting for ' . $list . " is taking longer than usual. Our team is looking at it now and will e-mail you." );
 			case 'reg_problem':
 			case 'reg_slow':
 			default:

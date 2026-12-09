@@ -96,3 +96,7 @@ Method: crawl of 179 pages (all audited pages, the Help Center hub, its 15 categ
 Lighthouse mobile after the fixes: home 91, search 95, hosting 96, tools 95, help 94, category 97, about 95, e-mail 97 (performance); accessibility 100 on all but none below 96 earlier; best practices 82 everywhere (one Cloudflare bot-detection script uses a deprecated API; not our code).
 
 **Owner decision, not changed:** the sold list and the site map list `hostitsmart.com` and `hostitsmart.in` as sold domains. They are real sold names, but they put the supplier's brand on a public page. Say if you want them hidden from the public lists.
+
+## 8 Dec 2026: hosting and e-mail removed (3.153.0, 3.153.1)
+
+Removed: hosting, VPS, dedicated, website builder, Google Workspace and Microsoft 365 pages, header Hosting menu, hosting Help Center categories, four request forms, the hosting and maintenance service page, hosting in the cart, My hosting and the website-move request. Kept: `/ssl-certificates/` (staging showcase only) and the shared design helpers. Old addresses answer 301 (`db-removed-services-block.php`). Page count: 14 catalog pages fewer; the SSL page remains.

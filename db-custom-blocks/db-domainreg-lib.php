@@ -1104,12 +1104,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				}
 				continue;
 			}
-			if ( is_array( $l ) && isset( $l['k'] ) && 'h' === $l['k'] ) {
-				$d = isset( $l['d'] ) && is_string( $l['d'] ) && preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $l['d'] ) ? $l['d'] : '';
-				if ( isset( $l['pid'], $l['c'] ) && (int) $l['pid'] > 0 && isset( db_dr_cycles()[ (string) $l['c'] ] ) ) {
-					$out[] = array( 'k' => 'h', 'pid' => (int) $l['pid'], 'c' => (string) $l['c'], 'd' => $d );
-				}
-				continue;
+			if ( is_array( $l ) && isset( $l['k'] ) ) {
+				continue; // a line kind this site no longer sells (an old hosting line) is dropped
 			}
 			if ( is_array( $l ) && isset( $l['d'] ) && is_string( $l['d'] ) && preg_match( '/^[a-z0-9\-]{1,63}(\.[a-z0-9\-]{2,63}){1,2}$/', $l['d'] ) ) {
 				$out[] = array( 'd' => $l['d'], 'y' => max( 1, min( 10, (int) ( $l['y'] ?? 1 ) ) ), 'p' => empty( $l['p'] ) ? 0 : 1 );
@@ -1342,46 +1338,6 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			$lines[] = '; No public records were found for this name.';
 		}
 		return implode( "\n", array_merge( $lines, array_values( $rows ) ) ) . "\n";
-	}
-
-	/**
-	 * A "move my website and e-mail" request, validated. No passwords are ever asked
-	 * for here; text that looks like one is refused so it is not stored or e-mailed.
-	 *
-	 * @param array<string,mixed> $in Form input.
-	 * @return array{0:array<string,string>,1:string[]} [fields, errors]
-	 */
-	function db_dr_migrate_fields( array $in ) {
-		$text = function ( $k, $max ) use ( $in ) {
-			$v = isset( $in[ $k ] ) && is_scalar( $in[ $k ] ) ? (string) $in[ $k ] : '';
-			$v = preg_replace( '/[^\P{C}\n]+/u', '', $v );
-			return mb_substr( trim( (string) $v ), 0, $max );
-		};
-		$dom  = db_dr_parse_name_list( $text( 'site', 120 ), 1 );
-		$what = array();
-		foreach ( array( 'website' => 'Website', 'email' => 'E-mail', 'dns' => 'DNS records' ) as $k => $label ) {
-			if ( ! empty( $in['what'] ) && is_array( $in['what'] ) && in_array( $k, $in['what'], true ) ) {
-				$what[] = $label;
-			}
-		}
-		$f    = array(
-			'Domain'       => $dom['names'] ? $dom['names'][0] : '',
-			'Current host' => preg_replace( '/\s+/', ' ', $text( 'host', 80 ) ),
-			'Move'         => implode( ', ', $what ),
-			'Mailboxes'    => (string) max( 0, min( 500, (int) ( $in['mailboxes'] ?? 0 ) ) ),
-			'Notes'        => $text( 'notes', 1000 ),
-		);
-		$err  = array();
-		if ( '' === $f['Domain'] ) {
-			$err[] = 'Enter the domain of the website to move, for example yourbrand.com.';
-		}
-		if ( ! $what ) {
-			$err[] = 'Choose what to move: the website, e-mail or DNS records.';
-		}
-		if ( preg_match( '/pass(word|wd)?\s*[:=]|\bpwd\s*[:=]|\blogin\s*[:=]/i', $f['Notes'] . ' ' . $f['Current host'] ) ) {
-			$err[] = 'Please do not send passwords or log-in details in this form. We will ask for access through a secure link.';
-		}
-		return array( $f, $err );
 	}
 
 	/**
@@ -1621,8 +1577,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$out   = array();
 		$notes = array();
 		foreach ( $lines as $l ) {
-			if ( isset( $l['k'] ) && 'h' === $l['k'] ) {
-				continue; // hosting lines are checked by db_dr_cart_hosting()
+			if ( isset( $l['k'] ) && 't' !== $l['k'] ) {
+				continue; // unknown line kind
 			}
 			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
 				// A transfer adds one year at the transfer price.
@@ -1759,7 +1715,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param string                           $ip        Customer IP.
 	 * @return array<string,mixed>
 	 */
-	function db_dr_add_order_params( $client_id, array $lines, array $s, array $ns, array $extra, $ip, array $hosting = array(), array $epp = array() ) {
+	function db_dr_add_order_params( $client_id, array $lines, array $s, array $ns, array $extra, $ip, array $epp = array() ) {
 		$p = array(
 			'clientid'       => (int) $client_id,
 			'paymentmethod'  => (string) $s['payment_method'],
@@ -1767,17 +1723,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'noemail'        => 1,
 			'noinvoiceemail' => 1,
 		);
-		// Hosting plans first (pid, billing cycle, the domain the plan is for), then the
-		// registrations, each with its own index. VERIFY the mixed order on the test WHMCS.
-		$n = 0;
-		foreach ( array_values( $hosting ) as $hl ) {
-			$p[ "pid[$n]" ]          = (int) $hl['pid'];
-			$p[ "billingcycle[$n]" ] = (string) $hl['c'];
-			$p[ "domain[$n]" ]       = (string) $hl['d'];
-			$n++;
-		}
 		foreach ( array_values( $lines ) as $j => $l ) {
-			$i                          = $n + $j;
+			$i                          = $j;
 			$p[ "domain[$i]" ]          = $l['d'];
 			if ( isset( $l['k'] ) && 't' === $l['k'] ) {
 				// Transfer in (guide 9.5): WHMCS starts it when the invoice is paid.
@@ -2392,39 +2339,19 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param array<string,mixed> $inv db_dr_invoice() result.
 	 * @return bool
 	 */
-	function db_dr_invoice_is_renewal( array $inv, array $services = array() ) {
+	function db_dr_invoice_is_renewal( array $inv ) {
 		if ( empty( $inv['items'] ) ) {
 			return false;
 		}
 		foreach ( $inv['items'] as $it ) {
-			// Every line must be a domain renewal or one of the customer's own active
-			// services: a late fee, an add-on or any other line makes it an invoice a
-			// person has to look at.
+			// Every line must be a domain renewal: a late fee, an add-on or any other line
+			// makes it an invoice a person has to look at.
 			$d = (string) $it['description'];
-			if ( ! preg_match( '/^\s*Domain Renewal\s*-\s*[a-z0-9.\-]+/i', $d ) && '' === db_dr_service_of_line( $d, $services ) ) {
+			if ( ! preg_match( '/^\s*Domain Renewal\s*-\s*[a-z0-9.\-]+/i', $d ) ) {
 				return false;
 			}
 		}
 		return true;
-	}
-
-	/**
-	 * Which of the customer's services an invoice line is for ('' when none):
-	 * WHMCS writes "Plan name - example.com (01/01/2027 - 31/12/2027)".
-	 *
-	 * @param string   $desc     Line description.
-	 * @param string[] $services Names of the customer's active services.
-	 * @return string
-	 */
-	function db_dr_service_of_line( $desc, array $services ) {
-		$desc = ltrim( (string) $desc );
-		foreach ( $services as $name ) {
-			$name = trim( (string) $name );
-			if ( '' !== $name && 0 === stripos( $desc, $name ) && preg_match( '/^\s*(-|\(|$)/', substr( $desc, strlen( $name ) ) ) ) {
-				return $name;
-			}
-		}
-		return '';
 	}
 
 	/**
@@ -2433,13 +2360,11 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param array<string,mixed> $inv db_dr_invoice() result.
 	 * @return string[]
 	 */
-	function db_dr_invoice_renewal_names( array $inv, array $services = array() ) {
+	function db_dr_invoice_renewal_names( array $inv ) {
 		$out = array();
 		foreach ( $inv['items'] as $it ) {
 			if ( preg_match( '/^\s*Domain Renewal\s*-\s*([a-z0-9.\-]+)/i', (string) $it['description'], $m ) ) {
 				$out[] = strtolower( $m[1] );
-			} elseif ( '' !== db_dr_service_of_line( (string) $it['description'], $services ) ) {
-				$out[] = 'svc:' . db_dr_service_of_line( (string) $it['description'], $services ); // a hosting plan
 			}
 		}
 		return array_values( array_unique( $out ) );
@@ -2652,22 +2577,20 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
-	 * What to do next for a paid order: registrations, transfers and hosting plans
+	 * What to do next for a paid order: registrations and transfers
 	 * are followed until each is active or needs a person. Each customer e-mail is
 	 * sent once (keys in $sent). WHMCS e-mails are off, so these are the only ones.
 	 *
 	 * @param string[]                       $reg      Names registered.
 	 * @param string[]                       $xfer     Names transferred in.
-	 * @param string[]                       $hdomains Domains of the hosting plans ordered.
 	 * @param array<int,array<string,mixed>> $domains  Client's domains (domain, status).
-	 * @param array<int,array<string,mixed>> $services Client's hosting (domain, status); empty when unknown.
 	 * @param int                            $age      Seconds since payment.
 	 * @param string[]                       $sent     E-mail keys already sent.
 	 * @return array{send:array<string,string[]>,status:string,problem:string}
-	 *   send keys: registered | reg_problem | reg_slow | transferred | xfer_failed | xfer_slow | hosting_ready | hosting_slow
+	 *   send keys: registered | reg_problem | reg_slow | transferred | xfer_failed | xfer_slow
 	 *   status: paid (keep following) | active | paid_issue
 	 */
-	function db_dr_order_progress( array $reg, array $xfer, array $hdomains, array $domains, array $services, $age, array $sent ) {
+	function db_dr_order_progress( array $reg, array $xfer, array $domains, $age, array $sent ) {
 		$by = array();
 		foreach ( $domains as $d ) {
 			$by[ strtolower( (string) $d['domain'] ) ] = (string) $d['status'];
@@ -2714,35 +2637,6 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		};
 		$group( $reg, 'registered', 'reg_problem', 'reg_slow', 2 * 86400 );
 		$group( $xfer, 'transferred', 'xfer_failed', 'xfer_slow', 9 * 86400 );
-		if ( $hdomains ) {
-			if ( ! $services ) {
-				$open = $open || (int) $age <= 2 * 86400;
-			} else {
-				$hs = array();
-				foreach ( $services as $sv ) {
-					$hs[ strtolower( (string) $sv['domain'] ) ] = (string) $sv['status'];
-				}
-				$ready = array();
-				$wait  = array();
-				foreach ( $hdomains as $hd ) {
-					if ( 'Active' === ( $hs[ strtolower( $hd ) ] ?? '' ) ) {
-						$ready[] = $hd;
-					} else {
-						$wait[] = $hd;
-					}
-				}
-				if ( $wait && (int) $age > 2 * 86400 ) {
-					$issues[] = 'hosting_slow: ' . implode( ', ', $wait );
-					if ( ! in_array( 'hosting_slow', $sent, true ) ) {
-						$send['hosting_slow'] = $wait;
-					}
-				} elseif ( $wait ) {
-					$open = true;
-				} elseif ( ! in_array( 'hosting_ready', $sent, true ) ) {
-					$send['hosting_ready'] = $ready;
-				}
-			}
-		}
 		$status = $open ? 'paid' : ( $issues ? 'paid_issue' : 'active' );
 		return array( 'send' => $send, 'status' => $status, 'problem' => implode( '; ', $issues ) );
 	}
@@ -2796,7 +2690,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	/**
 	 * Page title and description for each view of the registration page.
 	 *
-	 * @param string $view '' | cart | checkout | pay | done | domains | domain | invoices | invoice | hosting | myhosting.
+	 * @param string $view '' | cart | checkout | pay | done | domains | domain | invoices | invoice.
 	 * @param string $q    Search text (search view).
 	 * @return array{title:string,description:string,index:bool}
 	 */
@@ -2812,15 +2706,10 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'domain'    => 'Manage domain',
 			'invoices'  => 'Invoices',
 			'invoice'   => 'Invoice',
-			'myhosting' => 'My hosting',
 			'account'   => 'Account details',
-			'migrate'   => 'Move your website and e-mail',
 		);
 		if ( isset( $map[ $view ] ) ) {
 			return array( 'title' => $map[ $view ] . $brand, 'description' => '', 'index' => false );
-		}
-		if ( 'hosting' === $view ) {
-			return array( 'title' => 'Web Hosting Plans' . $brand, 'description' => 'Web hosting plans with clear monthly and yearly prices. Add hosting to the same order as your domain.', 'index' => true );
 		}
 		$pages = array(
 			'extensions' => array( 'Domain Extensions and Prices: .com, .ca, .io and More', 'Every domain extension we sell, with first-year, renewal and transfer prices in US dollars. Find your name on .com, .ca, .io, .co and more.' ),
@@ -2908,8 +2797,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		foreach ( array_values( $lines ) as $i => $l ) {
 			$out[] = array(
 				'item_id'       => (string) $l['d'],
-				'item_name'     => isset( $l['k'] ) && 'h' === $l['k'] && ! empty( $l['name'] ) ? (string) $l['name'] . ' hosting' : (string) $l['d'],
-				'item_category' => isset( $l['k'] ) && 'h' === $l['k'] ? 'Hosting' : ( isset( $l['k'] ) && 't' === $l['k'] ? 'Domain transfer' : 'Domain registration' ),
+				'item_name'     => (string) $l['d'],
+				'item_category' => isset( $l['k'] ) && 't' === $l['k'] ? 'Domain transfer' : 'Domain registration',
 				'item_variant'  => isset( $l['tld'] ) ? (string) $l['tld'] : '',
 				'price'         => round( (float) ( $l['price'] ?? 0 ), 2 ),
 				'quantity'      => 1,
@@ -2938,183 +2827,13 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		return '(function(){' . $push . '})();';
 	}
 
-	/* ------------------------------------------------ Hosting plans */
-
-	/**
-	 * Billing cycles WHMCS can price, with our labels and length in months.
-	 *
-	 * @return array<string,array{0:string,1:int}>
-	 */
-	function db_dr_cycles() {
-		return array(
-			'monthly'      => array( 'Monthly', 1 ),
-			'quarterly'    => array( 'Every 3 months', 3 ),
-			'semiannually' => array( 'Every 6 months', 6 ),
-			'annually'     => array( 'Yearly', 12 ),
-			'biennially'   => array( 'Every 2 years', 24 ),
-			'triennially'  => array( 'Every 3 years', 36 ),
-		);
-	}
-
-	/**
-	 * Hosting plans from a GetProducts response, priced in USD only.
-	 *
-	 * @param array<string,mixed> $data Response.
-	 * @param int[]               $gids Product groups to keep (empty = all).
-	 * @return array<int,array{pid:int,gid:int,name:string,features:string[],cycles:array<string,float>}>
-	 */
-	function db_dr_products( array $data, array $gids = array() ) {
-		$out  = array();
-		$list = isset( $data['products']['product'] ) && is_array( $data['products']['product'] ) ? $data['products']['product'] : array();
-		foreach ( $list as $p ) {
-			if ( ! is_array( $p ) || empty( $p['pid'] ) || empty( $p['name'] ) ) {
-				continue;
-			}
-			if ( $gids && ! in_array( (int) ( $p['gid'] ?? 0 ), $gids, true ) ) {
-				continue;
-			}
-			$usd    = isset( $p['pricing']['USD'] ) && is_array( $p['pricing']['USD'] ) ? $p['pricing']['USD'] : array();
-			$cycles = array();
-			foreach ( array_keys( db_dr_cycles() ) as $c ) {
-				// WHMCS uses -1 for "not offered". A set-up fee means the first payment is
-				// higher than the price shown, so such a cycle is not offered here.
-				$fee = isset( $usd[ substr( $c, 0, 1 ) . 'setupfee' ] ) ? (float) $usd[ substr( $c, 0, 1 ) . 'setupfee' ] : 0.0;
-				if ( isset( $usd[ $c ] ) && is_numeric( $usd[ $c ] ) && (float) $usd[ $c ] > 0 && $fee <= 0 ) {
-					$cycles[ $c ] = round( (float) $usd[ $c ], 2 );
-				}
-			}
-			if ( ! $cycles ) {
-				continue; // no USD price: cannot be sold
-			}
-			$features = array();
-			foreach ( preg_split( '/<br\s*\/?>|\r?\n|<\/li>/i', (string) ( $p['description'] ?? '' ) ) as $line ) {
-				$line = trim( html_entity_decode( strip_tags( $line ), ENT_QUOTES, 'UTF-8' ) );
-				if ( '' !== $line && count( $features ) < 12 ) {
-					$features[] = mb_substr( db_dr_brand_scrub( $line ), 0, 120 );
-				}
-			}
-			$out[ (int) $p['pid'] ] = array(
-				'pid'      => (int) $p['pid'],
-				'gid'      => (int) ( $p['gid'] ?? 0 ),
-				'name'     => trim( db_dr_brand_scrub( strip_tags( (string) $p['name'] ) ) ),
-				'features' => $features,
-				'cycles'   => $cycles,
-			);
-		}
-		return $out;
-	}
-
-	/**
-	 * Lowest price per month of a plan, for "from $X/mo".
-	 *
-	 * @param array<string,float> $cycles Cycle => price.
-	 * @return float
-	 */
-	function db_dr_per_month( array $cycles ) {
-		$best = 0.0;
-		foreach ( $cycles as $c => $price ) {
-			$m = (float) $price / max( 1, db_dr_cycles()[ $c ][1] );
-			if ( 0.0 === $best || $m < $best ) {
-				$best = $m;
-			}
-		}
-		return round( $best, 2 );
-	}
-
-	/**
-	 * Hosting lines of the cart, checked against the plans WHMCS offers now.
-	 *
-	 * @param array<int,array<string,mixed>> $lines    Raw cart lines.
-	 * @param array<int,array<string,mixed>> $products From db_dr_products().
-	 * @return array{0:array<int,array<string,mixed>>,1:string[]} [lines with name and price, notes]
-	 */
-	function db_dr_cart_hosting( array $lines, array $products ) {
-		$out   = array();
-		$notes = array();
-		foreach ( $lines as $i => $l ) {
-			if ( ! isset( $l['k'] ) || 'h' !== $l['k'] ) {
-				continue;
-			}
-			$p = isset( $products[ (int) $l['pid'] ] ) ? $products[ (int) $l['pid'] ] : null;
-			if ( ! $p ) {
-				$notes[] = 'A hosting plan in your cart is no longer offered and was removed.';
-				continue;
-			}
-			$c = (string) $l['c'];
-			if ( ! isset( $p['cycles'][ $c ] ) ) {
-				$keys    = array_keys( $p['cycles'] );
-				$c       = $keys[0];
-				$notes[] = $p['name'] . ': that billing period is not offered, so it is set to ' . strtolower( db_dr_cycles()[ $c ][0] ) . '.';
-			}
-			$out[] = array(
-				'k'      => 'h',
-				'i'      => (int) $i,
-				'pid'    => $p['pid'],
-				'c'      => $c,
-				'd'      => (string) $l['d'],
-				'name'   => $p['name'],
-				'price'  => (float) $p['cycles'][ $c ],
-				'cycles' => $p['cycles'],
-			);
-		}
-		return array( $out, $notes );
-	}
-
-	/**
-	 * The customer's hosting services from a GetClientsProducts response.
-	 *
-	 * @param array<string,mixed> $data Response.
-	 * @return array<int,array<string,mixed>>
-	 */
-	function db_dr_services( array $data ) {
-		$out  = array();
-		$list = isset( $data['products']['product'] ) && is_array( $data['products']['product'] ) ? $data['products']['product'] : array();
-		foreach ( $list as $p ) {
-			if ( is_array( $p ) && ! empty( $p['id'] ) ) {
-				$out[] = array(
-					'id'      => (int) $p['id'],
-					'userid'  => (int) ( $p['clientid'] ?? 0 ),
-					'pid'     => (int) ( $p['pid'] ?? 0 ),
-					'name'    => trim( strip_tags( (string) ( $p['name'] ?? ( $p['translated_name'] ?? '' ) ) ) ),
-					'domain'  => strtolower( (string) ( $p['domain'] ?? '' ) ),
-					'status'  => (string) ( $p['status'] ?? '' ),
-					'nextdue' => (string) ( $p['nextduedate'] ?? '' ),
-					'amount'  => round( (float) ( $p['recurringamount'] ?? 0 ), 2 ),
-					'cycle'   => strtolower( str_replace( array( '-', ' ' ), '', (string) ( $p['billingcycle'] ?? '' ) ) ),
-				);
-			}
-		}
-		return $out;
-	}
-
-	/**
-	 * Names for e-mails and pages: hosting services ("svc:Plan") read as "Plan hosting".
-	 *
-	 * @param string[] $names Names.
-	 * @return string[]
-	 */
-	function db_dr_names_label( array $names ) {
-		return array_map(
-			function ( $n ) {
-				return 0 === strpos( (string) $n, 'svc:' ) ? substr( (string) $n, 4 ) . ' hosting' : (string) $n;
-			},
-			$names
-		);
-	}
-
 	/**
 	 * Home page title and description for what is on sale (premium is always on).
 	 *
-	 * @param array{register:bool,hosting:bool} $sc Scope.
+	 * @param array{register:bool} $sc Scope.
 	 * @return array{title:string,description:string}
 	 */
 	function db_dr_home_seo( array $sc ) {
-		if ( ! empty( $sc['hosting'] ) ) {
-			return array(
-				'title'       => 'Domain Names, Premium Domains and Web Hosting | Domain Brothers',
-				'description' => 'Register a new domain, buy a premium domain with a payment plan, and add web hosting in one checkout. Clear prices and renewals, secure payment, real brokers.',
-			);
-		}
 		if ( ! empty( $sc['register'] ) ) {
 			return array(
 				'title'       => 'Domain Names and Premium Domains for Sale | Domain Brothers',
@@ -3399,10 +3118,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'domain'     => 'Manage domain',
 			'invoices'   => 'Invoices',
 			'invoice'    => 'Invoice',
-			'myhosting'  => 'My hosting',
 			'account'    => 'Account details',
-			'migrate'    => 'Move your website and e-mail',
-			'hosting'    => 'Web hosting',
 			'transfer'   => 'Transfer your domain',
 			'extensions' => 'Domain extensions and prices',
 			'bulk'       => 'Bulk domain search',
