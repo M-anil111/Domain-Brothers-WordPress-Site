@@ -705,6 +705,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				'currency'      => (int) $s['currency_id'],
 				'noemail'       => 1,
 				'clientip'      => (string) $ip,
+				'taxexempt'     => 1, // Domain Brothers is the seller and charges no tax (supplier architecture, section 4). Verify on 8.4.1.
 			)
 		);
 	}
@@ -2327,6 +2328,24 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			),
 			'',
 		);
+	}
+
+	/**
+	 * Circuit breaker for WHMCS calls (supplier architecture sections 19 and 20): after 5 timeouts in
+	 * a row the calls pause for 60 seconds, so a slow WHMCS is not hammered and customers are not made
+	 * to wait. Any answer from WHMCS resets the count.
+	 *
+	 * @param int  $count     Consecutive timeouts so far.
+	 * @param bool $timed_out Whether the call that just ended got no answer.
+	 * @param int  $limit     Timeouts that open the breaker.
+	 * @return array{0:int,1:bool} [new count, open now]
+	 */
+	function db_dr_breaker_next( $count, $timed_out, $limit = 5 ) {
+		if ( ! $timed_out ) {
+			return array( 0, false );
+		}
+		$n = (int) $count + 1;
+		return array( $n >= (int) $limit ? 0 : $n, $n >= (int) $limit );
 	}
 
 	/**

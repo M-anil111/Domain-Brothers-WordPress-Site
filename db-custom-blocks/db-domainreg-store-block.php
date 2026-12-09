@@ -396,7 +396,7 @@ if ( ! function_exists( 'db_dr_get_pricing' ) ) {
 					$st           = is_wp_error( $r ) ? 'unknown' : db_dr_whois_status( $r );
 					$status[ $d ] = $st;
 					if ( 'unknown' !== $st ) {
-						set_transient( 'db_dr_whois_' . md5( $d ), $st, 2 * MINUTE_IN_SECONDS );
+						set_transient( 'db_dr_whois_' . md5( $d ), $st, MINUTE_IN_SECONDS ); // 60 seconds (supplier architecture, section 5); checkout never reads this cache
 					}
 				}
 			}

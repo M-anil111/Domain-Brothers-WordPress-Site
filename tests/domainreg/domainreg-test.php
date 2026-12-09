@@ -627,5 +627,10 @@ check( 'webhook: an unknown type, missing ID, bad JSON and an oversize body are 
 check( 'webhook: ids are whole non-negative numbers, never text', is_int( db_dr_wh_parse( str_replace( '2201', '"1; DROP TABLE x"', $body ), $eid )[0]['client_id'] ) && 0 === db_dr_wh_parse( str_replace( '2201', '"-7"', $body ), $eid )[0]['client_id'] );
 check( 'webhook: every type of the contract is known and routed', 14 === count( db_dr_wh_event_types() ) && 'orders' === db_dr_wh_event_types()['domain.registered'] && 'ticket' === db_dr_wh_event_types()['ticket.reply.admin'] && 'client' === db_dr_wh_event_types()['client.updated'] );
 
+// ---- 9 Dec 2026: tax exempt client, circuit breaker (supplier architecture sections 4, 19, 20)
+check( 'new WHMCS clients are created tax exempt', 1 === $ac['taxexempt'] );
+check( 'breaker: counts timeouts in a row, opens on the fifth, restarts at zero', array( 1, false ) === db_dr_breaker_next( 0, true ) && array( 4, false ) === db_dr_breaker_next( 3, true ) && array( 0, true ) === db_dr_breaker_next( 4, true ) );
+check( 'breaker: any answer from WHMCS resets the count', array( 0, false ) === db_dr_breaker_next( 4, false ) );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

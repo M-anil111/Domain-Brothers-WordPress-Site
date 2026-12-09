@@ -209,6 +209,10 @@ if ( ! function_exists( 'db_dr_call' ) ) {
 			return new WP_Error( 'db_dr_config', 'The ' . $env . ' API identifier and secret are not saved.' );
 		}
 
+		// Paused after repeated timeouts: nothing is sent, so nothing can have happened in WHMCS.
+		if ( false !== get_transient( 'db_dr_breaker_open' ) ) {
+			return new WP_Error( 'db_dr_network', 'Calls to WHMCS are paused for a minute after repeated timeouts.' );
+		}
 		$is_write = ! db_dr_may_retry( $action );
 		$lock     = '';
 		if ( $is_write ) {
@@ -244,6 +248,12 @@ if ( ! function_exists( 'db_dr_call' ) ) {
 			}
 		}
 		$ms = (int) round( ( microtime( true ) - $started ) * 1000 );
+		list( $brk_n, $brk_open ) = db_dr_breaker_next( (int) get_transient( 'db_dr_breaker_n' ), is_wp_error( $res ) );
+		set_transient( 'db_dr_breaker_n', $brk_n, 10 * MINUTE_IN_SECONDS );
+		if ( $brk_open ) {
+			set_transient( 'db_dr_breaker_open', 1, MINUTE_IN_SECONDS );
+			db_dr_alert( 'WHMCS did not answer 5 times in a row. Calls are paused for a minute and will resume by themselves.' );
+		}
 
 		if ( is_wp_error( $res ) ) {
 			$msg = db_dr_scrub_text( $res->get_error_message(), array( $id, $secret ) );
