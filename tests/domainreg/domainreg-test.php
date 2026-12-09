@@ -590,5 +590,32 @@ check( 'webhook IP list: a bad address is refused', array() === $ips2 && '' !== 
 list( $sv ) = db_dr_validate_settings( array( 'accept_order_f' => '1', 'webhook_ips' => '198.51.100.7' ), db_dr_default_settings() );
 check( 'settings: unchecked AcceptOrder box turns it off, IP saved', false === $sv['accept_order'] && '198.51.100.7' === $sv['webhook_ips'] );
 
+// ---- 9 Dec 2026: signed WHMCS events (supplier architecture, section 17)
+$sec  = 'test-secret-0123456789abcdef-current';
+$old  = 'test-secret-0123456789abcdef-previous';
+$now  = 1796800000;
+$body = '{"event_id":"7f3c2b9e-0b1d-4e1a-9a52-1c2f6d0f8e11","type":"invoice.created","occurred_at":"2026-12-09T06:00:12Z","attempt":1,"whmcs":{"client_id":2201,"invoice_id":9871}}';
+$sig  = hash_hmac( 'sha256', $now . '.' . $body, $sec );
+check( 'webhook: signature is HMAC-SHA256 of timestamp.body in lower-case hex', $sig === db_dr_wh_signature( $sec, (string) $now, $body ) && 64 === strlen( $sig ) && $sig === strtolower( $sig ) );
+check( 'webhook: a valid request passes', '' === db_dr_wh_verify( array( $sec ), (string) $now, $sig, $body, $now ) );
+check( 'webhook: upper-case hex is accepted', '' === db_dr_wh_verify( array( $sec ), (string) $now, strtoupper( $sig ), $body, $now ) );
+check( 'webhook: the previous secret is accepted during rotation', '' === db_dr_wh_verify( array( $sec, $old ), (string) $now, hash_hmac( 'sha256', $now . '.' . $body, $old ), $body, $now ) );
+check( 'webhook: a wrong secret is refused', 'bad_signature' === db_dr_wh_verify( array( $sec ), (string) $now, hash_hmac( 'sha256', $now . '.' . $body, 'another-secret-0123456789' ), $body, $now ) );
+check( 'webhook: a changed body is refused', 'bad_signature' === db_dr_wh_verify( array( $sec ), (string) $now, $sig, str_replace( '9871', '9872', $body ), $now ) );
+check( 'webhook: a changed timestamp is refused', 'bad_signature' === db_dr_wh_verify( array( $sec ), (string) ( $now + 1 ), $sig, $body, $now + 1 ) );
+check( 'webhook: 5 minutes old is fine, 301 seconds is stale (replay)', '' === db_dr_wh_verify( array( $sec ), (string) $now, $sig, $body, $now + 300 ) && 'stale' === db_dr_wh_verify( array( $sec ), (string) $now, $sig, $body, $now + 301 ) && 'stale' === db_dr_wh_verify( array( $sec ), (string) $now, $sig, $body, $now - 301 ) );
+check( 'webhook: no secret configured refuses everything', 'no_secret' === db_dr_wh_verify( array(), (string) $now, $sig, $body, $now ) );
+check( 'webhook: a bad timestamp is refused', 'bad_timestamp' === db_dr_wh_verify( array( $sec ), 'abc', $sig, $body, $now ) && 'bad_timestamp' === db_dr_wh_verify( array( $sec ), '', $sig, $body, $now ) && 'bad_timestamp' === db_dr_wh_verify( array( $sec ), '-5', $sig, $body, $now ) );
+check( 'webhook: an empty or garbage signature is refused', 'bad_signature' === db_dr_wh_verify( array( $sec ), (string) $now, '', $body, $now ) && 'bad_signature' === db_dr_wh_verify( array( $sec ), (string) $now, 'zz', $body, $now ) );
+check( 'webhook: only the allowed server address passes', db_dr_wh_ip_allowed( '203.0.113.9', '203.0.113.9, 198.51.100.7' ) && db_dr_wh_ip_allowed( '198.51.100.7', '203.0.113.9, 198.51.100.7' ) && ! db_dr_wh_ip_allowed( '203.0.113.10', '203.0.113.9' ) && db_dr_wh_ip_allowed( '2001:db8:0:0:0:0:0:1', '2001:db8::1' ) );
+check( 'webhook: an empty allow-list or a bad address refuses', ! db_dr_wh_ip_allowed( '203.0.113.9', '' ) && ! db_dr_wh_ip_allowed( 'not-an-ip', '203.0.113.9' ) && ! db_dr_wh_ip_allowed( '', '203.0.113.9' ) );
+$eid = '7f3c2b9e-0b1d-4e1a-9a52-1c2f6d0f8e11';
+list( $ev, $pe ) = db_dr_wh_parse( $body, $eid );
+check( 'webhook: a good body is read', is_array( $ev ) && '' === $pe && 'invoice.created' === $ev['type'] && 'renewals' === $ev['kind'] && 2201 === $ev['client_id'] && 9871 === $ev['invoice_id'] && $eid === $ev['event_id'] );
+check( 'webhook: the event ID header must match the body', null === db_dr_wh_parse( $body, '00000000-0000-4000-8000-000000000000' )[0] && 'event_id_mismatch' === db_dr_wh_parse( $body, '00000000-0000-4000-8000-000000000000' )[1] );
+check( 'webhook: an unknown type, missing ID, bad JSON and an oversize body are refused', 'unknown_type' === db_dr_wh_parse( str_replace( 'invoice.created', 'client.deleted', $body ), $eid )[1] && 'bad_event_id' === db_dr_wh_parse( '{"type":"invoice.created"}', $eid )[1] && 'bad_event_id' === db_dr_wh_parse( 'not json', $eid )[1] && 'bad_event_id' === db_dr_wh_parse( str_replace( $eid, 'not-a-uuid', $body ), 'not-a-uuid' )[1] && 'too_large' === db_dr_wh_parse( str_repeat( 'a', 70000 ), $eid )[1] );
+check( 'webhook: ids are whole non-negative numbers, never text', is_int( db_dr_wh_parse( str_replace( '2201', '"1; DROP TABLE x"', $body ), $eid )[0]['client_id'] ) && 0 === db_dr_wh_parse( str_replace( '2201', '"-7"', $body ), $eid )[0]['client_id'] );
+check( 'webhook: every type of the contract is known and routed', 14 === count( db_dr_wh_event_types() ) && 'orders' === db_dr_wh_event_types()['domain.registered'] && 'ticket' === db_dr_wh_event_types()['ticket.reply.admin'] && 'client' === db_dr_wh_event_types()['client.updated'] );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

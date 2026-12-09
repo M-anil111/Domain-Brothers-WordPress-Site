@@ -43,6 +43,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-landing-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-sync-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-sync-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-hooks-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-hooks-block.php';
+}
 if ( is_readable( __DIR__ . '/db-domainreg-seo-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-seo-block.php';
 }

@@ -2177,6 +2177,147 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * Event types the WHMCS side may send (supplier architecture, section 17) and what each one
+	 * makes us refresh. The body only ever carries identifiers: we always read the current state
+	 * from WHMCS, so a late, repeated or forged event cannot change our data.
+	 *
+	 * @return array<string,string> event type => renewals | orders | client | ticket
+	 */
+	function db_dr_wh_event_types() {
+		return array(
+			'client.updated'             => 'client',
+			'invoice.created'            => 'renewals',
+			'invoice.paid'               => 'renewals',
+			'invoice.cancelled'          => 'renewals',
+			'invoice.unpaid'             => 'renewals',
+			'invoice.refunded'           => 'renewals',
+			'domain.registered'          => 'orders',
+			'domain.registration_failed' => 'orders',
+			'domain.renewed'             => 'renewals',
+			'domain.renewal_failed'      => 'renewals',
+			'domain.updated'             => 'orders',
+			'ticket.created'             => 'ticket',
+			'ticket.reply.admin'         => 'ticket',
+			'ticket.status_changed'      => 'ticket',
+		);
+	}
+
+	/**
+	 * Signing secrets: the current one and, while a change is under way, the previous one.
+	 * They live in wp-config.php constants only, never in the database.
+	 *
+	 * @return string[]
+	 */
+	function db_dr_wh_secrets() {
+		$out = array();
+		foreach ( array( 'DB_WHMCS_WEBHOOK_SECRET', 'DB_WHMCS_WEBHOOK_SECRET_PREV' ) as $c ) {
+			if ( defined( $c ) && strlen( (string) constant( $c ) ) >= 16 ) {
+				$out[] = (string) constant( $c );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Lower-case hex HMAC-SHA256 of "timestamp.body".
+	 *
+	 * @param string $secret Secret.
+	 * @param string $ts     Header X-DB-Timestamp.
+	 * @param string $body   Raw request body.
+	 * @return string
+	 */
+	function db_dr_wh_signature( $secret, $ts, $body ) {
+		return hash_hmac( 'sha256', (string) $ts . '.' . (string) $body, (string) $secret );
+	}
+
+	/**
+	 * Check the timestamp and signature of a webhook request.
+	 *
+	 * @param string[] $secrets Accepted secrets (current, previous).
+	 * @param string   $ts      X-DB-Timestamp (Unix seconds).
+	 * @param string   $sig     X-DB-Signature.
+	 * @param string   $body    Raw body.
+	 * @param int      $now     Current Unix time.
+	 * @param int      $window  Allowed clock difference in seconds.
+	 * @return string '' when valid, otherwise no_secret | bad_timestamp | stale | bad_signature
+	 */
+	function db_dr_wh_verify( array $secrets, $ts, $sig, $body, $now, $window = 300 ) {
+		if ( ! $secrets ) {
+			return 'no_secret';
+		}
+		if ( ! is_string( $ts ) || ! ctype_digit( $ts ) || strlen( $ts ) > 12 ) {
+			return 'bad_timestamp';
+		}
+		if ( abs( (int) $now - (int) $ts ) > (int) $window ) {
+			return 'stale';
+		}
+		$sig = strtolower( trim( (string) $sig ) );
+		foreach ( $secrets as $secret ) {
+			if ( hash_equals( db_dr_wh_signature( $secret, $ts, $body ), $sig ) ) {
+				return '';
+			}
+		}
+		return 'bad_signature';
+	}
+
+	/**
+	 * Whether a request comes from the WHMCS server. An empty list refuses everything.
+	 *
+	 * @param string $ip   Remote address.
+	 * @param string $list Comma separated allowed addresses (settings).
+	 * @return bool
+	 */
+	function db_dr_wh_ip_allowed( $ip, $list ) {
+		list( $ips ) = db_dr_parse_ip_list( $list );
+		if ( ! $ips || false === filter_var( (string) $ip, FILTER_VALIDATE_IP ) ) {
+			return false;
+		}
+		$packed = inet_pton( (string) $ip );
+		foreach ( $ips as $a ) {
+			if ( inet_pton( $a ) === $packed ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Read a webhook body.
+	 *
+	 * @param string $body     Raw JSON.
+	 * @param string $event_id Header X-DB-Event-Id (must equal the body).
+	 * @return array{0:array<string,mixed>|null,1:string} [event, error]
+	 */
+	function db_dr_wh_parse( $body, $event_id ) {
+		if ( strlen( (string) $body ) > 65536 ) {
+			return array( null, 'too_large' );
+		}
+		$e = json_decode( (string) $body, true );
+		if ( ! is_array( $e ) || empty( $e['event_id'] ) || ! is_string( $e['event_id'] ) || 1 !== preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $e['event_id'] ) ) {
+			return array( null, 'bad_event_id' );
+		}
+		if ( 0 !== strcasecmp( (string) $event_id, $e['event_id'] ) ) {
+			return array( null, 'event_id_mismatch' );
+		}
+		if ( empty( $e['type'] ) || ! is_string( $e['type'] ) || ! isset( db_dr_wh_event_types()[ $e['type'] ] ) ) {
+			return array( null, 'unknown_type' );
+		}
+		$w = isset( $e['whmcs'] ) && is_array( $e['whmcs'] ) ? $e['whmcs'] : array();
+		return array(
+			array(
+				'event_id'   => strtolower( $e['event_id'] ),
+				'type'       => $e['type'],
+				'kind'       => db_dr_wh_event_types()[ $e['type'] ],
+				'client_id'  => isset( $w['client_id'] ) ? max( 0, (int) $w['client_id'] ) : 0,
+				'invoice_id' => isset( $w['invoice_id'] ) ? max( 0, (int) $w['invoice_id'] ) : 0,
+				'domain_id'  => isset( $w['domain_id'] ) ? max( 0, (int) $w['domain_id'] ) : 0,
+				'ticket_id'  => isset( $w['ticket_id'] ) ? max( 0, (int) $w['ticket_id'] ) : 0,
+			),
+			'',
+		);
+	}
+
+	/**
 	 * AcceptOrder parameters (supplier architecture section 7, step 4): start the registration
 	 * of an order whose invoice is already paid. No e-mail from WHMCS (we send our own).
 	 *
