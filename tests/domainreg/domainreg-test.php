@@ -19,7 +19,7 @@ if ( ! function_exists( 'is_wp_error' ) ) {
 function check( $n, $ok ) { global $pass, $fail; if ( $ok ) { $pass++; echo "PASS $n\n"; } else { $fail++; echo "FAIL $n\n"; } }
 
 // Command lists from the build guide.
-check( 'exactly 25 allowed commands', 25 === count( db_dr_allowed_commands() ) && 25 === count( array_unique( db_dr_allowed_commands() ) ) );
+check( 'exactly 31 allowed commands (25 + six ticket commands)', 31 === count( db_dr_allowed_commands() ) && 31 === count( array_unique( db_dr_allowed_commands() ) ) );
 check( 'never-retry commands are all allowed commands', ! array_diff( db_dr_never_retry_commands(), db_dr_allowed_commands() ) );
 check( 'no forbidden command is allowed', ! array_intersect( db_dr_forbidden_commands(), db_dr_allowed_commands() ) );
 check( 'payments and orders are never retried', ! db_dr_may_retry( 'AddInvoicePayment' ) && ! db_dr_may_retry( 'AddOrder' ) && ! db_dr_may_retry( 'AddClient' ) && ! db_dr_may_retry( 'DomainRequestEPP' ) );
@@ -631,6 +631,39 @@ check( 'webhook: every type of the contract is known and routed', 14 === count( 
 check( 'new WHMCS clients are created tax exempt', 1 === $ac['taxexempt'] );
 check( 'breaker: counts timeouts in a row, opens on the fifth, restarts at zero', array( 1, false ) === db_dr_breaker_next( 0, true ) && array( 4, false ) === db_dr_breaker_next( 3, true ) && array( 0, true ) === db_dr_breaker_next( 4, true ) );
 check( 'breaker: any answer from WHMCS resets the count', array( 0, false ) === db_dr_breaker_next( 4, false ) );
+
+// ---- 9 Dec 2026: support tickets (supplier architecture, section 13)
+check( 'ticket commands: writes are sent once and never repeated, reads may repeat', ! db_dr_may_retry( 'OpenTicket' ) && ! db_dr_may_retry( 'AddTicketReply' ) && ! db_dr_may_retry( 'UpdateTicket' ) && db_dr_may_retry( 'GetTicket' ) && db_dr_may_retry( 'GetTickets' ) && db_dr_may_retry( 'GetSupportDepartments' ) );
+$dp = db_dr_parse_depts( "domains: 3: Domains and DNS\nbilling:4\nBad Key: 5\nzero: 0\nletters: abc\n  general : 1 : General <b>questions</b>" );
+check( 'departments: key, WHMCS id and label are read; bad lines are dropped', array( 'domains', 'billing', 'general' ) === array_keys( $dp ) && 3 === $dp['domains']['id'] && 'Domains and DNS' === $dp['domains']['label'] && 'Billing' === $dp['billing']['label'] && false === strpos( $dp['general']['label'], '<' ) );
+check( 'departments: an empty setting offers none', array() === db_dr_parse_depts( '' ) );
+check( 'priority: Normal is Medium, others keep their name, anything else is Medium', 'Medium' === db_dr_ticket_priority( 'Normal' ) && 'Low' === db_dr_ticket_priority( 'Low' ) && 'High' === db_dr_ticket_priority( 'High' ) && 'Medium' === db_dr_ticket_priority( 'Urgent' ) );
+check( 'status labels', 'Awaiting support' === db_dr_ticket_status_label( 'Customer-Reply' ) && 'Closed' === db_dr_ticket_status_label( 'Closed' ) && 'In progress' === db_dr_ticket_status_label( 'In Progress' ) && 'Open' === db_dr_ticket_status_label( 'Some custom status' ) );
+check( 'reference', 'DBT-000123' === db_dr_ticket_ref( 123 ) && 'DBT-000001' === db_dr_ticket_ref( 0 ) );
+list( $tf, $te ) = db_dr_ticket_validate( array( 'dept' => 'domains', 'subject' => "  Name <b>server</b>\n change ", 'message' => "Please help me\r\nchange my name servers.\x01", 'priority' => 'High' ), $dp );
+check( 'ticket form: tags and control characters removed, lines kept', ! $te && 'Name server change' === $tf['subject'] && "Please help me\nchange my name servers." === $tf['message'] && 'High' === $tf['priority'] );
+list( , $te2 ) = db_dr_ticket_validate( array( 'dept' => 'secret', 'subject' => 'Hi', 'message' => 'short' ), $dp );
+check( 'ticket form: unknown department, short subject and short message are refused', 3 === count( $te2 ) );
+list( $tf3 ) = db_dr_ticket_validate( array( 'dept' => 'billing', 'subject' => 'A subject here', 'message' => 'A long enough message', 'priority' => 'Urgent' ), $dp );
+check( 'ticket form: an unknown priority becomes Normal', 'Normal' === $tf3['priority'] );
+$op = db_dr_ticket_open_params( 2201, 3, $tf, 'DBT-000123' );
+check( 'OpenTicket: client, department, Medium/High priority, no WHMCS e-mail, reference on the last line', 2201 === $op['clientid'] && 3 === $op['deptid'] && 'High' === $op['priority'] && 1 === $op['noemail'] && "\n\nReference: DBT-000123" === substr( $op["message"], -23 ) );
+$rp = db_dr_ticket_reply_params( '77', '2201', 'Thanks' );
+check( 'AddTicketReply: ids and message, and NO noemail (support must be told)', 77 === $rp['ticketid'] && 2201 === $rp['clientid'] && ! array_key_exists( 'noemail', $rp ) );
+check( 'UpdateTicket close', array( 'ticketid' => 9, 'status' => 'Closed' ) === db_dr_ticket_close_params( 9 ) );
+$lst = db_dr_tickets( array( 'tickets' => array( 'ticket' => array( array( 'id' => '41', 'tid' => 'ABC-123', 'userid' => '2201', 'deptid' => '3', 'subject' => 'Name servers', 'status' => 'Answered', 'priority' => 'High', 'date' => '2026-12-09 10:00:00', 'lastreply' => '2026-12-09 12:00:00' ), array( 'noid' => 1 ), 'junk' ) ) ) );
+check( 'GetTickets is read into clean rows', 1 === count( $lst ) && 41 === $lst[0]['id'] && 2201 === $lst[0]['userid'] && 'Answered' === $lst[0]['status'] );
+$det = db_dr_ticket_detail( array( 'ticketid' => '41', 'userid' => '2201', 'subject' => 'Name servers', 'status' => 'Answered', 'replies' => array( 'reply' => array(
+	array( 'replyid' => '0', 'name' => 'Jane', 'message' => 'First message', 'admin' => '', 'date' => '2026-12-09 10:00:00' ),
+	array( 'replyid' => '90', 'name' => 'Agent Name', 'message' => 'Host IT Smart set it up in WHMCS.', 'admin' => 'Agent Name', 'date' => '2026-12-09 11:00:00' ),
+	array( 'replyid' => '91', 'name' => 'Agent Name', 'message' => 'Anything else?', 'admin' => 'Agent Name', 'date' => '2026-12-09 12:00:00' ),
+) ), 'notes' => array( 'note' => array( array( 'message' => 'INTERNAL NOTE' ) ) ) ) );
+check( 'GetTicket: replies read, staff shown by our name, supplier name scrubbed, internal notes never read', 3 === count( $det['replies'] ) && 'Domain Brothers support' === $det['replies'][1]['name'] && false === strpos( $det['replies'][1]['message'], 'Host IT Smart' ) && false !== strpos( $det['replies'][1]['message'], 'Domain Brothers' ) && false === strpos( json_encode( $det ), 'INTERNAL NOTE' ) );
+check( 'GetTicket: nothing to read gives null', null === db_dr_ticket_detail( array( 'result' => 'success' ) ) );
+check( 'new staff reply: the newest one above the last e-mailed ID, once', 91 === db_dr_ticket_new_staff_reply( $det, 0 )['id'] && 91 === db_dr_ticket_new_staff_reply( $det, 90 )['id'] && null === db_dr_ticket_new_staff_reply( $det, 91 ) && null === db_dr_ticket_new_staff_reply( $det, 500 ) );
+
+list( $sd ) = db_dr_validate_settings( array( 'ticket_depts' => "domains:3:Domains and DNS\nbad line\nbilling : 4" ), db_dr_default_settings() );
+check( 'settings: support departments are saved in one clean form', "domains: 3: Domains and DNS\nbilling: 4: Billing" === $sd['ticket_depts'] && '' === db_dr_default_settings()['ticket_depts'] );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

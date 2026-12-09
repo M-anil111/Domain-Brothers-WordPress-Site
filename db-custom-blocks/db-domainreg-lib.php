@@ -34,6 +34,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'DomainRequestEPP', 'UpdateClientDomain',
 			'GetInvoices', 'GetInvoice', 'GetTransactions', 'AddInvoicePayment',
 			'AddUser',
+			'GetTicket', 'GetTickets', 'GetSupportDepartments', 'OpenTicket', 'AddTicketReply', 'UpdateTicket',
 		);
 	}
 
@@ -47,7 +48,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		return array(
 			'AddClient', 'AddOrder', 'AcceptOrder', 'AddInvoicePayment', 'UpdateClient', 'UpdateClientDomain',
 			'DomainUpdateNameservers', 'DomainUpdateWhoisInfo', 'DomainUpdateLockingStatus',
-			'DomainRequestEPP', 'AddContact', 'AddUser',
+			'DomainRequestEPP', 'AddContact', 'AddUser', 'OpenTicket', 'AddTicketReply', 'UpdateTicket',
 		);
 	}
 
@@ -272,6 +273,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'reminder_expiry'  => '30, 14, 7, 3, 1, 0',
 			'reminder_invoice' => '14, 3, 0, -1, -3, -7',
 			'webhook_ips'     => '',
+			'ticket_depts'    => '',
 		);
 	}
 
@@ -333,6 +335,13 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 					$err[] = $def[0] . ': enter whole numbers from -60 to 120 separated by commas, up to 8 (for example ' . implode( ', ', $def[1] ) . ').';
 				}
 			}
+		}
+		if ( array_key_exists( 'ticket_depts', $in ) ) {
+			$lines = array();
+			foreach ( db_dr_parse_depts( $in['ticket_depts'] ) as $k => $d ) {
+				$lines[] = $k . ': ' . $d['id'] . ': ' . $d['label'];
+			}
+			$s['ticket_depts'] = implode( "\n", $lines );
 		}
 		if ( array_key_exists( 'webhook_ips', $in ) ) {
 			list( $ips, $e ) = db_dr_parse_ip_list( $in['webhook_ips'] );
@@ -2346,6 +2355,229 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		}
 		$n = (int) $count + 1;
 		return array( $n >= (int) $limit ? 0 : $n, $n >= (int) $limit );
+	}
+
+	/* ------------------------------------------------------------ Support tickets */
+
+	/**
+	 * Support departments from settings: one per line, "key: WHMCS department ID: label"
+	 * (for example "domains: 3: Domains and DNS"). Only these are offered to customers.
+	 *
+	 * @param mixed $raw Settings text.
+	 * @return array<string,array{id:int,label:string}>
+	 */
+	function db_dr_parse_depts( $raw ) {
+		$out = array();
+		foreach ( preg_split( '/\r\n|\r|\n/', (string) $raw ) as $line ) {
+			$p = array_map( 'trim', explode( ':', $line, 3 ) );
+			if ( count( $p ) < 2 || 1 !== preg_match( '/^[a-z][a-z0-9_]{1,19}$/', $p[0] ) || ! ctype_digit( $p[1] ) || (int) $p[1] < 1 || (int) $p[1] > 999999 ) {
+				continue;
+			}
+			$label = isset( $p[2] ) && '' !== $p[2] ? preg_replace( '/[^\p{L}\p{N} ,&\/\'.-]/u', '', $p[2] ) : ucfirst( $p[0] );
+			$out[ $p[0] ] = array( 'id' => (int) $p[1], 'label' => substr( trim( (string) $label ), 0, 60 ) );
+		}
+		return array_slice( $out, 0, 8, true );
+	}
+
+	/**
+	 * Priority we show -> priority WHMCS stores. Normal is Medium; there is no fourth level.
+	 *
+	 * @param string $p Low | Normal | High.
+	 * @return string Low | Medium | High
+	 */
+	function db_dr_ticket_priority( $p ) {
+		$m = array( 'Low' => 'Low', 'Normal' => 'Medium', 'High' => 'High' );
+		return isset( $m[ $p ] ) ? $m[ $p ] : 'Medium';
+	}
+
+	/**
+	 * What the customer sees for a WHMCS ticket status.
+	 *
+	 * @param string $s WHMCS status.
+	 * @return string
+	 */
+	function db_dr_ticket_status_label( $s ) {
+		$m = array(
+			'Open'           => 'Open',
+			'Customer-Reply' => 'Awaiting support',
+			'Answered'       => 'Answered: your reply is needed',
+			'In Progress'    => 'In progress',
+			'On Hold'        => 'On hold',
+			'Closed'         => 'Closed',
+		);
+		return isset( $m[ $s ] ) ? $m[ $s ] : 'Open';
+	}
+
+	/**
+	 * Our ticket reference: DBT-000123.
+	 *
+	 * @param int $n Counter.
+	 * @return string
+	 */
+	function db_dr_ticket_ref( $n ) {
+		return 'DBT-' . str_pad( (string) max( 1, (int) $n ), 6, '0', STR_PAD_LEFT );
+	}
+
+	/**
+	 * Check a new-ticket form. Plain text only.
+	 *
+	 * @param array<string,mixed>                       $in    Form values.
+	 * @param array<string,array{id:int,label:string}> $depts Offered departments.
+	 * @return array{0:array<string,string>,1:string[]} [clean fields, errors]
+	 */
+	function db_dr_ticket_validate( array $in, array $depts ) {
+		$err = array();
+		$dep = isset( $in['dept'] ) && is_string( $in['dept'] ) ? $in['dept'] : '';
+		if ( ! isset( $depts[ $dep ] ) ) {
+			$err[] = 'Choose what your question is about.';
+		}
+		$subject = isset( $in['subject'] ) && is_string( $in['subject'] ) ? trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags_safe( $in['subject'] ) ) ) : '';
+		if ( strlen( $subject ) < 5 || strlen( $subject ) > 120 ) {
+			$err[] = 'The subject must be 5 to 120 characters.';
+		}
+		$message = isset( $in['message'] ) && is_string( $in['message'] ) ? trim( str_replace( array( "\r\n", "\r" ), "\n", wp_strip_all_tags_safe( $in['message'] ) ) ) : '';
+		if ( strlen( $message ) < 10 || strlen( $message ) > 10000 ) {
+			$err[] = 'Your message must be 10 to 10,000 characters.';
+		}
+		$pr = isset( $in['priority'] ) && is_string( $in['priority'] ) && in_array( $in['priority'], array( 'Low', 'Normal', 'High' ), true ) ? $in['priority'] : 'Normal';
+		return array( array( 'dept' => $dep, 'subject' => $subject, 'message' => $message, 'priority' => $pr ), $err );
+	}
+
+	/**
+	 * Strip tags and control characters (works with and without WordPress loaded).
+	 *
+	 * @param string $t Text.
+	 * @return string
+	 */
+	function wp_strip_all_tags_safe( $t ) {
+		$t = strip_tags( (string) $t );
+		return (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $t );
+	}
+
+	/**
+	 * OpenTicket parameters. Our reference goes on the last line of the first message so a lost
+	 * answer can be found again; WHMCS sends no e-mail to the customer (we send ours).
+	 *
+	 * @param int                 $client_id Client.
+	 * @param int                 $dept_id   WHMCS department.
+	 * @param array<string,string> $f         Fields from db_dr_ticket_validate().
+	 * @param string              $ref       DBT reference.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_ticket_open_params( $client_id, $dept_id, array $f, $ref ) {
+		return array(
+			'clientid'  => (int) $client_id,
+			'deptid'    => (int) $dept_id,
+			'subject'   => $f['subject'],
+			'message'   => $f['message'] . "\n\nReference: " . $ref,
+			'priority'  => db_dr_ticket_priority( $f['priority'] ),
+			'noemail'   => 1,
+		);
+	}
+
+	/**
+	 * AddTicketReply parameters. noemail is NOT sent, so the support team is told by WHMCS.
+	 *
+	 * @param int    $ticket_id Ticket.
+	 * @param int    $client_id Client.
+	 * @param string $message   Plain text.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_ticket_reply_params( $ticket_id, $client_id, $message ) {
+		return array( 'ticketid' => (int) $ticket_id, 'clientid' => (int) $client_id, 'message' => (string) $message );
+	}
+
+	/**
+	 * UpdateTicket parameters for closing a ticket.
+	 *
+	 * @param int $ticket_id Ticket.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_ticket_close_params( $ticket_id ) {
+		return array( 'ticketid' => (int) $ticket_id, 'status' => 'Closed' );
+	}
+
+	/**
+	 * Tickets from a GetTickets response.
+	 *
+	 * @param array<string,mixed> $data Decoded response.
+	 * @return array<int,array<string,mixed>>
+	 */
+	function db_dr_tickets( array $data ) {
+		$out  = array();
+		$list = isset( $data['tickets']['ticket'] ) && is_array( $data['tickets']['ticket'] ) ? $data['tickets']['ticket'] : array();
+		foreach ( $list as $t ) {
+			if ( ! is_array( $t ) || empty( $t['id'] ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'        => (int) $t['id'],
+				'tid'       => isset( $t['tid'] ) ? (string) $t['tid'] : '',
+				'userid'    => isset( $t['userid'] ) ? (int) $t['userid'] : 0,
+				'deptid'    => isset( $t['deptid'] ) ? (int) $t['deptid'] : 0,
+				'subject'   => isset( $t['subject'] ) ? (string) $t['subject'] : '',
+				'status'    => isset( $t['status'] ) ? (string) $t['status'] : 'Open',
+				'priority'  => isset( $t['priority'] ) ? (string) $t['priority'] : 'Medium',
+				'date'      => isset( $t['date'] ) ? (string) $t['date'] : '',
+				'lastreply' => isset( $t['lastreply'] ) ? (string) $t['lastreply'] : '',
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * One ticket with its replies from a GetTicket response. Internal notes are never read.
+	 *
+	 * @param array<string,mixed> $data Decoded response.
+	 * @return array<string,mixed>|null
+	 */
+	function db_dr_ticket_detail( array $data ) {
+		if ( empty( $data['ticketid'] ) && empty( $data['id'] ) ) {
+			return null;
+		}
+		$replies = array();
+		$list    = isset( $data['replies']['reply'] ) && is_array( $data['replies']['reply'] ) ? $data['replies']['reply'] : array();
+		foreach ( $list as $r ) {
+			if ( ! is_array( $r ) || ! isset( $r['message'] ) ) {
+				continue;
+			}
+			$replies[] = array(
+				'id'      => isset( $r['replyid'] ) ? (int) $r['replyid'] : 0,
+				'staff'   => ! empty( $r['admin'] ),
+				'name'    => ! empty( $r['admin'] ) ? 'Domain Brothers support' : ( isset( $r['name'] ) ? (string) $r['name'] : 'You' ),
+				'date'    => isset( $r['date'] ) ? (string) $r['date'] : '',
+				'message' => function_exists( 'db_dr_brand_scrub' ) ? db_dr_brand_scrub( (string) $r['message'] ) : (string) $r['message'],
+			);
+		}
+		return array(
+			'id'       => (int) ( $data['ticketid'] ?? $data['id'] ),
+			'tid'      => isset( $data['tid'] ) ? (string) $data['tid'] : '',
+			'userid'   => isset( $data['userid'] ) ? (int) $data['userid'] : 0,
+			'deptid'   => isset( $data['deptid'] ) ? (int) $data['deptid'] : 0,
+			'subject'  => isset( $data['subject'] ) ? (string) $data['subject'] : '',
+			'status'   => isset( $data['status'] ) ? (string) $data['status'] : 'Open',
+			'priority' => isset( $data['priority'] ) ? (string) $data['priority'] : 'Medium',
+			'date'     => isset( $data['date'] ) ? (string) $data['date'] : '',
+			'replies'  => $replies,
+		);
+	}
+
+	/**
+	 * The newest staff reply the customer has not been told about yet, or null. The reply ID is the
+	 * dedupe key: a repeated event or a poll that sees the same reply finds nothing new.
+	 *
+	 * @param array<string,mixed> $detail   From db_dr_ticket_detail().
+	 * @param int                 $notified Highest staff reply ID already e-mailed.
+	 * @return array<string,mixed>|null
+	 */
+	function db_dr_ticket_new_staff_reply( array $detail, $notified ) {
+		$best = null;
+		foreach ( $detail['replies'] as $r ) {
+			if ( $r['staff'] && $r['id'] > (int) $notified && ( null === $best || $r['id'] > $best['id'] ) ) {
+				$best = $r;
+			}
+		}
+		return $best;
 	}
 
 	/**

@@ -46,6 +46,9 @@ if ( is_readable( __DIR__ . '/db-domainreg-sync-block.php' ) ) {
 if ( is_readable( __DIR__ . '/db-domainreg-hooks-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-hooks-block.php';
 }
+if ( is_readable( __DIR__ . '/db-domainreg-tickets-block.php' ) ) {
+	require_once __DIR__ . '/db-domainreg-tickets-block.php';
+}
 if ( is_readable( __DIR__ . '/db-domainreg-seo-block.php' ) ) {
 	require_once __DIR__ . '/db-domainreg-seo-block.php';
 }
@@ -557,6 +560,7 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 			. '<tr><th>Start registration after payment</th><td><input type="hidden" name="accept_order_f" value="1"><label><input type="checkbox" name="accept_order" value="1"' . checked( ! empty( $s['accept_order'] ), true, false ) . '> Send AcceptOrder once a registration order is paid</label><p class="description">Asks WHMCS to start the registration (supplier architecture, section 7). If WHMCS already accepted the order itself, that counts as done. Orders with a transfer are never sent: the supplier accepts those by hand. Verify on the staging WHMCS before launch.</p></td></tr>'
 			. '<tr><th><label for="dbdr-rx">Expiry reminder days</label></th><td><input id="dbdr-rx" name="reminder_expiry" class="regular-text code" value="' . esc_attr( $s['reminder_expiry'] ) . '"><p class="description">Days before expiry that a customer whose name will not renew by itself gets an e-mail. After a missed run only the most urgent one is sent.</p></td></tr>'
 			. '<tr><th><label for="dbdr-ri">Renewal invoice reminder days</label></th><td><input id="dbdr-ri" name="reminder_invoice" class="regular-text code" value="' . esc_attr( $s['reminder_invoice'] ) . '"><p class="description">Days before the invoice due date; a minus sign means after it (for example -3 is three days overdue).</p></td></tr>'
+			. '<tr><th><label for="dbdr-td">Support departments</label></th><td><textarea id="dbdr-td" name="ticket_depts" rows="4" class="large-text code" placeholder="domains: 3: Domains and DNS&#10;billing: 4: Billing">' . esc_textarea( $s['ticket_depts'] ) . '</textarea><p class="description">One per line: <code>key: WHMCS department ID: label shown to customers</code>. Customers get a Support tab (open a request, reply, close) once at least one is set. Only these departments are offered.</p></td></tr>'
 			. '<tr><th><label for="dbdr-wip">WHMCS server IP address</label></th><td><input id="dbdr-wip" name="webhook_ips" class="regular-text code" value="' . esc_attr( $s['webhook_ips'] ) . '"><p class="description">Only this address may send events to <code>' . esc_html( rest_url( 'db-whmcs/v1/events' ) ) . '</code>. Separate several with commas. The signing secret is the constant <code>DB_WHMCS_WEBHOOK_SECRET</code> in wp-config.php (and <code>DB_WHMCS_WEBHOOK_SECRET_PREV</code> during a change of secret). It is never stored in the database.</p></td></tr>'
 			. '</table>';
 		echo '<h2>Switch</h2><table class="form-table" role="presentation"><tr><th>Sell domain registrations</th><td><label><input type="checkbox" name="enabled" value="1"' . checked( ! empty( $s['enabled'] ), true, false ) . '> On</label><p class="description">Stays off until everything under "Still needed before launch" is set. While off, only read-only checks reach WHMCS.</p></td></tr></table>';
@@ -673,7 +677,7 @@ add_action(
 			}
 		}
 
-		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'whmcs_tz', 'enabled', 'accept_order_f', 'accept_order', 'webhook_ips', 'reminder_expiry', 'reminder_invoice' );
+		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'whmcs_tz', 'enabled', 'accept_order_f', 'accept_order', 'webhook_ips', 'reminder_expiry', 'reminder_invoice', 'ticket_depts' );
 		$clean  = array();
 		foreach ( $fields as $f ) {
 			if ( isset( $in[ $f ] ) && is_string( $in[ $f ] ) ) {

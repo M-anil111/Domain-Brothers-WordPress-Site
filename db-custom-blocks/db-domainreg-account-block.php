@@ -130,6 +130,9 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		$tabs = array( 'domains' => 'My domains' );
 		$tabs['invoices'] = 'Invoices';
 		$tabs['account']  = 'Account details';
+		if ( function_exists( 'db_dr_tickets_enabled' ) && db_dr_tickets_enabled() ) {
+			$tabs['tickets'] = 'Support';
+		}
 		$h    = '<nav class="dbdr-tabs" aria-label="Your domain account"><a href="' . esc_url( home_url( '/my-wishlist/' ) ) . '">&larr; My account</a>';
 		foreach ( $tabs as $k => $label ) {
 			$h .= '<a href="' . esc_url( db_dr_url( $k ) ) . '"' . ( $k === $current ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a>';
