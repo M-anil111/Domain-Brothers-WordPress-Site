@@ -72,5 +72,25 @@ check( 'hyphenated name gets no glued suffix', 0 === count( array_filter( $h, fu
 $l = $nm( 'thebestpizzaplaceinnewyorkcity' );
 check( 'very long name gets no prefix or suffix variants', 0 === count( array_filter( $l, function ( $d ) { return strlen( $d ) > 36; } ) ) );
 
+// ---- 2026-12-09 pass: adult and drug marks, repeated words, repeated synonyms
+foreach ( array( 'pornhub', 'viagra24', 'onlyfans' ) as $b ) {
+	check( "protected mark: $b", db_dr_protected_brand( $b ) );
+	check( "no invented variations for $b", 0 === count( array_filter( db_dr_idea_families( $b, array(), array( '.com', '.net' ) ), function ( $p ) { return 'tld' !== $p[2]; } ) ) );
+}
+foreach ( array( 'casinoking', 'vapestore', 'loanshark', 'lawfirm' ) as $ok ) {
+	check( "ordinary name is not a mark: $ok", ! db_dr_protected_brand( $ok ) );
+}
+$vs = $nm( 'vapestore' );
+check( 'no store or shop on vapestore', ! in_array( 'vapestorestore.com', $vs, true ) && ! in_array( 'vapestoreshop.com', $vs, true ) );
+check( 'other suffixes still offered for vapestore', in_array( 'vapestorepro.com', $vs, true ) );
+$cs = $nm( 'mycoffeeshop' );
+check( 'no shop on mycoffeeshop', ! in_array( 'mycoffeeshopshop.com', $cs, true ) && ! in_array( 'mycoffeeshopstore.com', $cs, true ) );
+$bc = $nm( 'babyclothes' );
+check( 'no clothing words on babyclothes', 0 === count( array_filter( $bc, function ( $d ) { return (bool) preg_match( '/^babyclothes(clothing|apparel|wear|merch)\.com$/', $d ); } ) ) );
+$sk = $nm( 'bluesky' );
+check( 'no repeated word skysky or blueblue', ! in_array( 'skysky.com', $sk, true ) && ! in_array( 'blueblue.com', $sk, true ) );
+check( 'real synonym swap kept for bluesky', in_array( 'azuresky.com', $sk, true ) );
+check( 'finalfantasy still gets gaming', in_array( 'finalfantasygaming.com', $nm( 'finalfantasy' ), true ) );
+
 echo "$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

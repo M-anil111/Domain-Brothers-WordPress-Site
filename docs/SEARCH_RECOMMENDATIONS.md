@@ -68,3 +68,17 @@ Method: each name searched on `/register-a-domain/?q=<name>`, one request every 
 | a1plumbing | 13 | tld set plus online, pro, hq, group, get/go/my | Sensible | none |
 
 Code: `db_dr_protected_brand()` and the hyphen and length rules in `db_dr_idea_families()`; tests in `tests/domainreg/related-test.php` (85 checks). A list of 60 well-known marks is in the function; add a name there to protect it.
+
+## Second pass: 30 more names (9 Dec 2026, beta, version 3.153.14)
+
+Method: each name run through `db_dr_idea_families()` on beta with the six sold extensions, all ideas read (no availability check, so this tests the rules, not the registry). Names: pizzahouse, bluesky, luxurycars, torontoplumber, casinoking, viagra24, pornhub, pay-pal, amazonstore, teslaparts, ai, xyz, coffee2go, mycoffeeshop, bestdentist, nycrealty, cryptowallet, greenenergy, fitnesscoach, babyclothes, vapestore, loanshark, lawfirm, hotelbooking, cheapflights, petfood, tiktokads, iphonecase, jaymehta, kidsdoctor.
+
+| Finding | Names | Fix (3.153.15) |
+|---|---|---|
+| Invented variations around adult and drug marks (`pornhubstudio.com`, `viagra24pro.com`) | pornhub, viagra24 | Added pornhub, xvideos, xhamster, onlyfans, brazzers, playboy, viagra, cialis to the protected marks: only the same name on other extensions |
+| Suffix repeats a word already in the name (`vapestorestore.com`, `mycoffeeshopshop.com`, `babyclothesclothing.com`) | vapestore, mycoffeeshop, babyclothes | `db_dr_drop_repeated_cats()`: drops a category word the name contains, or any word of its family (shop/store, clothing/apparel/wear, games/gaming, sports/athletics) |
+| Synonym swap repeats a word (`skysky.com`, `blueblue.com`) | bluesky | A swap is skipped when it equals another word of the name |
+| Brand guard already correct | pay-pal, amazonstore, teslaparts, tiktokads | none |
+| Sensible lists | pizzahouse, bestdentist, greenenergy, lawfirm, petfood, kidsdoctor, coffee2go, ai | none |
+
+Known limits, not changed: meaning can drift on synonym swaps (`fitnesscoach` gives `medicalcoach.com`; `lawfirm` gives `justicefirm.com`); two-letter initials such as `ph.com` use up checking slots but are dropped when the availability check finds them taken; names the word list cannot split (luxurycars, torontoplumber) get category suffixes only, no synonyms.

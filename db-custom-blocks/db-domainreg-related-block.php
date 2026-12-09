@@ -318,7 +318,7 @@ if ( ! function_exists( 'db_dr_protected_brand' ) ) {
 	 * @param string $sld Typed name without extension.
 	 */
 	function db_dr_protected_brand( $sld ) {
-		static $brands = array( 'google', 'amazon', 'apple', 'microsoft', 'facebook', 'instagram', 'whatsapp', 'tiktok', 'youtube', 'netflix', 'nike', 'adidas', 'puma', 'tesla', 'toyota', 'samsung', 'sony', 'cocacola', 'pepsi', 'mcdonalds', 'starbucks', 'walmart', 'paypal', 'stripe', 'mastercard', 'disney', 'spotify', 'airbnb', 'twitter', 'linkedin', 'ebay', 'intel', 'nvidia', 'openai', 'chatgpt', 'anthropic', 'honda', 'mercedes', 'ikea', 'gucci', 'prada', 'rolex', 'lego', 'nintendo', 'playstation', 'xbox', 'godaddy', 'namecheap', 'shopify', 'adobe', 'oracle', 'cisco', 'dell', 'visa', 'uber', 'zoom', 'slack', 'snapchat', 'pinterest', 'reddit', 'tinder', 'costco', 'target', 'ferrari', 'porsche', 'lamborghini', 'chanel', 'hermes', 'louisvuitton', 'cartier' );
+		static $brands = array( 'google', 'amazon', 'apple', 'microsoft', 'facebook', 'instagram', 'whatsapp', 'tiktok', 'youtube', 'netflix', 'nike', 'adidas', 'puma', 'tesla', 'toyota', 'samsung', 'sony', 'cocacola', 'pepsi', 'mcdonalds', 'starbucks', 'walmart', 'paypal', 'stripe', 'mastercard', 'disney', 'spotify', 'airbnb', 'twitter', 'linkedin', 'ebay', 'intel', 'nvidia', 'openai', 'chatgpt', 'anthropic', 'honda', 'mercedes', 'ikea', 'gucci', 'prada', 'rolex', 'lego', 'nintendo', 'playstation', 'xbox', 'godaddy', 'namecheap', 'shopify', 'adobe', 'oracle', 'cisco', 'dell', 'visa', 'uber', 'zoom', 'slack', 'snapchat', 'pinterest', 'reddit', 'tinder', 'costco', 'target', 'ferrari', 'porsche', 'lamborghini', 'chanel', 'hermes', 'louisvuitton', 'cartier', 'pornhub', 'xvideos', 'xhamster', 'onlyfans', 'brazzers', 'playboy', 'viagra', 'cialis' );
 		$n = strtolower( preg_replace( '/[^a-z0-9]/i', '', (string) $sld ) );
 		if ( strlen( $n ) < 3 ) {
 			return false;
@@ -333,6 +333,44 @@ if ( ! function_exists( 'db_dr_protected_brand' ) ) {
 			}
 		}
 		return false;
+	}
+}
+
+if ( ! function_exists( 'db_dr_drop_repeated_cats' ) ) {
+	/**
+	 * Category words that would repeat what the name already says: vapestorestore, mycoffeeshopshop,
+	 * babyclothesclothing. A word is dropped when the name contains it, or contains any word of
+	 * the same family (shop and store, clothing and apparel, games and gaming, sports and athletics).
+	 *
+	 * @param string   $sld  Typed name.
+	 * @param string[] $cats Category words.
+	 * @return string[]
+	 */
+	function db_dr_drop_repeated_cats( $sld, array $cats ) {
+		$sld  = strtolower( (string) $sld );
+		$sets = array(
+			array( 'shop', 'store' ),
+			array( 'clothing', 'apparel', 'wear', 'merch', 'cloth', 'fashion' ),
+			array( 'games', 'gaming', 'game', 'play' ),
+			array( 'sports', 'sport', 'athletics', 'athlet' ),
+		);
+		$out = array();
+		foreach ( $cats as $c ) {
+			if ( strlen( $c ) >= 3 && false !== strpos( $sld, $c ) ) {
+				continue;
+			}
+			foreach ( $sets as $set ) {
+				if ( in_array( $c, $set, true ) ) {
+					foreach ( $set as $w ) {
+						if ( false !== strpos( $sld, $w ) ) {
+							continue 3;
+						}
+					}
+				}
+			}
+			$out[] = $c;
+		}
+		return $out;
 	}
 }
 
@@ -377,6 +415,7 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 			$cats = array();
 			$pre  = array();
 		}
+		$cats = db_dr_drop_repeated_cats( $sld, $cats );
 		foreach ( array_slice( $cats, 0, 14 ) as $c ) {
 			$pairs[] = array( $sld . $c, $com, 'cat' );
 		}
@@ -387,6 +426,9 @@ if ( ! function_exists( 'db_dr_idea_families' ) ) {
 			// Each word swapped for a close meaning, one at a time.
 			foreach ( $tok as $i => $w ) {
 				foreach ( db_dr_synonyms_of( $w ) as $alt ) {
+					if ( in_array( $alt, $tok, true ) ) {
+						continue;
+					}
 					$words       = $tok;
 					$words[ $i ] = $alt;
 					$pairs[]     = array( implode( '', $words ), $com, 'syn' );
