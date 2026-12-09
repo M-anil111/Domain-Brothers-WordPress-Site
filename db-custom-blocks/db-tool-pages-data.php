@@ -95,7 +95,7 @@ return array(
 
 	'whois-lookup' => array(
 		'name'     => 'WHOIS Lookup',
-		'title'    => 'WHOIS Lookup: Who Owns a Domain? Free Check',
+		'title'    => 'WHOIS Lookup: Who Owns a Domain? (Free)',
 		'meta'     => 'Free WHOIS lookup for any domain: registrar, registration and expiry dates, status and name servers from the official registry record.',
 		'kw'       => 'whois lookup',
 		'lead'     => 'Look up any domain\'s WHOIS record: the registrar, when it was registered, when it expires, its status and its name servers.',
@@ -511,7 +511,7 @@ return array(
 
 	'domain-name-analyzer' => array(
 		'name'     => 'Domain Name Analyzer',
-		'title'    => 'Domain Name Analyzer: Length, Type and Price',
+		'title'    => 'Domain Name Analyzer: Length and Price',
 		'meta'     => 'Analyze a domain name: length, extension, letters or numbers, hyphens and how similar names are priced at Domain Brothers.',
 		'kw'       => 'domain name analyzer',
 		'lead'     => 'Get the facts about a name: its length, type, hyphens, digits and how it reads, with asking prices of similar names for sale.',
@@ -618,7 +618,7 @@ return array(
 
 	'certificate-decoder' => array(
 		'name'       => 'Certificate Decoder',
-		'title'      => 'Certificate Decoder: Read an SSL Certificate',
+		'title'      => 'Certificate Decoder: Read SSL Certificates',
 		'meta'       => 'Decode a PEM certificate online: subject, issuer, validity dates, names covered, signature and serial number. Nothing is stored.',
 		'kw'         => 'decode certificate',
 		'lead'       => 'Paste a certificate and read what is inside it: who it was issued to, who issued it, when it is valid and which names it covers.',

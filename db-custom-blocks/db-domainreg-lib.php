@@ -2714,7 +2714,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		$pages = array(
 			'extensions' => array( 'Domain Extensions and Prices: .com, .ca, .io and More', 'Every domain extension we sell, with first-year, renewal and transfer prices in US dollars. Find your name on .com, .ca, .io, .co and more.' ),
 			'bulk'       => array( 'Bulk Domain Search: Check Up to 50 Names at Once', 'Check up to 50 domain names at once. See which are free to register, which are premium, and add every available name to your cart in one click.' ),
-			'namegen'    => array( 'Business Name Generator With Free .com Check', 'Describe your business in a few words and get name ideas with free .com domains checked for you, plus premium names that match.' ),
+			'namegen'    => array( 'Business Name Generator: Free .com Check', 'Describe your business in a few words and get name ideas with free .com domains checked for you, plus premium names that match.' ),
 		);
 		if ( isset( $pages[ $view ] ) ) {
 			return array( 'title' => $pages[ $view ][0] . $brand, 'description' => $pages[ $view ][1], 'index' => '' === trim( (string) $q ) );
@@ -2731,7 +2731,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			return array( 'title' => 'Domain search results' . $brand, 'description' => '', 'index' => false );
 		}
 		return array(
-			'title'       => 'Register a Domain Name: Search New and Premium Domains' . $brand,
+			'title'       => 'Register a Domain: New and Premium Names' . $brand,
 			'description' => 'Search once to see domain names you can register today and premium domains for sale. Clear first-year and renewal prices, secure checkout, brokers when a name is taken.',
 			'index'       => true,
 		);

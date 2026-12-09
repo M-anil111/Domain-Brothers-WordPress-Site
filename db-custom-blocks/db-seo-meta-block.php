@@ -571,7 +571,7 @@ if ( ! function_exists( 'db_seo_fallback_def' ) ) {
 				$desc = $is_blog_term
 					? sprintf( 'Posts filed under %s on the Domain Brothers blog — domain industry news and market insights.', $term->name )
 					: sprintf(
-						'Browse %s domains for sale at Domain Brothers. Every listing includes a step-by-step transfer, and payment plans on names from $600. Find yours today.',
+						'Browse %s domains for sale at Domain Brothers. Every listing has step-by-step transfer and payment plans from $600. Find yours today.',
 						$term->name
 					);
 			}

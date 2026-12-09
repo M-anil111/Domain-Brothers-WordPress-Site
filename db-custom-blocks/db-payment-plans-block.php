@@ -228,7 +228,7 @@ if ( ! function_exists( 'db_pp_meta' ) ) {
 	function db_pp_meta() {
 		return array(
 			'Payment Terms: Cards, Plans and Ownership | Domain Brothers',
-			'Everything about paying for a domain: prices and offers, card payments, payment plans over 3 to 12 months with a calculator, missed payments, ownership and transfer, and our no-refund rule.',
+			'Payment terms for buying a domain: card payments, plans over 3 to 12 months with a calculator, missed payments, ownership and our no-refund rule.',
 		);
 	}
 }

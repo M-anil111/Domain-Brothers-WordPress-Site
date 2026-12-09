@@ -310,6 +310,29 @@ if ( ! function_exists( 'db_kb_route' ) ) {
 	}
 }
 
+if ( ! function_exists( 'db_kb_fit_title' ) ) {
+	/**
+	 * A title tag of 60 characters at most: the main text plus the suffix when both fit, else the
+	 * main text alone cut at a word boundary. Pure: tested offline.
+	 *
+	 * @param string $main   Question or category name.
+	 * @param string $suffix Suffix such as " | Domain Brothers".
+	 * @return string
+	 */
+	function db_kb_fit_title( $main, $suffix = ' | Domain Brothers' ) {
+		$main = trim( (string) $main );
+		if ( mb_strlen( $main ) + mb_strlen( $suffix ) <= 60 ) {
+			return $main . $suffix;
+		}
+		if ( mb_strlen( $main ) <= 60 ) {
+			return $main;
+		}
+		$cut = mb_substr( $main, 0, 60 );
+		$sp  = mb_strrpos( $cut, ' ' );
+		return rtrim( false !== $sp && $sp > 30 ? mb_substr( $cut, 0, $sp ) : $cut, " ,;:-" );
+	}
+}
+
 if ( ! function_exists( 'db_kb_head' ) ) {
 	/** Title, description, canonical, Open Graph and JSON-LD for a help page. */
 	function db_kb_head( $title, $desc, $url, array $extra_graph ) {
@@ -378,7 +401,7 @@ add_action(
 		if ( 'hub' === $kind ) {
 			$total = count( db_kb_all() );
 			$url   = db_kb_url();
-			db_kb_head( 'Help Center: Domain, Transfer and Payment Answers | Domain Brothers', 'Answers about domains, transfers, payment plans, selling and SSL, written by the Domain Brothers team. Search ' . $total . ' questions or ask your own.', $url, array( db_kb_crumbs( array( 'Help Center' => $url ) ) ) );
+			db_kb_head( 'Help Center: Domain and Payment Answers | Domain Brothers', 'Answers about domains, transfers, payment plans, selling and SSL, written by the Domain Brothers team. Search ' . $total . ' questions or ask your own.', $url, array( db_kb_crumbs( array( 'Help Center' => $url ) ) ) );
 			$h  = db_kb_hero( 'Help Center', 'How can we help?', 'Straight answers about domains, transfers, payment plans and selling, from the people who run Domain Brothers.', '<div class="dbkb-search"><label class="screen-reader-text" for="dbkb-q">Search the Help Center</label><input id="dbkb-q" type="search" placeholder="Try: how do I transfer a domain" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="dbkb-res"><ul class="dbkb-res" id="dbkb-res" role="listbox"></ul></div>' );
 			$h .= '<div class="dbkb"><section class="dbkb-sec"><h2>Browse by topic</h2><ul class="dbkb-cats">';
 			foreach ( $cats as $s => $c ) {
@@ -411,7 +434,7 @@ add_action(
 		if ( 'cat' === $kind ) {
 			$c     = $cats[ $cat ];
 			$url   = db_kb_url( $cat );
-			$title = $c['meta']['title'] . ': Questions and Answers | Domain Brothers';
+			$title = db_kb_fit_title( $c['meta']['title'] . ': Questions and Answers' );
 			$desc  = mb_substr( $c['meta']['intro'] . ' ' . count( $c['items'] ) . ' answers from the Domain Brothers team.', 0, 155 );
 			db_kb_head( $title, $desc, $url, array( db_kb_crumbs( array( 'Help Center' => db_kb_url(), $c['meta']['title'] => $url ) ) ) );
 			$h = db_kb_hero( 'Help Center', $c['meta']['title'], $c['meta']['intro'] ) . '<div class="dbkb"><section class="dbkb-sec"><ul class="dbkb-list">';
@@ -428,7 +451,7 @@ add_action(
 		$url   = db_kb_url( $cat, $slug );
 		$plain = db_kb_text( $it['a'] );
 		$desc  = mb_substr( $plain, 0, 152 ) . ( mb_strlen( $plain ) > 152 ? '...' : '' );
-		$title = mb_strlen( $it['q'] ) <= 44 ? $it['q'] . ' | Domain Brothers Help' : mb_substr( $it['q'], 0, 56 ) . ' | Domain Brothers';
+		$title = db_kb_fit_title( $it['q'] );
 		db_kb_head(
 			$title,
 			$desc,

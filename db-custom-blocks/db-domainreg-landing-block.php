@@ -305,7 +305,7 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 		$h  = '<section class="dbb" aria-labelledby="dbb-h"><div class="dbb-in">'
 			. '<p class="dbb-eyebrow">Domain names</p>'
 			. '<h1 id="dbb-h" class="dbb-h1">Find your perfect domain</h1>'
-			. '<p class="dbb-lead">Search once to register a new name, buy a premium name we sell, or ask our brokers to approach an owner.</p>'
+			. '<p class="dbb-lead">Search once to register a new name, buy one of our premium domain names for sale, or ask our brokers to approach an owner.</p>'
 			. '<form class="dbb-search" method="get" action="' . esc_url( db_dr_url() ) . '" role="search"><label class="screen-reader-text" for="dbl-q">Type the domain you want</label>'
 			. '<input id="dbl-q" name="q" type="search" placeholder="Type a name, like yourbrand or yourbrand.com" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required>'
 			. '<button type="submit">Search</button></form>'

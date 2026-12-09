@@ -451,6 +451,20 @@ add_action( 'pre_get_posts', function ( $q ) {
 	}
 } );
 
+// Category pages paged over every published name while the list shows only names for sale: a
+// category with nothing for sale printed rel=next to a page 2 that is a 404 (gap analysis, 9 Dec
+// 2026). The main query now holds exactly the names the list shows, so paging and counts agree.
+add_action( 'pre_get_posts', function ( $q ) {
+	if ( is_admin() || ! $q->is_main_query() || ! $q->is_tax( 'domain_category' ) || ! function_exists( 'db_domain_index' ) ) {
+		return;
+	}
+	$ids = db_domain_index_ids( $q );
+	if ( null === $ids ) {
+		return;
+	}
+	$q->set( 'post__in', $ids ? $ids : array( 0 ) );
+} );
+
 // Domain search results (?s=...&post_type=domain) list only names for sale, as the header's match
 // count does: sold names were mixed into the results (LS-11).
 add_action( 'pre_get_posts', function ( $q ) {

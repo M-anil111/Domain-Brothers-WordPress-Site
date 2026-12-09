@@ -53,8 +53,11 @@ def keywords():
     # Domain category pages: db-seo-meta-block.php sets the keyword to "<category name> domains".
     cats = ["adult", "automobile", "business", "education-non-profit", "entertainment", "featured", "finance-legal", "food-drinks",
             "health-fitness", "home-living", "international", "latest", "others", "shopping", "sports-recreation", "technology", "travel"]
+    # The page names a category by its short term name ("Finance Domains for Sale" for finance-legal).
+    short = {"finance-legal": "finance", "education-non-profit": "education", "food-drinks": "food", "health-fitness": "health",
+             "home-living": "home", "sports-recreation": "sports", "others": "other"}
     for c in cats:
-        kw[f"/domain-category/{c}/"] = c.replace("-", " ") + " domains"
+        kw[f"/domain-category/{c}/"] = short.get(c, c.replace("-", " ")) + " domains"
     for c, name in (("domain-news", "domain news"), ("top-domains", "top domains"), ("domain-guides", "domain guides")):
         kw[f"/category/{c}/"] = name
     php = ("define('ABSPATH',__DIR__);function esc_html($s){return $s;}function esc_attr($s){return $s;}function esc_url($s){return $s;}"
