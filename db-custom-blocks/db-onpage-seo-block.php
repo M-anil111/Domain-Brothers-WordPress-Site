@@ -724,3 +724,37 @@ add_action( 'wp_head', function () {
 		echo '<style id="db-a11y-red">.entry-content [style*="color:red"],.entry-content [style*="color: red"],.entry-content [style*="#ff0000"],.entry-content [style*="#FF0000"]{color:#b00000!important}</style>' . "\n";
 	}
 }, 99 );
+
+if ( ! function_exists( 'db_onpage_unblock_paste' ) ) {
+	/**
+	 * Removes the theme's paste, copy and cut blocking on phone fields (inline handlers and the jQuery
+	 * event list). Pure: tested offline.
+	 *
+	 * @param string $html Page HTML.
+	 * @return string
+	 */
+	function db_onpage_unblock_paste( $html ) {
+		$html = (string) $html;
+		if ( false === stripos( $html, 'paste' ) ) {
+			return $html;
+		}
+		$html = (string) preg_replace( '#\son(?:paste|copy|cut)\s*=\s*"return false;?"#i', '', $html );
+		return str_replace( array( '.bind("cut copy paste"', ".bind('cut copy paste'" ), array( '.bind("db-noop-cut-copy-paste"', ".bind('db-noop-cut-copy-paste'" ), $html );
+	}
+}
+
+/*
+ * The theme's footer script blocks pasting into phone fields on pages the plugin draws itself (the
+ * offer page), where the later hygiene buffer never sees the final HTML (WCAG 3.3.8; QA check
+ * A11Y-offer-paste failed on 9 Dec 2026). One early buffer covers every front-end page.
+ */
+add_action(
+	'template_redirect',
+	static function () {
+		if ( is_admin() || is_feed() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		ob_start( 'db_onpage_unblock_paste' );
+	},
+	-498
+);

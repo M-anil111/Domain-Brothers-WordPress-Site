@@ -46,7 +46,7 @@ jobs:
       - name: Offline tests
         run: |
           fail=0
-          for t in tests/pages/pages-test.php tests/pages/service-redirects-test.php tests/pages/removed-services-test.php tests/hygiene/kb-title-test.php \
+          for t in tests/pages/pages-test.php tests/pages/service-redirects-test.php tests/pages/removed-services-test.php tests/hygiene/kb-title-test.php tests/hygiene/paste-test.php \
                    tests/plan/plan-lifecycle-test.php tests/plan/plan-schedule-test.php \
                    tests/seo/html-hygiene-test.php tests/seo/hosting-catalog-test.php tests/speed/hoist-test.php tests/seo/title-test.php tests/spam/spam-test.php \
                    tests/consent/consent-test.php tests/consent/footer-links-test.php \

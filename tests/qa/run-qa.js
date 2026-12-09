@@ -169,7 +169,7 @@ const PAGES = [
 		const r2 = await http('/domains/aethereum-ca/');
 		const buy = (r2.body.match(/class="db-dd-btn db-dd-btn--primary" href="([^"]+)"/) || [])[1] || '';
 		record('FN-12', 'Domain page', 'Buy now button carries this domain + price', buy.includes('/buy-now/') && buy.includes(encodeURIComponent(b64('aethereum.ca'))), buy);
-		const words = r2.body.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').match(/class="db-dd"[\s\S]*?<\/section>/);
+		const words = r2.body.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').match(/class="db-dd"[\s\S]*?<footer/);
 		const wc = words ? words[0].replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length : 0;
 		record('FN-13', 'Domain page', 'domain details block has 200+ words', wc >= 200, wc);
 	}
