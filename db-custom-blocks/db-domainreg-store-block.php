@@ -720,7 +720,7 @@ if ( ! function_exists( 'db_dr_results_html' ) ) {
 			$h .= '</ul><p class="dbdr-more"><a href="' . esc_url( home_url( '/all-domains/' ) ) . '">See all premium domains</a></p>';
 		}
 		if ( ! empty( $r['ideas'] ) ) {
-			$h .= '<h3 class="dbdr-sub">More names you could book</h3><p class="dbdr-help">Names with a close meaning, or the name with a short word added, on the extensions we sell.</p><ul class="dbrw-list dbrw-list--ideas">';
+			$h .= '<h3 class="dbdr-sub">Available names close to yours</h3><p class="dbdr-help">Names with a close meaning, or the name with a short word added, on the extensions we sell.</p><ul class="dbrw-list dbrw-list--ideas">';
 			foreach ( $r['ideas'] as $row ) {
 				$h .= '<li class="dbrw dbrw--available"><div class="dbrw-main"><p class="dbrw-name">' . $name( $row['domain'] ) . '</p><p class="dbrw-state">Available</p></div>' . $button( $row ) . '</li>';
 			}

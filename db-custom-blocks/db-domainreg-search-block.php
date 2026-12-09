@@ -209,7 +209,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 		if ( $inline && function_exists( 'db_dr_idea_names_registry' ) ) {
 			$rec = db_dr_idea_names_registry( $sld, function_exists( 'db_dr_related_terms' ) ? db_dr_related_terms( $sld ) : array(), function_exists( 'db_dr_typeahead_tlds' ) ? db_dr_typeahead_tlds() : array( '.com', '.net', '.org', '.co', '.ca', '.io' ), 'domain' === $in['kind'] ? array( $in['name'] ) : array() );
 			if ( $rec ) {
-				$h .= '<h2 class="dbdr-sub">More names you could book</h2><p class="dbse-help">Names with a close meaning, or the name with a short word added. Each one looks available today.</p><ul class="dbrw-list dbrw-list--ideas">';
+				$h .= '<h2 class="dbdr-sub">Available names close to yours</h2><p class="dbse-help">Names with a close meaning, or the name with a short word added. Each one looks available today.</p><ul class="dbrw-list dbrw-list--ideas">';
 				foreach ( $rec as $n ) {
 					$dot = strpos( $n, '.' );
 					$h  .= '<li class="dbrw dbrw--available"><div class="dbrw-main"><p class="dbrw-name">' . esc_html( substr( $n, 0, $dot ) ) . '<b>' . esc_html( substr( $n, $dot ) ) . '</b></p><p class="dbrw-note"><span class="dbrw-state">Looks available</span></p></div>'

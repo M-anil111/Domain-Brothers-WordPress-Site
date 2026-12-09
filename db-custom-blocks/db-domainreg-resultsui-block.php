@@ -247,7 +247,6 @@ body .dbfx-main li.dbrw--unavailable a.dbrw-ask{border-width:1.5px;font-weight:6
 body .dbfx-main h2.dbdr-sub,body .dbfx-main h3.dbdr-sub{margin:6px 0 10px;font-size:20px}
 body .dbfx-main .dbdr-help,body .dbfx-main .dbse-help{margin:0 0 12px}
 @media (max-width:640px){
-.dbtr.is-rot{min-height:52px}
 .dbfx-top{flex-wrap:nowrap;gap:10px;margin-bottom:10px}.dbfx-count{font-size:14px;white-space:nowrap}
 .dbfx-sort label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.dbfx-sort{margin-left:auto}.dbfx-sort select{min-height:40px;font-size:14px;padding:0 28px 0 10px}
 .dbfx{margin-top:10px}
@@ -336,6 +335,13 @@ var open=top.querySelector(".dbfx-open");function sheet(on){wrap.classList.toggl
 open.addEventListener("click",function(){sheet(true);});side.querySelector(".dbfx-close").addEventListener("click",function(){sheet(false);});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){sheet(false);}});
 sort();apply();
+/* every same-name row is taken: show the available close names first */
+(function(){var ideas=document.querySelector("ul.dbrw-list--ideas"),same=lists[0];
+if(!ideas||same===ideas||rows.some(function(r){return r.ul===same&&r.st!=="taken";})){return;}
+function isHead(n){return n&&(/^H[23]$/.test(n.tagName)||/(dbdr|dbse)-help$/.test(n.className));}
+var blk=[ideas],p=ideas.previousElementSibling;while(isHead(p)){blk.unshift(p);p=p.previousElementSibling;}
+var at=same,h=same.previousElementSibling;while(isHead(h)){at=h;h=h.previousElementSibling;}
+blk.forEach(function(n){at.parentNode.insertBefore(n,at);});})();
 })();
 JS;
 	}
