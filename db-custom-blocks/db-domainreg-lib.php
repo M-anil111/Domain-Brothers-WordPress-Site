@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) && ! defined( 'DB_DR_TESTING' ) ) {
 
 if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	/**
-	 * The 24 WHMCS API commands the API role allows. Anything else is refused
+	 * The WHMCS API commands the API role allows. Anything else is refused
 	 * before a request is made, so a coding mistake can never reach WHMCS.
 	 *
 	 * @return string[]
@@ -27,7 +27,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		return array(
 			'GetCurrencies', 'GetTLDPricing', 'DomainWhois',
 			'AddClient', 'AddContact', 'GetClients', 'GetClientsDetails', 'UpdateClient',
-			'AddOrder', 'GetOrders', 'GetClientsDomains',
+			'AddOrder', 'AcceptOrder', 'GetOrders', 'GetClientsDomains',
 			'DomainGetNameservers', 'DomainUpdateNameservers',
 			'DomainGetWhoisInfo', 'DomainUpdateWhoisInfo',
 			'DomainGetLockingStatus', 'DomainUpdateLockingStatus',
@@ -45,20 +45,22 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 */
 	function db_dr_never_retry_commands() {
 		return array(
-			'AddClient', 'AddOrder', 'AddInvoicePayment', 'UpdateClient', 'UpdateClientDomain',
+			'AddClient', 'AddOrder', 'AcceptOrder', 'AddInvoicePayment', 'UpdateClient', 'UpdateClientDomain',
 			'DomainUpdateNameservers', 'DomainUpdateWhoisInfo', 'DomainUpdateLockingStatus',
 			'DomainRequestEPP', 'AddContact', 'AddUser',
 		);
 	}
 
 	/**
-	 * Commands the guide forbids. Registration happens inside WHMCS when an
-	 * invoice is marked paid; we never register, renew, transfer or cancel directly.
+	 * Commands we never send. We never register, renew, transfer or cancel at the registrar
+	 * directly: that is WHMCS's job. AcceptOrder is allowed since 9 Dec 2026 (supplier
+	 * architecture, section 7 step 4): it asks WHMCS to start the registration of a PAID
+	 * order, it does not talk to the registrar from here.
 	 *
 	 * @return string[]
 	 */
 	function db_dr_forbidden_commands() {
-		return array( 'AcceptOrder', 'DomainRegister', 'DomainRenew', 'DomainTransfer', 'CancelOrder', 'DeleteClient' );
+		return array( 'DomainRegister', 'DomainRenew', 'DomainTransfer', 'CancelOrder', 'DeleteClient' );
 	}
 
 	/**
@@ -80,10 +82,10 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	function db_dr_command_policy( $action, $enabled ) {
 		$action = (string) $action;
 		if ( in_array( $action, db_dr_forbidden_commands(), true ) ) {
-			return $action . ' is never sent: WHMCS registers, renews and transfers by itself when an invoice is paid.';
+			return $action . ' is never sent: registrar actions run inside WHMCS, not from this site.';
 		}
 		if ( ! in_array( $action, db_dr_allowed_commands(), true ) ) {
-			return $action . ' is not one of the 24 commands the API role allows.';
+			return $action . ' is not one of the commands the API role allows.';
 		}
 		// While selling is off, only reads and the one-time owner user set-up may run.
 		// AddInvoicePayment stays allowed: a payment already taken must still be recorded.
@@ -266,6 +268,8 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			'invoice_tax_id'  => '',
 			'invoice_address' => '',
 			'whmcs_tz'        => 'Asia/Kolkata',
+			'accept_order'    => true,
+			'webhook_ips'     => '',
 		);
 	}
 
@@ -312,6 +316,18 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 				$s['payment_method'] = $v;
 			} else {
 				$err[] = 'Payment method must be the WHMCS system name, for example mailin.';
+			}
+		}
+
+		if ( array_key_exists( 'accept_order_f', $in ) ) {
+			$s['accept_order'] = ! empty( $in['accept_order'] );
+		}
+		if ( array_key_exists( 'webhook_ips', $in ) ) {
+			list( $ips, $e ) = db_dr_parse_ip_list( $in['webhook_ips'] );
+			if ( '' !== $e ) {
+				$err[] = $e;
+			} else {
+				$s['webhook_ips'] = implode( ', ', $ips );
 			}
 		}
 
@@ -2141,6 +2157,85 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * A comma, space or line separated list of IP addresses (the WHMCS server that sends webhooks).
+	 *
+	 * @param mixed $raw Text.
+	 * @return array{0:string[],1:string} [addresses, error]
+	 */
+	function db_dr_parse_ip_list( $raw ) {
+		$out = array();
+		foreach ( preg_split( '/[\s,;]+/', trim( (string) $raw ), -1, PREG_SPLIT_NO_EMPTY ) as $ip ) {
+			if ( false === filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+				return array( array(), 'Webhook IP address "' . substr( preg_replace( '/[^0-9a-fA-F:.]/', '', $ip ), 0, 45 ) . '" is not a valid IP address.' );
+			}
+			$out[] = $ip;
+		}
+		return array( array_values( array_unique( $out ) ), '' );
+	}
+
+	/**
+	 * AcceptOrder parameters (supplier architecture section 7, step 4): start the registration
+	 * of an order whose invoice is already paid. No e-mail from WHMCS (we send our own).
+	 *
+	 * @param int $order_id WHMCS order ID.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_accept_order_params( $order_id ) {
+		return array(
+			'orderid'       => (int) $order_id,
+			'sendregistrar' => 1,
+			'autosetup'     => 1,
+			'sendemail'     => 0,
+		);
+	}
+
+	/**
+	 * What an AcceptOrder answer means. WHMCS may already have accepted the order when the invoice
+	 * was marked paid (registration on payment), and then reports the order as not pending:
+	 * that is a success, not an error.
+	 *
+	 * @param array<string,mixed>|WP_Error $r Result of db_dr_call().
+	 * @return string accepted | already | failed
+	 */
+	function db_dr_accept_order_outcome( $r ) {
+		if ( ! is_wp_error( $r ) ) {
+			return 'accepted';
+		}
+		$m = strtolower( $r->get_error_message() );
+		if ( false !== strpos( $m, 'not pending' ) || false !== strpos( $m, 'already' ) || false !== strpos( $m, 'accepted' ) || false !== strpos( $m, 'active' ) ) {
+			return 'already';
+		}
+		return 'failed';
+	}
+
+	/**
+	 * Whether AcceptOrder should be sent for a checkout cart: only orders made of new
+	 * registrations. Anything with a transfer in it is accepted by the supplier by hand
+	 * (a payment does not start a transfer), so we leave the whole order alone.
+	 *
+	 * @param array<string,mixed>|null $cart Decoded cart.
+	 * @param bool                     $on   The setting.
+	 * @param int                      $order_id WHMCS order ID of the checkout.
+	 * @return bool
+	 */
+	function db_dr_should_accept_order( $cart, $on, $order_id ) {
+		if ( ! $on || (int) $order_id <= 0 || ! is_array( $cart ) || empty( $cart['lines'] ) || ! is_array( $cart['lines'] ) ) {
+			return false;
+		}
+		$reg = 0;
+		foreach ( $cart['lines'] as $l ) {
+			if ( ! is_array( $l ) ) {
+				continue;
+			}
+			if ( ! empty( $l['k'] ) ) {
+				return false; // a transfer line (k = t); anything but a plain registration
+			}
+			++$reg;
+		}
+		return $reg > 0;
 	}
 
 	/**

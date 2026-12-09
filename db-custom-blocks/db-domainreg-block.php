@@ -540,6 +540,10 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 		echo '<tr><th><label for="dbdr-ia">Address</label></th><td><textarea id="dbdr-ia" name="invoice_address" rows="3" class="regular-text">' . esc_textarea( $s['invoice_address'] ) . '</textarea></td></tr>';
 		echo '</table>';
 
+		echo '<h2>Orders and notices from WHMCS</h2><table class="form-table" role="presentation">'
+			. '<tr><th>Start registration after payment</th><td><input type="hidden" name="accept_order_f" value="1"><label><input type="checkbox" name="accept_order" value="1"' . checked( ! empty( $s['accept_order'] ), true, false ) . '> Send AcceptOrder once a registration order is paid</label><p class="description">Asks WHMCS to start the registration (supplier architecture, section 7). If WHMCS already accepted the order itself, that counts as done. Orders with a transfer are never sent: the supplier accepts those by hand. Verify on the staging WHMCS before launch.</p></td></tr>'
+			. '<tr><th><label for="dbdr-wip">WHMCS server IP address</label></th><td><input id="dbdr-wip" name="webhook_ips" class="regular-text code" value="' . esc_attr( $s['webhook_ips'] ) . '"><p class="description">Only this address may send events to <code>' . esc_html( rest_url( 'db-whmcs/v1/events' ) ) . '</code>. Separate several with commas. The signing secret is the constant <code>DB_WHMCS_WEBHOOK_SECRET</code> in wp-config.php (and <code>DB_WHMCS_WEBHOOK_SECRET_PREV</code> during a change of secret). It is never stored in the database.</p></td></tr>'
+			. '</table>';
 		echo '<h2>Switch</h2><table class="form-table" role="presentation"><tr><th>Sell domain registrations</th><td><label><input type="checkbox" name="enabled" value="1"' . checked( ! empty( $s['enabled'] ), true, false ) . '> On</label><p class="description">Stays off until everything under "Still needed before launch" is set. While off, only read-only checks reach WHMCS.</p></td></tr></table>';
 		submit_button( 'Save settings' );
 		echo '</form>';
@@ -654,7 +658,7 @@ add_action(
 			}
 		}
 
-		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'whmcs_tz', 'enabled' );
+		$fields = array( 'env', 'live_url', 'staging_url', 'client_group_id', 'owner_user_id', 'currency_id', 'payment_method', 'notice_email', 'nameservers', 'tlds', 'promoted_tlds', 'invoice_name', 'invoice_tax_id', 'invoice_address', 'whmcs_tz', 'enabled', 'accept_order_f', 'accept_order', 'webhook_ips' );
 		$clean  = array();
 		foreach ( $fields as $f ) {
 			if ( isset( $in[ $f ] ) && is_string( $in[ $f ] ) ) {

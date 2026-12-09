@@ -5,17 +5,28 @@
 define( 'DB_DR_TESTING', 1 );
 require __DIR__ . '/../../db-custom-blocks/db-domainreg-lib.php';
 $pass = 0; $fail = 0;
+if ( ! class_exists( 'WP_Error' ) ) {
+	class WP_Error {
+		private $c; private $m;
+		public function __construct( $c = '', $m = '' ) { $this->c = $c; $this->m = $m; }
+		public function get_error_message() { return $this->m; }
+		public function get_error_code() { return $this->c; }
+	}
+}
+if ( ! function_exists( 'is_wp_error' ) ) {
+	function is_wp_error( $t ) { return $t instanceof WP_Error; }
+}
 function check( $n, $ok ) { global $pass, $fail; if ( $ok ) { $pass++; echo "PASS $n\n"; } else { $fail++; echo "FAIL $n\n"; } }
 
 // Command lists from the build guide.
-check( 'exactly 24 allowed commands', 24 === count( db_dr_allowed_commands() ) && 24 === count( array_unique( db_dr_allowed_commands() ) ) );
+check( 'exactly 25 allowed commands', 25 === count( db_dr_allowed_commands() ) && 25 === count( array_unique( db_dr_allowed_commands() ) ) );
 check( 'never-retry commands are all allowed commands', ! array_diff( db_dr_never_retry_commands(), db_dr_allowed_commands() ) );
 check( 'no forbidden command is allowed', ! array_intersect( db_dr_forbidden_commands(), db_dr_allowed_commands() ) );
 check( 'payments and orders are never retried', ! db_dr_may_retry( 'AddInvoicePayment' ) && ! db_dr_may_retry( 'AddOrder' ) && ! db_dr_may_retry( 'AddClient' ) && ! db_dr_may_retry( 'DomainRequestEPP' ) );
 check( 'reads may be retried', db_dr_may_retry( 'GetCurrencies' ) && db_dr_may_retry( 'DomainWhois' ) && db_dr_may_retry( 'GetInvoice' ) );
 
 // Policy.
-foreach ( array( 'DomainRegister', 'DomainRenew', 'DomainTransfer', 'AcceptOrder', 'CancelOrder', 'DeleteClient' ) as $c ) {
+foreach ( array( 'DomainRegister', 'DomainRenew', 'DomainTransfer', 'CancelOrder', 'DeleteClient' ) as $c ) {
 	check( "$c is refused even when on", '' !== db_dr_command_policy( $c, true ) );
 }
 check( 'unknown command is refused', '' !== db_dr_command_policy( 'ModuleCreate', true ) );
@@ -557,6 +568,27 @@ check( 'days label', 'in 10 days' === db_dr_days_label( 10 ) && 'today' === db_d
 // ---- Page heading per view.
 check( 'heading: each view names itself, the plain page keeps its title', 'Your cart' === db_dr_view_heading( 'cart' ) && 'My domains' === db_dr_view_heading( 'domains' ) && '' === db_dr_view_heading( '' ) && '' === db_dr_view_heading( 'bogus' ) );
 check( 'heading: search results name the search, trimmed and capped', 'Results for bright coffee' === db_dr_view_heading( '', "  bright \n coffee " ) && 72 === mb_strlen( db_dr_view_heading( '', str_repeat( 'a', 90 ) ) ) );
+
+// ---- 9 Dec 2026: supplier architecture, section 7 step 4 (AcceptOrder after the payment is recorded)
+check( 'AcceptOrder is allowed and never retried', '' === db_dr_command_policy( 'AcceptOrder', true ) && ! db_dr_may_retry( 'AcceptOrder' ) );
+check( 'AcceptOrder is refused while selling is off', '' !== db_dr_command_policy( 'AcceptOrder', false ) );
+$ap = db_dr_accept_order_params( '4410' );
+check( 'AcceptOrder params: order, registrar, setup, no WHMCS e-mail', 4410 === $ap['orderid'] && 1 === $ap['sendregistrar'] && 1 === $ap['autosetup'] && 0 === $ap['sendemail'] );
+check( 'AcceptOrder success is accepted', 'accepted' === db_dr_accept_order_outcome( array( 'result' => 'success' ) ) );
+check( 'AcceptOrder on an order WHMCS already accepted is a success', 'already' === db_dr_accept_order_outcome( new WP_Error( 'db_dr_whmcs_error', 'Order Status is not Pending' ) ) && 'already' === db_dr_accept_order_outcome( new WP_Error( 'x', 'Order already accepted' ) ) );
+check( 'AcceptOrder other errors are failures', 'failed' === db_dr_accept_order_outcome( new WP_Error( 'x', 'Order ID Not Found' ) ) );
+$reg  = array( 'lines' => array( array( 'd' => 'acme.com', 'y' => 1, 'p' => 0 ), array( 'd' => 'acme.ca', 'y' => 2, 'p' => 1 ) ) );
+$mix  = array( 'lines' => array( array( 'd' => 'acme.com', 'y' => 1, 'p' => 0 ), array( 'k' => 't', 'd' => 'old.com' ) ) );
+check( 'AcceptOrder is sent for a registration-only order', db_dr_should_accept_order( $reg, true, 4410 ) );
+check( 'AcceptOrder is never sent when a transfer is in the order', ! db_dr_should_accept_order( $mix, true, 4410 ) && ! db_dr_should_accept_order( array( 'lines' => array( array( 'k' => 't', 'd' => 'old.com' ) ) ), true, 4410 ) );
+check( 'AcceptOrder is not sent when switched off, without an order ID, or for an empty cart', ! db_dr_should_accept_order( $reg, false, 4410 ) && ! db_dr_should_accept_order( $reg, true, 0 ) && ! db_dr_should_accept_order( array( 'lines' => array() ), true, 4410 ) && ! db_dr_should_accept_order( null, true, 4410 ) );
+check( 'AcceptOrder setting defaults on', true === db_dr_default_settings()['accept_order'] );
+list( $ips, $ipe ) = db_dr_parse_ip_list( "203.0.113.9, 2001:db8::1\n203.0.113.9" );
+check( 'webhook IP list: valid, de-duplicated', array( '203.0.113.9', '2001:db8::1' ) === $ips && '' === $ipe );
+list( $ips2, $ipe2 ) = db_dr_parse_ip_list( '203.0.113.9, not-an-ip' );
+check( 'webhook IP list: a bad address is refused', array() === $ips2 && '' !== $ipe2 );
+list( $sv ) = db_dr_validate_settings( array( 'accept_order_f' => '1', 'webhook_ips' => '198.51.100.7' ), db_dr_default_settings() );
+check( 'settings: unchecked AcceptOrder box turns it off, IP saved', false === $sv['accept_order'] && '198.51.100.7' === $sv['webhook_ips'] );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

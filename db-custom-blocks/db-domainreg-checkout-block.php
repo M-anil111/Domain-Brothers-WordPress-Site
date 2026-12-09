@@ -847,6 +847,31 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 	}
 
 	/**
+	 * Ask WHMCS to start the registration of a paid order (supplier architecture, section 7 step 4).
+	 * Sent once, never repeated: db_dr_payment_mark_recorded() runs once per payment. Registrations
+	 * only; an order with a transfer in it is accepted by the supplier by hand. A failure is logged and
+	 * the owner is told, but the payment stays recorded and the order is still followed until it is
+	 * Active (WHMCS may register on payment by itself).
+	 *
+	 * @param array<string,mixed> $co Checkout row.
+	 * @return string accepted | already | failed | skipped
+	 */
+	function db_dr_accept_order_for_checkout( array $co ) {
+		$cart = json_decode( (string) ( $co['cart'] ?? '' ), true );
+		$s    = db_dr_settings();
+		if ( ! db_dr_should_accept_order( $cart, ! empty( $s['accept_order'] ), (int) ( $co['order_id'] ?? 0 ) ) ) {
+			return 'skipped';
+		}
+		$r   = db_dr_call( 'AcceptOrder', db_dr_accept_order_params( (int) $co['order_id'] ) );
+		$out = db_dr_accept_order_outcome( $r );
+		if ( 'failed' === $out ) {
+			error_log( 'db-domainreg: AcceptOrder failed for order ' . (int) $co['order_id'] . ': ' . $r->get_error_message() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			db_dr_alert( 'The payment for WHMCS order ' . (int) $co['order_id'] . ' is recorded, but AcceptOrder was refused: ' . $r->get_error_message() . '. Check the order in WHMCS.' );
+		}
+		return $out;
+	}
+
+	/**
 	 * Mark a payment recorded, the checkout paid, and tell the customer.
 	 *
 	 * @param array<string,mixed> $row Payment row.
@@ -855,6 +880,9 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 	function db_dr_payment_mark_recorded( array $row ) {
 		db_dr_update( 'payments', array( 'id' => $row['id'] ), array( 'status' => 'recorded', 'recorded_at' => current_time( 'mysql', true ), 'last_error' => '' ) );
 		$co = db_dr_row( 'checkouts', 'id', $row['checkout_id'] );
+		if ( $co ) {
+			db_dr_accept_order_for_checkout( $co );
+		}
 		if ( $co && ! db_dr_paid_status( $co['status'] ) ) {
 			db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'paid', 'balance' => 0 ) );
 			$cart  = json_decode( (string) $co['cart'], true );
