@@ -173,8 +173,8 @@ if ( ! function_exists( 'db_learn_pages' ) ) {
 	/** @return array<string,array{0:string,1:string,2:string,3:string}> path => name, SEO title, description, body function. */
 	function db_learn_pages() {
 		return array(
-			'domain-glossary'    => array( 'Domain glossary', 'Domain Name Glossary: Terms Explained | Domain Brothers', 'Plain-language definitions of domain terms: registrar, registry, TLD, EPP code, DNS, RDAP, escrow, domain transfer, premium domain and more.', 'db_gl_body' ),
-			'domain-price-index' => array( 'Domain price index', 'Domain Price Index: Median Asking Prices | Domain Brothers', 'Median asking prices of premium domains by length and extension, computed from the live Domain Brothers inventory.', 'db_pi_body' ),
+			'domain-glossary'    => array( 'Domain glossary', 'Domain Name Glossary: Terms Explained | Domain Brothers', 'Domain glossary: plain-language definitions of registrar, registry, TLD, EPP code, DNS, RDAP, escrow, domain transfer, premium domain and more.', 'db_gl_body' ),
+			'domain-price-index' => array( 'Domain price index', 'Domain Price Index: Median Asking Prices | Domain Brothers', 'Domain price index: median asking prices of premium domains by length and extension, computed from the live Domain Brothers inventory.', 'db_pi_body' ),
 		);
 	}
 }

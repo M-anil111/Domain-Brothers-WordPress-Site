@@ -261,3 +261,28 @@ if ( ! function_exists( 'db_webp_admin_page' ) ) {
 		echo '<button class="button" name="db_webp_toggle" value="1">' . ( db_webp_on() ? 'Turn serving off' : 'Turn serving on' ) . '</button></p></form></div>';
 	}
 }
+
+/*
+ * Templates that print upload URLs themselves (the team page, the logo, theme parts) never pass the
+ * content filters above, so their JPEG and PNG files were served although a WebP copy exists (gap
+ * analysis, 9 Dec 2026). One output buffer swaps every upload URL in the finished page, only when the
+ * copy exists. Started early, like the other page rewrites, so the page cache stores the result.
+ */
+add_action(
+	'template_redirect',
+	static function () {
+		if ( is_admin() || is_feed() || is_embed() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ! db_webp_on() ) {
+			return;
+		}
+		list( $url, $dir ) = db_webp_bases();
+		if ( '' === $url ) {
+			return;
+		}
+		ob_start(
+			static function ( $html ) use ( $url, $dir ) {
+				return ( is_string( $html ) && false !== strpos( $html, '<img' ) ) ? db_webp_swap_html( $html, $url, $dir, 'db_webp_exists' ) : $html;
+			}
+		);
+	},
+	-499
+);
