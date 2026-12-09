@@ -125,3 +125,7 @@ Accepted, with reason:
 | Results area up to 1180 px (was 880 px) | Heading, search box and results now share one width |
 | Phone: Filters, count and Sort on one line; full-width action button | Fewer scrolls before the first name |
 | Filter counts darkened to #5b6577 | Axe contrast failure (2.56:1), now above 4.5:1 |
+
+### Trust cards on search results (3.153.12)
+
+Four cards (icon, headline, one line, link) replace the green rotating line on wide screens: 4 across above 1100 px, 2 by 2 from 641 to 1100 px. Phones keep the rotating line. The set follows the situation: new name (renewal price first, secure checkout, one account, people who answer), taken name (in confidence, never face to face, secure transfer, we answer) and premium (buy now, make an offer, secure transfer, checkout by Stripe). Every statement is one the old line already made; links go to Payment terms, the offer page, the acquire page, the question form and FAQs. Axe: 0 violations at 1440, 884 and 375 px, no horizontal scroll. Not done: the cards link to existing pages, not Help Center answers (knowledge base work was set aside on 9 Dec).
