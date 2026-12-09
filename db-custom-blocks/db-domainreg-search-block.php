@@ -185,7 +185,7 @@ if ( ! function_exists( 'db_dr_search_rdap_status' ) ) {
 					. '</li>';
 			}
 			$h .= function_exists( 'db_dr_ctx_trust_html' ) ? db_dr_ctx_trust_html( ( isset( $st ) && 'domain' === $in['kind'] && 'taken' === db_dr_search_rdap_status( $in['name'] ) ) ? 'taken' : 'new' ) : '';
-			$h .= '' !== $rows ? '<h2 class="dbdr-sub">Domains to book</h2><ul class="dbrw-list">' . $rows . '</ul>' : '';
+			$h .= '' !== $rows ? '<h2 class="dbdr-sub">Your name on other extensions</h2><ul class="dbrw-list">' . $rows . '</ul>' : '';
 		}
 
 		// Premium names from our marketplace with the same word.
