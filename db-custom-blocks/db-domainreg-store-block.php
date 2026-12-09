@@ -502,7 +502,7 @@ add_shortcode(
 			$preview = '<p class="dbdr-preview" role="note"><strong>Test site:</strong> online ordering of new domains opens soon. You can search now, and our team registers a name for you on request.</p>';
 			// The cart and checkout stay closed.
 			if ( in_array( $view_key, array( 'cart', 'customize', 'checkout' ), true ) ) {
-				return '<section class="dbdr dbdr--checkout">' . $preview . '<div class="dbx"><h2 class="dbdr-h">Ordering opens soon</h2><p class="dbx-lead">Tell us the name you want and our team registers it for you.</p><a class="dbdr-btn" style="display:inline-flex;align-items:center;color:#fff;text-decoration:none;margin-right:14px" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact us</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Search domains</a></div></section>';
+				return '<section class="dbdr dbdr--checkout">' . $preview . '<div class="dbx"><h2 class="dbdr-h">Ordering opens soon</h2><p class="dbx-lead">Tell us the name you want and our team registers it for you.</p><a class="dbdr-btn" style="display:inline-flex;align-items:center;color:#fff;text-decoration:none;margin-right:14px" href="' . esc_url( function_exists( 'db_rf_link' ) ? db_rf_link( 'build-this-domain' ) : home_url( '/contact-us/' ) ) . '">Contact us</a> <a class="dbdr-link" href="' . esc_url( db_dr_url() ) . '">Search domains</a></div></section>';
 			}
 		}
 

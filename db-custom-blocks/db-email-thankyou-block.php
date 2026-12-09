@@ -607,7 +607,7 @@ if ( ! function_exists( 'db_ty_html' ) ) {
 		elseif ( 'generic' === $type ) {
 			$html .= $check_svg;
 			$html .= '<h1 class="db-ty-headline">Thank you</h1>';
-			$html .= '<p class="db-ty-sub">If you have just completed a purchase, your confirmation and receipt are on their way to your email. Questions? <a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Contact our team</a>.</p>';
+			$html .= '<p class="db-ty-sub">If you have just completed a purchase, your confirmation and receipt are on their way to your email. Questions? <a href="' . esc_url( function_exists( 'db_rf_link' ) ? db_rf_link( 'billing-help' ) : home_url( '/contact-us/' ) ) . '">Contact our team</a>.</p>';
 			$html .= '<a class="db-ty-cta" href="' . esc_url( home_url( '/' ) ) . '">Browse More Domains &rarr;</a>';
 		}
 

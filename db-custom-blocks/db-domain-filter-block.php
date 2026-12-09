@@ -279,7 +279,7 @@ add_action( 'wp_footer', function () {
 			if (s === 'la') { out.sort(function (a, b) { return sld(a.n).length - sld(b.n).length || (a.n < b.n ? -1 : 1); }); }
 			var t = target();
 			if (original === null) { original = { el: t.el, html: t.el.innerHTML }; }
-			var none = 'No domains match these filters. <a href="/contact-us/">Tell us what you are looking for</a> and we will search for you.';
+			var none = 'No domains match these filters. <a href="/request/build-this-domain/">Tell us what you are looking for</a> and we will search for you.';
 			if (t.grid) {
 				t.el.innerHTML = out.length ? out.map(card).join('') : '<p class="db-dfilter-none" style="grid-column:1/-1;margin:0">' + none + '</p>';
 			} else {

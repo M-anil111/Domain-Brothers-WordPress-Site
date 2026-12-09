@@ -808,7 +808,7 @@ if ( ! function_exists( 'db_wl_auth_html' ) ) {
 				. '<span class="db-au-blob db-au-blob--a" aria-hidden="true"></span><span class="db-au-blob db-au-blob--b" aria-hidden="true"></span>'
 				. '<h1 id="db-au-h" class="db-au-title">Good to see you again</h1>'
 				. '<div class="db-au-card">' . $forms
-				. '<p class="db-au-links"><a href="' . $signup . '">Don&rsquo;t have an account?</a><a href="' . esc_url( home_url( '/contact-us/' ) ) . '">Trouble signing in?</a></p></div>'
+				. '<p class="db-au-links"><a href="' . $signup . '">Don&rsquo;t have an account?</a><a href="' . esc_url( function_exists( 'db_rf_link' ) ? db_rf_link( 'account-help' ) : home_url( '/contact-us/' ) ) . '">Trouble signing in?</a></p></div>'
 				. '<ul class="db-au-chips" aria-label="What your account holds">' . $chips . '</ul>'
 				. ( function_exists( 'db_seller_enabled' ) && db_seller_enabled() ? '<div class="db-au-box db-au-box--sell"><h2>Own domains you no longer use?</h2><p>List them on Domain Brothers for free. Our brokers handle every buyer, and you pay a commission only when a name sells.</p><a class="db-au-btn2" href="' . esc_url( home_url( '/sell-your-domains/' ) ) . '">Sell your domains</a></div>' : '' ) . '</section>';
 		}
