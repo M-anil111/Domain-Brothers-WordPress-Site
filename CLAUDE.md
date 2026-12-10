@@ -48,6 +48,8 @@ for f in db-custom-blocks/*.php db-custom-blocks/pagecache/*.php; do php -l "$f"
 php tests/pages/pages-test.php
 php tests/plan/plan-lifecycle-test.php
 php tests/seo/html-hygiene-test.php
+# No function may be defined in two files unless guarded by function_exists() (php -l cannot see this; a clash is a fatal on load)
+php tests/hygiene/function-clash-test.php
 
 # Live staging QA (Playwright; sequential, the host returns 508 under parallel load)
 BETA_USER=<user> BETA_PASS=<password> node tests/qa/run-qa.js ./qa-report

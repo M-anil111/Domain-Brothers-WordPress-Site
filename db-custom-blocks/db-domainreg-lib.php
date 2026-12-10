@@ -2431,11 +2431,11 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 		if ( ! isset( $depts[ $dep ] ) ) {
 			$err[] = 'Choose what your question is about.';
 		}
-		$subject = isset( $in['subject'] ) && is_string( $in['subject'] ) ? trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags_safe( $in['subject'] ) ) ) : '';
+		$subject = isset( $in['subject'] ) && is_string( $in['subject'] ) ? trim( preg_replace( '/\s+/', ' ', db_dr_plain_text( $in['subject'] ) ) ) : '';
 		if ( strlen( $subject ) < 5 || strlen( $subject ) > 120 ) {
 			$err[] = 'The subject must be 5 to 120 characters.';
 		}
-		$message = isset( $in['message'] ) && is_string( $in['message'] ) ? trim( str_replace( array( "\r\n", "\r" ), "\n", wp_strip_all_tags_safe( $in['message'] ) ) ) : '';
+		$message = isset( $in['message'] ) && is_string( $in['message'] ) ? trim( str_replace( array( "\r\n", "\r" ), "\n", db_dr_plain_text( $in['message'] ) ) ) : '';
 		if ( strlen( $message ) < 10 || strlen( $message ) > 10000 ) {
 			$err[] = 'Your message must be 10 to 10,000 characters.';
 		}
@@ -2449,7 +2449,7 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	 * @param string $t Text.
 	 * @return string
 	 */
-	function wp_strip_all_tags_safe( $t ) {
+	function db_dr_plain_text( $t ) {
 		$t = strip_tags( (string) $t );
 		return (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $t );
 	}

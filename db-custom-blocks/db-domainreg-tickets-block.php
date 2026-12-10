@@ -422,7 +422,7 @@ add_action(
 		}
 		$back = db_dr_url( 'ticket', array( 'id' => $d['id'] ) );
 		if ( 'tkt_reply' === $action ) {
-			$msg = trim( str_replace( array( "\r\n", "\r" ), "\n", wp_strip_all_tags_safe( isset( $in['message'] ) && is_string( $in['message'] ) ? $in['message'] : '' ) ) );
+			$msg = trim( str_replace( array( "\r\n", "\r" ), "\n", db_dr_plain_text( isset( $in['message'] ) && is_string( $in['message'] ) ? $in['message'] : '' ) ) );
 			if ( strlen( $msg ) < 2 || strlen( $msg ) > 10000 ) {
 				db_dr_flash( 'Your reply must be 2 to 10,000 characters.' );
 				wp_safe_redirect( $back, 303 );
