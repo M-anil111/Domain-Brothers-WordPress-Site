@@ -667,6 +667,11 @@ if ( ! function_exists( 'db_dr_place_order' ) ) {
 			}
 
 			$client = db_dr_ensure_client( $email, $in );
+			$held = ! is_wp_error( $client ) && (int) $client > 0 && db_dr_client_on_hold( (int) $client );
+			if ( $held ) {
+				db_dr_flash( db_dr_client_hold_text() );
+				return db_dr_url( 'checkout' );
+			}
 			if ( is_wp_error( $client ) ) {
 				db_dr_flash( $client->get_error_message() );
 				return db_dr_url( 'checkout' );

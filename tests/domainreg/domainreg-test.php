@@ -473,6 +473,12 @@ check( 'order: failed transfer e-mailed and flagged', array( 'xfer_failed' => ar
 $op = db_dr_order_progress( array( 'slow.com' ), array(), array(), 3 * 86400, array() );
 check( 'order: registration still waiting after 48 hours', isset( $op['send']['reg_slow'] ) && 'paid_issue' === $op['status'] );
 
+// ---- Client status gate (on hold when Inactive or Closed).
+check( 'status gate: Active', 'active' === db_dr_client_status_gate( 'Active' ) );
+check( 'status gate: Inactive and Closed hold', 'hold' === db_dr_client_status_gate( 'inactive' ) && 'hold' === db_dr_client_status_gate( ' Closed ' ) );
+check( 'status gate: empty or new wording fails open', 'unknown' === db_dr_client_status_gate( '' ) && 'unknown' === db_dr_client_status_gate( 'Pending' ) );
+check( 'status gate: hold text has no supplier name', ! preg_match( '/whmcs|host it smart|resellerclub/i', db_dr_client_hold_text() ) );
+
 // ---- Account details.
 $cv = db_dr_client_form_values( array( 'client' => array( 'firstname' => 'Ana', 'lastname' => 'Lee', 'email' => 'ana@example.test', 'countrycode' => 'ca', 'phonenumberformatted' => '+1.4165550100', 'tax_id' => '' ) ) );
 check( 'account details: phone split, country upper-case', '+1' === $cv['phone_cc'] && '4165550100' === $cv['phone'] && 'CA' === $cv['country'] && 'Ana' === $cv['firstname'] );

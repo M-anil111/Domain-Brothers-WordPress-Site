@@ -37,6 +37,34 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	}
 
 	/**
+	 * True when WHMCS says this client is Inactive or Closed. Checked at most every 15 minutes
+	 * per client; a failed or unclear answer counts as not on hold (viewing keeps working),
+	 * and is not cached for long so the next page asks again.
+	 *
+	 * @param int $client_id Client.
+	 * @return bool
+	 */
+	function db_dr_client_on_hold( $client_id ) {
+		$client_id = (int) $client_id;
+		if ( $client_id < 1 ) {
+			return false;
+		}
+		$key  = 'db_dr_hold_' . $client_id;
+		$seen = get_transient( $key );
+		if ( false !== $seen ) {
+			return 'hold' === $seen;
+		}
+		$r = db_dr_call( 'GetClientsDetails', array( 'clientid' => $client_id, 'stats' => false ) );
+		if ( is_wp_error( $r ) ) {
+			set_transient( $key, 'unknown', MINUTE_IN_SECONDS );
+			return false;
+		}
+		$gate = db_dr_client_status_gate( isset( $r['status'] ) ? (string) $r['status'] : ( isset( $r['client']['status'] ) ? (string) $r['client']['status'] : '' ) );
+		set_transient( $key, $gate, 15 * MINUTE_IN_SECONDS );
+		return 'hold' === $gate;
+	}
+
+	/**
 	 * One domain, if it belongs to this client (guide 6.5).
 	 *
 	 * @param int $client_id Client.
@@ -127,6 +155,11 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	 * @return string
 	 */
 	function db_dr_account_nav( $current ) {
+		$hold = '';
+		$hid  = function_exists( 'db_dr_my_client_id' ) ? db_dr_my_client_id() : 0;
+		if ( $hid > 0 && db_dr_client_on_hold( $hid ) ) {
+			$hold = '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_client_hold_text() ) . ' <a href="' . esc_url( home_url( '/request/' ) ) . '">Contact us</a></p>';
+		}
 		$tabs = array( 'domains' => 'My domains' );
 		$tabs['invoices'] = 'Invoices';
 		$tabs['account']  = 'Account details';
@@ -137,7 +170,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		foreach ( $tabs as $k => $label ) {
 			$h .= '<a href="' . esc_url( db_dr_url( $k ) ) . '"' . ( $k === $current ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		}
-		return $h . '<a href="' . esc_url( db_dr_url() ) . '">Register a domain</a></nav>';
+		return $h . '<a href="' . esc_url( db_dr_url() ) . '">Register a domain</a></nav>' . $hold;
 	}
 
 	/**
@@ -624,6 +657,11 @@ add_action(
 		$back = db_dr_url( 'domain', array( 'id' => $did ) );
 		if ( isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) && in_array( $_GET['tab'], array( 'overview', 'dns', 'products', 'settings' ), true ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			$back = add_query_arg( 'tab', (string) $_GET['tab'], $back ); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		}
+		if ( db_dr_client_on_hold( $cid ) ) {
+			db_dr_flash( db_dr_client_hold_text() );
+			wp_safe_redirect( $back, 303 );
+			exit;
 		}
 		$d    = db_dr_owned_domain( $cid, $did );
 		if ( is_wp_error( $d ) ) {

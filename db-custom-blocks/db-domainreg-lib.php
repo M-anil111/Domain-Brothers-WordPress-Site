@@ -627,6 +627,32 @@ if ( ! function_exists( 'db_dr_allowed_commands' ) ) {
 	}
 
 	/**
+	 * What a WHMCS client status means for the customer area.
+	 *
+	 * @param string $status Status from GetClientsDetails (Active, Inactive, Closed).
+	 * @return string 'active', 'hold' (Inactive or Closed) or 'unknown' (empty or new wording: fail open for viewing).
+	 */
+	function db_dr_client_status_gate( $status ) {
+		$s = strtolower( trim( (string) $status ) );
+		if ( 'active' === $s ) {
+			return 'active';
+		}
+		if ( 'inactive' === $s || 'closed' === $s ) {
+			return 'hold';
+		}
+		return 'unknown';
+	}
+
+	/**
+	 * Customer wording when the account is on hold (no supplier names).
+	 *
+	 * @return string
+	 */
+	function db_dr_client_hold_text() {
+		return 'Your account is on hold, so new orders and changes are paused. Your names are not affected. Contact us and we will sort it out.';
+	}
+
+	/**
 	 * Form values for Account details from a GetClientsDetails answer (phone split into
 	 * country code and number, as the form asks for them).
 	 *
