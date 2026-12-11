@@ -331,6 +331,28 @@ if ( ! function_exists( 'db_wl_start_session' ) ) {
 			// Readable hint (no secret) so a cached page can tell the browser to load the account menu.
 			setcookie( 'db_in', '1', array( 'expires' => time() + DB_WL_SESSION_TTL, 'path' => '/', 'secure' => is_ssl(), 'httponly' => false, 'samesite' => 'Lax' ) );
 		}
+		/** Fires after a successful sign-in (other modules refresh what they hold for this address). */
+		do_action( 'db_wl_signed_in', $email );
+	}
+}
+
+if ( ! function_exists( 'db_wl_end_all_sessions' ) ) {
+	/**
+	 * Sign this address out on every device, this one included.
+	 *
+	 * @param string $email Signed-in address.
+	 * @return int Sessions ended.
+	 */
+	function db_wl_end_all_sessions( $email ) {
+		global $wpdb;
+		$email = strtolower( trim( (string) $email ) );
+		if ( '' === $email ) {
+			return 0;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$n = (int) $wpdb->delete( $wpdb->prefix . 'db_wl_sessions', array( 'email' => $email ) );
+		db_wl_end_session();
+		return $n;
 	}
 }
 

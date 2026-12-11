@@ -152,6 +152,9 @@ add_action(
 			// Make the renewal job look at this customer first, then run it now.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->update( $wpdb->prefix . 'db_dr_clients', array( 'last_scan' => 0 ), array( 'client_id' => $cid ) );
+			if ( 'client' === $kind && function_exists( 'db_dr_hold_refresh' ) ) {
+				db_dr_hold_refresh( $cid ); // status may have changed: ask again on the next account page
+			}
 			if ( function_exists( 'db_dr_renewals_run' ) ) {
 				db_dr_renewals_run( 5 );
 			}

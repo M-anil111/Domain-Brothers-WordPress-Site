@@ -61,8 +61,50 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		}
 		$gate = db_dr_client_status_gate( isset( $r['status'] ) ? (string) $r['status'] : ( isset( $r['client']['status'] ) ? (string) $r['client']['status'] : '' ) );
 		set_transient( $key, $gate, 15 * MINUTE_IN_SECONDS );
+		db_dr_hold_note( $client_id, $gate );
 		return 'hold' === $gate;
 	}
+
+	/**
+	 * Remember the last clear answer per client (30 days) and tell the team once when it changes
+	 * between active and on hold. No personal data in the message, only the client number.
+	 *
+	 * @param int    $client_id Client.
+	 * @param string $gate      active | hold | unknown.
+	 */
+	function db_dr_hold_note( $client_id, $gate ) {
+		if ( 'unknown' === $gate ) {
+			return;
+		}
+		$key  = 'db_dr_holdlast_' . (int) $client_id;
+		$last = get_transient( $key );
+		set_transient( $key, $gate, 30 * DAY_IN_SECONDS );
+		$changed = ( false === $last && 'hold' === $gate ) || ( false !== $last && $last !== $gate );
+		if ( $changed && function_exists( 'db_dr_alert' ) ) {
+			db_dr_alert( 'hold' === $gate
+				? 'Client #' . (int) $client_id . ' is Inactive or Closed in WHMCS. Their account shows "on hold" and new orders and changes are paused.'
+				: 'Client #' . (int) $client_id . ' is Active again in WHMCS. The hold on their account has been lifted.' );
+		}
+	}
+
+	/**
+	 * Forget the cached status so the next account page asks WHMCS again.
+	 *
+	 * @param int $client_id Client.
+	 */
+	function db_dr_hold_refresh( $client_id ) {
+		if ( (int) $client_id > 0 ) {
+			delete_transient( 'db_dr_hold_' . (int) $client_id );
+		}
+	}
+
+	// Every sign-in: the first account page after it checks the status live.
+	add_action( 'db_wl_signed_in', function ( $email ) {
+		$row = function_exists( 'db_dr_client_row' ) ? db_dr_client_row( strtolower( trim( (string) $email ) ) ) : null;
+		if ( $row && ! empty( $row['client_id'] ) ) {
+			db_dr_hold_refresh( (int) $row['client_id'] );
+		}
+	} );
 
 	/**
 	 * One domain, if it belongs to this client (guide 6.5).
@@ -272,6 +314,10 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			. '<p class="dbdr-field dbdr-phone"><span class="dbdr-lab" id="dbdr-aph-l">Phone <span aria-hidden="true">*</span></span><span class="dbdr-ph"><input aria-labelledby="dbdr-aph-l" aria-label="Country code" name="phone_cc" value="' . esc_attr( '' !== ( $v['phone_cc'] ?? '' ) ? $v['phone_cc'] : '+1' ) . '" inputmode="tel" maxlength="5" required class="dbdr-cc"><input aria-labelledby="dbdr-aph-l" aria-label="Phone number" name="phone" value="' . esc_attr( $v['phone'] ?? '' ) . '" type="tel" autocomplete="tel-national" maxlength="25" required></span></p>'
 			. $f( 'tax_id', 'Tax ID', false, '', 40 )
 			. '</div><button type="submit" class="dbdr-btn">Save details</button></form>';
+		if ( function_exists( 'db_wl_end_all_sessions' ) ) {
+			$h .= '<div class="dbdr-card"><h3 class="dbdr-h3">Signed in on another device?</h3><p class="dbdr-help">This signs you out everywhere, including here. You sign back in with a new code.</p>'
+				. '<form method="post" action="' . esc_url( db_dr_url( 'account' ) ) . '">' . db_dr_form_fields( 'acct_signout_all' ) . '<button type="submit" class="dbdr-btn dbdr-btn--sm">Sign out everywhere</button></form></div>';
+		}
 		if ( function_exists( 'db_ace_card_html' ) ) {
 			$h .= db_ace_card_html( db_dr_customer_email(), db_dr_url( 'account' ) );
 		}
@@ -624,6 +670,14 @@ add_action(
 				$okc ? db_dr_flash( $msgc, 'ok' ) : db_dr_flash( $msgc );
 			}
 			wp_safe_redirect( db_dr_url( 'account' ), 303 );
+			exit;
+		}
+		if ( 'acct_signout_all' === $action && function_exists( 'db_wl_end_all_sessions' ) ) {
+			if ( function_exists( 'db_acct_audit' ) ) {
+				db_acct_audit( $email, 'signout_all' );
+			}
+			db_wl_end_all_sessions( $email );
+			wp_safe_redirect( home_url( '/my-wishlist/?auth=signin' ), 303 );
 			exit;
 		}
 		if ( 'acct_details' === $action ) {
