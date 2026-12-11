@@ -80,6 +80,9 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		$last = get_transient( $key );
 		set_transient( $key, $gate, 30 * DAY_IN_SECONDS );
 		$changed = ( false === $last && 'hold' === $gate ) || ( false !== $last && $last !== $gate );
+		if ( $changed ) {
+			db_dr_hold_mail( $client_id, $gate );
+		}
 		if ( $changed && function_exists( 'db_dr_alert' ) ) {
 			db_dr_alert( 'hold' === $gate
 				? 'Client #' . (int) $client_id . ' is Inactive or Closed in WHMCS. Their account shows "on hold" and new orders and changes are paused.'
@@ -156,6 +159,30 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	 */
 	function db_dr_stale_html() {
 		return db_dr_stale_note() ? '<p class="dbdr-msg" role="status">We are updating your details. What you see was saved earlier today. Changes may not go through for a few minutes.</p>' : '';
+	}
+
+	/**
+	 * Tell the customer once when their account goes on hold, and once when the hold ends.
+	 * No supplier names; the address comes from our own link table.
+	 *
+	 * @param int    $client_id Client.
+	 * @param string $gate      hold | active.
+	 */
+	function db_dr_hold_mail( $client_id, $gate ) {
+		global $wpdb;
+		if ( ! function_exists( 'db_dr_mail' ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$to = (string) $wpdb->get_var( $wpdb->prepare( "SELECT email FROM {$wpdb->prefix}db_dr_clients WHERE client_id = %d", (int) $client_id ) );
+		if ( ! is_email( $to ) ) {
+			return;
+		}
+		if ( 'hold' === $gate ) {
+			db_dr_mail( $to, 'Your Domain Brothers account is on hold', "Your account is on hold, so new orders and changes are paused for now.\n\nYour domain names are not affected and keep working. You can still sign in and see your names and invoices.\n\nReply to this e-mail or contact us and we will sort it out:\n" . home_url( '/request/' ) );
+		} else {
+			db_dr_mail( $to, 'Your Domain Brothers account is active again', "The hold on your account has been lifted. You can order, renew and change your names again.\n\n" . db_dr_url( 'domains' ) );
+		}
 	}
 
 	/**
@@ -627,6 +654,13 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
 		}
 		$h   .= db_dr_stale_html();
+		$cd   = db_dr_client_read( $cid, 'GetClientsDetails', array( 'clientid' => $cid, 'stats' => false ) );
+		if ( ! is_wp_error( $cd ) ) {
+			$credit = round( (float) ( $cd['credit'] ?? ( $cd['client']['credit'] ?? 0 ) ), 2 );
+			if ( $credit > 0 ) {
+				$h .= '<p class="dbdr-msg" role="status">Account credit: <strong>' . esc_html( db_dr_money( $credit ) ) . '</strong>. It is applied to your next invoice.</p>';
+			}
+		}
 		$list = array_values( array_filter( db_dr_invoices( $r ), function ( $i ) use ( $cid ) { return $i['userid'] === $cid; } ) );
 		if ( ! $list ) {
 			return $h . '<p>No invoices.</p>';
@@ -1023,4 +1057,38 @@ if ( ! function_exists( 'db_dr_admin_clients_section' ) ) {
 			exit;
 		}
 	);
+}
+
+/* ------------------------------------------------ Daily summary for the team */
+
+if ( ! function_exists( 'db_dr_daily_summary' ) ) {
+	/**
+	 * Once a day, one e-mail listing what needs a person: orders and payments marked
+	 * needs_review, and customer links with an error. Nothing is sent when all counts are zero.
+	 * Counts only, no personal data.
+	 */
+	function db_dr_daily_summary() {
+		global $wpdb;
+		if ( ! db_dr_is_on() || false !== get_transient( 'db_dr_daily_summary_sent' ) ) {
+			return;
+		}
+		set_transient( 'db_dr_daily_summary_sent', 1, 23 * HOUR_IN_SECONDS );
+		$p = $wpdb->prefix;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$orders   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}db_dr_checkouts WHERE status = 'needs_review'" );
+		$payments = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}db_dr_payments WHERE status = 'needs_review'" );
+		$links    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$p}db_dr_clients WHERE status NOT IN ('ok','new') OR last_error <> ''" );
+		// phpcs:enable
+		if ( $orders + $payments + $links < 1 ) {
+			return;
+		}
+		$s  = db_dr_settings();
+		$to = is_email( $s['notice_email'] ) ? $s['notice_email'] : get_option( 'admin_email' );
+		wp_mail(
+			$to,
+			'[Domain Brothers] Domain registration: daily summary',
+			"Needs a person today:\n\nOrders to review: {$orders}\nPayments to review: {$payments}\nCustomer links with a problem: {$links}\n\n" . admin_url( 'tools.php?page=db-domainreg' )
+		);
+	}
+	add_action( 'db_dr_hourly', 'db_dr_daily_summary', 60 );
 }
