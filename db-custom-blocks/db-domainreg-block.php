@@ -87,7 +87,42 @@ if ( ! function_exists( 'db_dr_settings' ) ) {
 	 */
 	function db_dr_settings() {
 		$saved = get_option( 'db_dr_settings', array() );
-		return array_merge( db_dr_default_settings(), is_array( $saved ) ? $saved : array() );
+		return db_dr_config_overlay( array_merge( db_dr_default_settings(), is_array( $saved ) ? $saved : array() ) );
+	}
+
+	/**
+	 * Non-secret connection details may also be set in wp-config.php, next to the keys. A constant
+	 * wins over the saved setting. The API address applies per environment; the client group,
+	 * payment gateway and WHMCS server address apply to the environment in use.
+	 *   DB_DR_{STAGING|LIVE}_API_URL, _CLIENT_GROUP_ID, _PAYMENT_GATEWAY, _WEBHOOK_IP
+	 *
+	 * @param array<string,mixed> $s Settings.
+	 * @return array<string,mixed>
+	 */
+	function db_dr_config_overlay( array $s ) {
+		$c = function ( $name ) {
+			return defined( $name ) && '' !== trim( (string) constant( $name ) ) ? trim( (string) constant( $name ) ) : '';
+		};
+		foreach ( array( 'staging', 'live' ) as $env ) {
+			$url = $c( 'DB_DR_' . strtoupper( $env ) . '_API_URL' );
+			if ( '' !== $url && 0 === strpos( $url, 'https://' ) ) {
+				$s[ $env . '_url' ] = esc_url_raw( $url );
+			}
+		}
+		$pre   = 'DB_DR_' . ( 'live' === ( $s['env'] ?? '' ) ? 'LIVE' : 'STAGING' ) . '_';
+		$group = (int) $c( $pre . 'CLIENT_GROUP_ID' );
+		if ( $group > 0 ) {
+			$s['client_group_id'] = $group;
+		}
+		$gw = $c( $pre . 'PAYMENT_GATEWAY' );
+		if ( '' !== $gw && preg_match( '/^[A-Za-z0-9_]{1,40}$/', $gw ) ) {
+			$s['payment_method'] = $gw;
+		}
+		$ip = $c( $pre . 'WEBHOOK_IP' );
+		if ( '' !== $ip ) {
+			$s['webhook_ips'] = $ip;
+		}
+		return $s;
 	}
 
 	/**
