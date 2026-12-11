@@ -88,6 +88,77 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	}
 
 	/**
+	 * Read one client's list from WHMCS through a short cache.
+	 *
+	 * Fresh copies are reused for 5 minutes, so moving between account tabs does not ask WHMCS
+	 * again. A last good copy is kept for 24 hours: when WHMCS does not answer, the customer
+	 * still sees their names and invoices, with a line saying the details are being updated.
+	 * Only list reads go through here; ownership checks and every write stay live.
+	 * Nothing personal is added to what WHMCS already returned for this client.
+	 *
+	 * @param int                 $client_id Client.
+	 * @param string              $command   GetClientsDomains | GetInvoices.
+	 * @param array<string,mixed> $args      Request.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	function db_dr_client_read( $client_id, $command, array $args ) {
+		$client_id = (int) $client_id;
+		$ver       = (int) get_transient( 'db_dr_cv_' . $client_id );
+		$key       = 'db_dr_cr_' . md5( $client_id . '|' . $ver . '|' . $command . '|' . wp_json_encode( $args ) );
+		$hit       = get_transient( $key );
+		if ( is_array( $hit ) ) {
+			return $hit;
+		}
+		$r    = db_dr_call( $command, $args );
+		$last = 'db_dr_cl_' . md5( $client_id . '|' . $command . '|' . wp_json_encode( $args ) );
+		if ( is_wp_error( $r ) ) {
+			$old = get_transient( $last );
+			if ( is_array( $old ) ) {
+				db_dr_stale_note( true );
+				return $old;
+			}
+			return $r;
+		}
+		set_transient( $key, $r, 5 * MINUTE_IN_SECONDS );
+		set_transient( $last, $r, DAY_IN_SECONDS );
+		return $r;
+	}
+
+	/**
+	 * Throw away this client's cached lists (after any change, payment, sign-in or WHMCS event).
+	 *
+	 * @param int $client_id Client.
+	 */
+	function db_dr_client_bump( $client_id ) {
+		if ( (int) $client_id > 0 ) {
+			set_transient( 'db_dr_cv_' . (int) $client_id, time(), DAY_IN_SECONDS );
+		}
+	}
+
+	/**
+	 * Whether this page is showing a saved copy because WHMCS did not answer.
+	 *
+	 * @param bool|null $set Pass true to mark it.
+	 * @return bool
+	 */
+	function db_dr_stale_note( $set = null ) {
+		static $stale = false;
+		if ( true === $set ) {
+			$stale = true;
+		}
+		return $stale;
+	}
+
+	/**
+	 * The line shown above a saved copy.
+	 *
+	 * @return string
+	 */
+	function db_dr_stale_html() {
+		return db_dr_stale_note() ? '<p class="dbdr-msg" role="status">We are updating your details. What you see was saved earlier today. Changes may not go through for a few minutes.</p>' : '';
+	}
+
+	/**
 	 * Forget the cached status so the next account page asks WHMCS again.
 	 *
 	 * @param int $client_id Client.
@@ -95,6 +166,7 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	function db_dr_hold_refresh( $client_id ) {
 		if ( (int) $client_id > 0 ) {
 			delete_transient( 'db_dr_hold_' . (int) $client_id );
+			db_dr_client_bump( $client_id );
 		}
 	}
 
@@ -212,7 +284,11 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		foreach ( $tabs as $k => $label ) {
 			$h .= '<a href="' . esc_url( db_dr_url( $k ) ) . '"' . ( $k === $current ? ' aria-current="page" class="is-on"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		}
-		return $h . '<a href="' . esc_url( db_dr_url() ) . '">Register a domain</a></nav>' . $hold;
+		$find = '<form class="dbdr-find" role="search" method="get" action="' . esc_url( db_dr_url() ) . '" style="display:flex;gap:8px;max-width:560px;margin:0 0 16px">'
+			. '<label class="screen-reader-text" for="dbdr-find-q">Search for a new domain</label>'
+			. '<input id="dbdr-find-q" type="search" name="q" placeholder="Search for a new domain" autocomplete="off" spellcheck="false" maxlength="80" style="flex:1;min-width:0">'
+			. '<button type="submit" class="dbdr-btn dbdr-btn--sm">Search</button></form>';
+		return $h . '<a href="' . esc_url( db_dr_url() ) . '">Register a domain</a></nav>' . $hold . $find;
 	}
 
 	/**
@@ -333,11 +409,18 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 	function db_dr_view_domains( $cid ) {
 		$h = db_dr_account_nav( 'domains' ) . db_dr_flash_html() . '<h2 class="dbdr-h">My domains</h2>';
 		$ap = function_exists( 'db_dr_autopay_card_html' ) ? db_dr_autopay_card_html() : '';
-		$r = db_dr_call( 'GetClientsDomains', array( 'clientid' => $cid, 'limitstart' => 0, 'limitnum' => 50 ) );
+		$r = db_dr_client_read( $cid, 'GetClientsDomains', array( 'clientid' => $cid, 'limitstart' => 0, 'limitnum' => 50 ) );
 		if ( is_wp_error( $r ) ) {
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
 		}
 		$list = array_values( array_filter( db_dr_domains( $r ), function ( $d ) use ( $cid ) { return $d['userid'] === $cid; } ) );
+		// Unpaid invoices (same short cache): one more tile, so nothing owed is missed.
+		$ur     = db_dr_client_read( $cid, 'GetInvoices', array( 'userid' => $cid, 'limitstart' => 0, 'limitnum' => 50, 'orderby' => 'date', 'order' => 'desc', 'status' => 'Unpaid' ) );
+		$unpaid = is_wp_error( $ur ) ? 0 : count( array_filter( db_dr_invoices( $ur ), function ( $i ) use ( $cid ) { return $i['userid'] === $cid; } ) );
+		$h     .= db_dr_stale_html();
+		if ( $unpaid > 0 ) {
+			$h .= '<p class="dbdr-msg" role="status">You have ' . (int) $unpaid . ' unpaid ' . ( 1 === $unpaid ? 'invoice' : 'invoices' ) . '. <a href="' . esc_url( db_dr_url( 'invoices', array( 'status' => 'Unpaid' ) ) ) . '">View and pay</a></p>';
+		}
 		if ( ! $list ) {
 			return $h . '<div class="dbdr-empty"><p>You have no domains yet.</p><a class="dbdr-btn" href="' . esc_url( db_dr_url() ) . '">Find a domain</a></div>';
 		}
@@ -539,10 +622,11 @@ if ( ! function_exists( 'db_dr_my_client_id' ) ) {
 		if ( '' !== $tab ) {
 			$args['status'] = $tab;
 		}
-		$r = db_dr_call( 'GetInvoices', $args );
+		$r = db_dr_client_read( $cid, 'GetInvoices', $args );
 		if ( is_wp_error( $r ) ) {
 			return $h . '<p class="dbdr-msg" role="alert">' . esc_html( db_dr_customer_wp_error( $r )->get_error_message() ) . '</p>';
 		}
+		$h   .= db_dr_stale_html();
 		$list = array_values( array_filter( db_dr_invoices( $r ), function ( $i ) use ( $cid ) { return $i['userid'] === $cid; } ) );
 		if ( ! $list ) {
 			return $h . '<p>No invoices.</p>';
@@ -610,6 +694,7 @@ add_action(
 			wp_safe_redirect( db_dr_url( 'domains' ), 303 );
 			exit;
 		}
+		db_dr_client_bump( db_dr_my_client_id() ); // any change: the next page reads fresh lists
 		nocache_headers();
 		$email = db_dr_customer_email();
 		$cid   = db_dr_my_client_id();
@@ -881,3 +966,61 @@ add_action(
 	},
 	32
 );
+
+/* ------------------------------------------------- Admin: customer links */
+
+if ( ! function_exists( 'db_dr_admin_clients_section' ) ) {
+	/**
+	 * Tools > Domain registration: the customers linked to WHMCS, how the link went, and whether
+	 * WHMCS has them on hold. E-mail addresses are shown to administrators only.
+	 */
+	function db_dr_admin_clients_section() {
+		global $wpdb;
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$t      = $wpdb->prefix . 'db_dr_clients';
+		$filter = isset( $_GET['dbdr_clients'] ) && in_array( $_GET['dbdr_clients'], array( 'problem' ), true ) ? 'problem' : ''; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
+		$where  = 'problem' === $filter ? "WHERE status NOT IN ('ok','new') OR last_error <> ''" : '';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = (array) $wpdb->get_results( "SELECT email, client_id, status, last_error, autopay, updated_at FROM {$t} {$where} ORDER BY updated_at DESC LIMIT 100", ARRAY_A );
+		$base = admin_url( 'tools.php?page=db-domainreg' );
+		echo '<h2 id="dbdr-clients">Customers linked to WHMCS</h2><p style="max-width:860px">A customer is linked at their first order. WHMCS status is checked at every sign-in and at most every 15 minutes after that; a customer who is Inactive or Closed in WHMCS sees "on hold" and cannot order or change anything. Lists in the account are cached for 5 minutes and cleared by any change, payment or WHMCS event.</p>';
+		echo '<p><a href="' . esc_url( $base . '#dbdr-clients' ) . '"' . ( '' === $filter ? ' style="font-weight:600"' : '' ) . '>Latest 100</a> | <a href="' . esc_url( add_query_arg( 'dbdr_clients', 'problem', $base ) . '#dbdr-clients' ) . '"' . ( 'problem' === $filter ? ' style="font-weight:600"' : '' ) . '>Needs attention</a></p>';
+		if ( ! $rows ) {
+			echo '<p>' . ( 'problem' === $filter ? 'Nothing needs attention.' : 'No customers are linked yet.' ) . '</p>';
+			return;
+		}
+		echo '<table class="widefat striped" style="max-width:1100px"><thead><tr><th>E-mail</th><th>WHMCS client</th><th>Link</th><th>WHMCS status</th><th>Auto-pay</th><th>Last error</th><th>Updated (UTC)</th><th></th></tr></thead><tbody>';
+		foreach ( $rows as $r ) {
+			$cid  = (int) $r['client_id'];
+			$last = $cid > 0 ? get_transient( 'db_dr_holdlast_' . $cid ) : false;
+			$st   = 'hold' === $last ? 'On hold' : ( 'active' === $last ? 'Active' : 'Not checked yet' );
+			echo '<tr><td>' . esc_html( $r['email'] ) . '</td><td>' . ( $cid > 0 ? '#' . (int) $cid : '—' ) . '</td><td>' . esc_html( $r['status'] ) . '</td><td>' . esc_html( $st ) . '</td><td>' . ( (int) $r['autopay'] ? 'On' : 'Off' ) . '</td><td>' . esc_html( $r['last_error'] ) . '</td><td>' . esc_html( $r['updated_at'] ) . '</td><td>';
+			if ( $cid > 0 ) {
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin:0"><input type="hidden" name="action" value="db_dr_client_recheck"><input type="hidden" name="client_id" value="' . (int) $cid . '">';
+				wp_nonce_field( 'db_dr_client_recheck' );
+				echo '<button class="button button-small">Check now</button></form>';
+			}
+			echo '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	add_action(
+		'admin_post_db_dr_client_recheck',
+		function () {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_die( 'Not allowed.', 403 );
+			}
+			check_admin_referer( 'db_dr_client_recheck' );
+			$cid = isset( $_POST['client_id'] ) ? absint( $_POST['client_id'] ) : 0;
+			if ( $cid > 0 ) {
+				db_dr_hold_refresh( $cid );
+				db_dr_client_on_hold( $cid ); // asks WHMCS now and records the answer
+			}
+			wp_safe_redirect( admin_url( 'tools.php?page=db-domainreg#dbdr-clients' ) );
+			exit;
+		}
+	);
+}

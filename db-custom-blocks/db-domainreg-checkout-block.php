@@ -887,6 +887,9 @@ if ( ! function_exists( 'db_dr_record_payment' ) ) {
 		$co = db_dr_row( 'checkouts', 'id', $row['checkout_id'] );
 		if ( $co ) {
 			db_dr_accept_order_for_checkout( $co );
+			if ( function_exists( 'db_dr_client_bump' ) && ! empty( $co['client_id'] ) ) {
+				db_dr_client_bump( (int) $co['client_id'] ); // paid: the account shows the new name and invoice at once
+			}
 		}
 		if ( $co && ! db_dr_paid_status( $co['status'] ) ) {
 			db_dr_update( 'checkouts', array( 'id' => $co['id'] ), array( 'status' => 'paid', 'balance' => 0 ) );

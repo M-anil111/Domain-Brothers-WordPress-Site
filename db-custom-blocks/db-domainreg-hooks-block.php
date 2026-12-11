@@ -148,6 +148,9 @@ add_action(
 		}
 		$kind = isset( db_dr_wh_event_types()[ $row['type'] ] ) ? db_dr_wh_event_types()[ $row['type'] ] : '';
 		$cid  = (int) $row['client_id'];
+		if ( $cid > 0 && function_exists( 'db_dr_client_bump' ) ) {
+			db_dr_client_bump( $cid ); // WHMCS changed something for this client: drop the cached lists
+		}
 		if ( 'renewals' === $kind || 'client' === $kind ) {
 			// Make the renewal job look at this customer first, then run it now.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery

@@ -630,6 +630,9 @@ if ( ! function_exists( 'db_dr_admin_page' ) ) {
 		}
 		if ( function_exists( 'db_dr_admin_pages_section' ) ) {
 			db_dr_admin_pages_section();
+			if ( function_exists( 'db_dr_admin_clients_section' ) ) {
+				db_dr_admin_clients_section();
+			}
 		}
 
 		// Activity log.
