@@ -36,7 +36,8 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 	 */
 	function db_d26_css() {
 		$f = esc_url( plugins_url( 'assets/fonts/', __FILE__ ) );
-		$h = 'html body.db-ui-active';
+		// :not(#d26) lifts these rules above every earlier layer without naming each one.
+		$h = 'html body:not(#d26)';
 		$n = ':not(.fa):not([class^="fa-"]):not([class*=" fa-"])';
 		return "@font-face{font-family:Manrope;font-style:normal;font-weight:500 800;font-display:swap;src:url({$f}manrope-var-latin.woff2) format('woff2')}"
 			. "@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url({$f}jetbrainsmono-500-latin.woff2) format('woff2')}"
@@ -45,7 +46,7 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			. "{$h} :is(h1,h2,h3,h4){$n}{font-family:var(--d26-display)!important;letter-spacing:-.022em;text-wrap:balance}"
 			. "{$h} :is(h1,h2){$n}{font-weight:800;line-height:1.08}"
 			. "{$h} :is(h3,h4){$n}{font-weight:700;letter-spacing:-.012em;line-height:1.25}"
-			. "{$h} :is(.dbs2-title,.dbb-h1,.dbl-title,.dbx-tr-h1,.db-an-h1,.dbf-title,.entry-title,.dbhc-hero h1,.dba-hero-copy h1,.dbc-hero-copy h1,.dbs-hero-copy h1,.dbkb-hero h1,.dbdr-h1){font-size:clamp(34px,5.4vw,60px)!important;line-height:1.05!important;letter-spacing:-.03em!important}"
+			. "{$h} h1{$n}{font-size:clamp(34px,5.4vw,60px)!important;line-height:1.05!important;letter-spacing:-.03em!important}"
 			. "{$h} #content h2{$n}{font-size:clamp(26px,3.4vw,40px)}"
 			. "{$h} :is(.db-hp-eyebrow,.eyebrow,.dbb-eyebrow,.dbs2-eyebrow,.dbhc-eyebrow){letter-spacing:.12em}"
 			// Reading size on tablets and up.
@@ -58,8 +59,9 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			. "{$h} :is(.dbkb-cat,.db-an-hit,.dbhc-tile,.dbl-t,.dbwy-c,.dba-svc,.dblp-card,.dbs-card,.dbs-start-card,.dbhc-card,.dbhc-link):hover{transform:translateY(-5px);box-shadow:0 28px 48px -30px rgba(10,22,40,.4)}}"
 			// Buttons: a small press.
 			. "@media (prefers-reduced-motion:no-preference){{$h} :is(.db-act-buy,.db-act-offer,.dblp-btn,.db-aud-btn,.dbp-btn,.dba-btn,.dbs-btn,.dbhc-btn,.dblk-cta,.dbkb-btn,.dbf-btn,.dbdr-btn,.dbrw-ask):active{transform:scale(.97)}}"
-			// Sections ease in as they enter the screen (resting state is fully visible).
-			. "@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){{$h} #content :is(section,.dbhc-card,.dbl-t){animation:d26rise linear both;animation-timeline:view();animation-range:entry 0% entry 35%}@keyframes d26rise{from{opacity:.35;transform:translateY(26px)}to{opacity:1;transform:none}}}}";
+			// Cards ease in as they enter the screen. Only small blocks: one taller than the screen never
+			// finishes entering and would stay faded.
+			. "@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){{$h} #content :is(.dbhc-card,.dbhc-tile,.dbl-t,.dbkb-cat,.dbwy-c,.dba-svc,.dblp-card,.dbs-card,.dba-step){animation:d26rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}@keyframes d26rise{from{opacity:.4;transform:translateY(22px)}to{opacity:1;transform:none}}}}";
 	}
 }
 
