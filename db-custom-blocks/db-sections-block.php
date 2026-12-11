@@ -136,7 +136,8 @@ if ( ! function_exists( 'db_develop_banner_html' ) ) {
 			array( 'website', 'Website design and build', 'A fast, modern site, live on ' . $name . '.', home_url( '/website-design-development/' ) ),
 			array( 'app', 'Mobile apps', 'iPhone and Android apps for your idea.', home_url( '/mobile-app-development-services/' ) ),
 		);
-		$html  = '<section class="db-dev" aria-labelledby="db-dev-h"><div class="db-dev-inner">';
+		$html  = function_exists( 'db_d26_domain_extras' ) ? db_d26_domain_extras( $name ) : '';
+		$html .= '<section class="db-dev" aria-labelledby="db-dev-h"><div class="db-dev-inner">';
 		$html .= '<div class="db-dev-copy"><p class="db-dev-eyebrow">Domain Brothers Studio</p><h2 id="db-dev-h">Want to develop this domain?</h2><p class="db-dev-sub">Buy <strong>' . esc_html( $name ) . '</strong> and build on it with one team: logo, social media, website and mobile apps, from first sketch to launch day.</p>';
 		$html .= '<div class="db-dev-cta"><a class="db-dev-btn" href="' . esc_url( $quote ) . '">Get a free quote</a><a class="db-dev-link" href="' . esc_url( home_url( '/our-services/' ) ) . '">See all services <span aria-hidden="true">&rsaquo;</span></a></div></div>';
 		$html .= '<ul class="db-dev-grid">';

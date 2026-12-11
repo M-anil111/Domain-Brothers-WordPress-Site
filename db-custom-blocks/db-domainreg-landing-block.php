@@ -154,6 +154,10 @@ if ( ! function_exists( 'db_dr_landing_html' ) ) {
 		}
 		$h .= '</ol></div></section>';
 
+		if ( function_exists( 'db_d26_services_html' ) ) {
+			$h .= db_d26_services_html();
+		}
+
 		// 6. FAQ.
 		$faq = db_dr_landing_faq();
 		$h  .= '<section class="dbl-sec dbl-sec--tint" aria-labelledby="dbl-f-h"><div class="dbl-in dbl-two"><div class="dbl-two-a"><p class="dbl-kicker">Good to know</p><h2 id="dbl-f-h" class="dbl-h">Domain questions</h2>'

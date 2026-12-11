@@ -46,7 +46,7 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			. "{$h} :is(h1,h2,h3,h4){$n}{font-family:var(--d26-display)!important;letter-spacing:-.022em;text-wrap:balance}"
 			. "{$h} :is(h1,h2){$n}{font-weight:800;line-height:1.08}"
 			. "{$h} :is(h3,h4){$n}{font-weight:700;letter-spacing:-.012em;line-height:1.25}"
-			. "{$h} h1{$n}{font-size:clamp(34px,5.4vw,60px)!important;line-height:1.05!important;letter-spacing:-.03em!important}"
+			. "{$h} h1{$n}{font-size:clamp(32px,4vw,54px)!important;line-height:1.05!important;letter-spacing:-.03em!important}"
 			. "{$h} #content h2{$n}{font-size:clamp(26px,3.4vw,40px)}"
 			. "{$h} :is(.db-hp-eyebrow,.eyebrow,.dbb-eyebrow,.dbs2-eyebrow,.dbhc-eyebrow){letter-spacing:.12em}"
 			// Reading size on tablets and up.
@@ -62,6 +62,145 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			// Cards ease in as they enter the screen. Only small blocks: one taller than the screen never
 			// finishes entering and would stay faded.
 			. "@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){{$h} #content :is(.dbhc-card,.dbhc-tile,.dbl-t,.dbkb-cat,.dbwy-c,.dba-svc,.dblp-card,.dbs-card,.dba-step){animation:d26rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}@keyframes d26rise{from{opacity:.4;transform:translateY(22px)}to{opacity:1;transform:none}}}}";
+	}
+}
+
+if ( ! function_exists( 'db_d26_steps_html' ) ) {
+	/**
+	 * Numbered steps: the first three make the name yours, the rest are optional extras.
+	 *
+	 * @param array<int,array{0:string,1:string,2?:string,3?:string,4?:bool}> $steps title, text, link label, link, optional.
+	 * @return string
+	 */
+	function db_d26_steps_html( array $steps ) {
+		$h = '<ol class="d26-steps">';
+		foreach ( $steps as $st ) {
+			$opt = ! empty( $st[4] );
+			$h  .= '<li class="d26-step' . ( $opt ? ' is-opt' : '' ) . '">' . ( $opt ? '<small>Optional</small>' : '' ) . '<h3>' . esc_html( $st[0] ) . '</h3><p>' . esc_html( $st[1] ) . '</p>'
+				. ( ! empty( $st[3] ) ? '<a href="' . esc_url( $st[3] ) . '">' . esc_html( $st[2] ) . ' <span aria-hidden="true">&rarr;</span></a>' : '' ) . '</li>';
+		}
+		return $h . '</ol>';
+	}
+
+	/**
+	 * Shared styles for the sections below (printed once per page).
+	 *
+	 * @return string
+	 */
+	function db_d26_sections_css() {
+		static $done = false;
+		if ( $done ) {
+			return '';
+		}
+		$done = true;
+		return '<style id="db-d26-sec">'
+			. '.d26{max-width:1240px;margin:0 auto;padding:clamp(40px,7vw,88px) clamp(16px,4vw,32px);box-sizing:border-box}.d26 *{box-sizing:border-box}'
+			. '.d26-eyebrow{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#2e7d14}'
+			. '.d26 h2{margin:0 0 12px}.d26-lead{margin:0 0 28px;max-width:58ch;color:#4b5563;font-size:clamp(16px,2vw,19px)}'
+			. '.d26-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:d26}'
+			. '.d26-step{counter-increment:d26;display:grid;grid-template-columns:44px 1fr;column-gap:16px;row-gap:4px;padding:22px;border-radius:24px;background:#fff;box-shadow:0 1px 2px rgba(10,22,40,.05),0 8px 24px rgba(10,22,40,.06);min-width:0}'
+			. '.d26-step>*{grid-column:2;margin:0}.d26-step::before{content:counter(d26);grid-column:1;grid-row:1 / span 4;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#0a1628;color:#a6d93b;font:800 16px/1 var(--d26-display,inherit)}'
+			. '.d26-step.is-opt::before{background:#a6d93b;color:#0a1628}.d26-step small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b}'
+			. '.d26-step p{color:#4b5563;font-size:15px}.d26-step a{font-weight:600;font-size:14px;color:#256510;text-decoration:none}.d26-step a:hover{text-decoration:underline}'
+			. '.d26-bento{display:grid;gap:14px;margin:0 0 clamp(32px,5vw,56px)}'
+			. '.d26-tile{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:end;gap:8px;min-height:230px;padding:26px;border-radius:24px;background:#f1f5f9;color:#0a1628!important;text-decoration:none!important;min-width:0;transition:transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s cubic-bezier(.2,.7,.2,1)}'
+			. '.d26-tile:hover{transform:translateY(-5px);box-shadow:0 28px 48px -30px rgba(10,22,40,.45)}'
+			. '.d26-tile strong{font:700 20px/1.25 var(--d26-display,inherit);letter-spacing:-.012em}.d26-tile span{font-size:15px;color:#4b5563;max-width:44ch}.d26-tile em{font-style:normal;font-weight:600;font-size:14px;margin-top:4px}'
+			. '.d26-tile b{justify-self:start;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border-radius:6px;background:rgba(10,22,40,.07)}'
+			. '.d26-tile.is-photo{min-height:300px;color:#fff!important}.d26-tile.is-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}.d26-tile.is-photo:hover img{transform:scale(1.05)}'
+			. '.d26-tile.is-photo::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,22,40,.05) 20%,rgba(10,22,40,.9) 100%)}.d26-tile.is-photo span{color:#dfe6f3}.d26-tile.is-photo em{color:#a6d93b}.d26-tile.is-photo b{background:rgba(255,255,255,.16);color:#a6d93b}'
+			. '.d26-tile.is-dark{background:#0a1628;color:#fff!important}.d26-tile.is-dark span{color:#b8c3d9}.d26-tile.is-dark em{color:#a6d93b}.d26-tile.is-dark b{background:rgba(255,255,255,.12);color:#a6d93b}'
+			. '.d26-protect{border-radius:28px;background:#0a1628;color:#fff;padding:clamp(24px,4vw,44px);display:grid;gap:20px;margin:0 0 14px}'
+			. '.d26-protect h2{color:#fff!important}.d26-protect p{margin:0;color:#b8c3d9;max-width:60ch}.d26-protect .d26-eyebrow{color:#a6d93b}'
+			. '.d26-exts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}.d26-exts li{font:500 16px/1 var(--d26-mono,monospace);padding:11px 14px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.d26-exts u{text-decoration:none;color:#a6d93b}'
+			. '.d26-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:#a6d93b;color:#0a1628!important;font-weight:700;font-size:16px;text-decoration:none!important;border:0;cursor:pointer;justify-self:start}.d26-btn:hover{background:#b6e455}.d26-btn.is-navy{background:#0a1628;color:#fff!important}'
+			. '.d26-find{border-radius:28px;background:#f1f5f9;padding:clamp(24px,4vw,44px);display:grid;gap:18px;align-items:center;margin:0 0 clamp(32px,5vw,56px)}.d26-find h2{margin:0 0 8px}.d26-find p{margin:0;color:#4b5563}'
+			. '.d26-form{display:flex;gap:8px;background:#fff;border-radius:999px;padding:6px;box-shadow:inset 0 0 0 1.5px #dfe5ee;min-width:0}.d26-form input{flex:1;min-width:0;width:0;border:0!important;background:transparent!important;box-shadow:none!important;height:48px!important;padding:0 16px!important;font:500 16px/1 var(--d26-mono,monospace)!important;color:#0a1628}.d26-form input:focus{outline:0}.d26-form:focus-within{box-shadow:inset 0 0 0 2px #2e7d14}'
+			. '@media (min-width:600px){.d26-steps{grid-template-columns:repeat(2,1fr)}.d26-bento{grid-template-columns:repeat(2,1fr)}.d26-find{grid-template-columns:1fr 1fr}}'
+			. '@media (min-width:1000px){.d26-steps{grid-template-columns:repeat(3,1fr)}.d26-bento{grid-template-columns:repeat(6,1fr)}.d26-bento .d26-tile{grid-column:span 2}.d26-bento .d26-tile.is-half{grid-column:span 3}}'
+			. '@media (prefers-reduced-motion:reduce){.d26-tile,.d26-tile img{transition:none}}'
+			. '</style>';
+	}
+
+	/**
+	 * Home page: services with photos, then the journey from search to launch.
+	 *
+	 * @return string
+	 */
+	function db_d26_services_html() {
+		if ( ! db_d26_on() ) {
+			return '';
+		}
+		$img   = plugins_url( 'assets/photos/', __FILE__ );
+		$tile  = function ( $tag, $title, $text, $cta, $url, $class = '', $photo = '', $alt = '' ) use ( $img ) {
+			return '<a class="d26-tile ' . esc_attr( $class ) . ( '' !== $photo ? ' is-photo' : '' ) . '" href="' . esc_url( $url ) . '">'
+				. ( '' !== $photo ? '<img src="' . esc_url( $img . $photo ) . '" alt="' . esc_attr( $alt ) . '" width="640" height="427" loading="lazy" decoding="async">' : '' )
+				. '<b>' . esc_html( $tag ) . '</b><strong>' . esc_html( $title ) . '</strong><span>' . esc_html( $text ) . '</span><em>' . esc_html( $cta ) . ' <span aria-hidden="true" style="color:inherit">&rarr;</span></em></a>';
+		};
+		$ssl   = function_exists( 'db_hc_visible' ) && db_hc_visible();
+		$find  = function_exists( 'db_dr_url' ) ? db_dr_url() : home_url( '/register-a-domain/' );
+		$h     = db_d26_sections_css() . '<section class="d26" aria-labelledby="d26-sv-h"><p class="d26-eyebrow">After the name</p><h2 id="d26-sv-h">One team, from the name to the launch</h2>'
+			. '<p class="d26-lead">The same people who sell you the name can secure it, design the site and build the app.</p><div class="d26-bento">'
+			. $tile( 'Website design', 'A website built for your name', 'Design, build and launch, from a one-page site to a full shop.', 'See website design', home_url( '/website-design-development/' ), 'is-half', 'shared-640.webp', 'Laptop showing an online shop design' )
+			. $tile( 'Mobile apps', 'iPhone and Android apps', 'Planned, designed and built by our studio.', 'See app development', home_url( '/mobile-app-development-services/' ), 'is-half is-dark' )
+			. ( $ssl ? $tile( 'SSL certificates', 'The padlock on day one', 'Certificates for one site, many sites or a whole business.', 'Compare certificates', home_url( '/ssl-certificates/' ), '', 'ssl-640.webp', 'Network cables in a server rack' ) : '' )
+			. $tile( 'Marketing', 'Social media and search', 'Get the new name found and followed.', 'See marketing', home_url( '/digital-marketing-services/' ) )
+			. $tile( 'All services', 'Not sure what you need?', 'Tell us about the project and we will point you the right way.', 'Ask for advice', function_exists( 'db_rf_link' ) ? home_url( '/request/' ) : home_url( '/contact-us/' ) )
+			. '</div><p class="d26-eyebrow">How it works</p><h2>From search to launch</h2><p class="d26-lead">Three steps make the name yours. The rest is there when you want it.</p>';
+		$steps = array(
+			array( 'Find the name', 'Search new and premium names together.', 'Search names', $find ),
+			array( 'Buy it your way', 'Pay in full, monthly, or by offer on premium names.', 'Browse premium names', home_url( '/all-domains/' ) ),
+			array( 'We transfer, you own it', 'The name sits in your account, with an e-mail at every stage.', 'How transfers work', home_url( '/domain-transfer/' ) ),
+			array( 'Protect the name', $ssl ? 'Add the other extensions and an SSL certificate.' : 'Add the other extensions so nobody else can.', 'Search extensions', $find, true ),
+			array( 'Build on it', 'Website design, a mobile app, a logo.', 'Our services', home_url( '/our-services/' ), true ),
+			array( 'Grow it', 'Marketing, more names, and one account for all of it.', 'See marketing', home_url( '/digital-marketing-services/' ), true ),
+		);
+		return $h . db_d26_steps_html( $steps ) . '</section>';
+	}
+
+	/**
+	 * Premium domain page: own the name on other extensions, search new names, what happens next.
+	 * No availability is claimed here; the button opens the live search for this name.
+	 *
+	 * @param string $name Listed domain, e.g. fatality.ca.
+	 * @return string
+	 */
+	function db_d26_domain_extras( $name ) {
+		if ( ! db_d26_on() || ! function_exists( 'db_dr_url' ) || ! ( ( function_exists( 'db_dr_showcase' ) && db_dr_showcase() ) || ( function_exists( 'db_dr_is_on' ) && db_dr_is_on() ) ) ) {
+			return '';
+		}
+		$name = strtolower( trim( (string) $name ) );
+		$dot  = strpos( $name, '.' );
+		if ( false === $dot || $dot < 1 ) {
+			return '';
+		}
+		$sld  = substr( $name, 0, $dot );
+		$own  = substr( $name, $dot );
+		if ( ! preg_match( '/^[a-z0-9-]{1,63}$/', $sld ) ) {
+			return '';
+		}
+		$exts = array_slice( array_values( array_diff( array( '.com', '.net', '.org', '.io', '.co', '.ca' ), array( $own ) ) ), 0, 5 );
+		$find = db_dr_url();
+		$go   = add_query_arg( 'q', rawurlencode( $sld ), $find );
+		$ssl  = function_exists( 'db_hc_visible' ) && db_hc_visible();
+		$h    = db_d26_sections_css() . '<div class="d26"><section class="d26-protect" aria-labelledby="d26-pr-h"><div><p class="d26-eyebrow">Protect the name</p><h2 id="d26-pr-h">Own ' . esc_html( $sld ) . ' on every extension</h2>'
+			. '<p>Buying ' . esc_html( $name ) . '? Check which other extensions are still free and add them in one order, so nobody else can register the look-alike.</p></div><ul class="d26-exts">';
+		foreach ( $exts as $e ) {
+			$h .= '<li>' . esc_html( $sld ) . '<u>' . esc_html( $e ) . '</u></li>';
+		}
+		$h .= '</ul><a class="d26-btn" href="' . esc_url( $go ) . '">Check and bundle extensions</a></section>'
+			. '<section class="d26-find" aria-labelledby="d26-fd-h"><div><p class="d26-eyebrow">Not quite the one?</p><h2 id="d26-fd-h">Search new names too</h2><p>New names are registered by the year. Search any word and see what is free.</p></div>'
+			. '<form class="d26-form" role="search" method="get" action="' . esc_url( $find ) . '"><label class="screen-reader-text" for="d26-q">Search for a new domain</label><input id="d26-q" type="search" name="q" placeholder="' . esc_attr( $sld ) . 'hq.com" autocomplete="off" spellcheck="false" maxlength="80"><button type="submit" class="d26-btn is-navy">Search</button></form></section>'
+			. '<p class="d26-eyebrow">What happens next</p><h2>Buy it. We transfer it. Then build on it.</h2><p class="d26-lead">Three steps make ' . esc_html( $name ) . ' yours. The rest is optional.</p>';
+		$steps = array(
+			array( 'Buy ' . $name, 'In full, on a payment plan, or by offer. Card payments are processed by Stripe.' ),
+			array( 'We transfer it', 'You get an e-mail at every stage.' ),
+			array( 'You own it', 'It sits in your account, ready to use.' ),
+			array( 'Add the other extensions', 'Register the ones that are still free in the same visit.', 'Check extensions', $go, true ),
+			$ssl ? array( 'Secure it with SSL', 'A certificate for the site you put on it.', 'Compare certificates', home_url( '/ssl-certificates/' ), true ) : array( 'Design the brand', 'A logo and look that fit the name.', 'See the service', home_url( '/website-design-development/' ), true ),
+			array( 'Let us build it', 'Website, mobile app and marketing from one team.', 'Our services', home_url( '/our-services/' ), true ),
+		);
+		return $h . db_d26_steps_html( $steps ) . '</div>';
 	}
 }
 
