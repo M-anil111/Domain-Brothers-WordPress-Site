@@ -271,7 +271,8 @@ add_filter(
 	'the_content',
 	function ( $content ) {
 		$post = get_post();
-		if ( ! $post || ! db_dr_whmcs_down() || ! is_singular() || ! in_the_loop() || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) ) {
+		// Only while selling is on: with selling off nothing can be ordered, so there is nothing to pause.
+		if ( ! $post || ! db_dr_is_on() || ! db_dr_whmcs_down() || ! is_singular() || ! in_the_loop() || ! has_shortcode( (string) $post->post_content, 'db_domain_register' ) ) {
 			return $content;
 		}
 		return '<p class="dbdr-down" role="status" style="max-width:880px;margin:0 auto 16px;padding:12px 16px;border-radius:10px;background:#fff7e6;border:1px solid #f5c26b">Domain services are temporarily unavailable. Searching and ordering will be back shortly; your cart is saved.</p>' . $content;
