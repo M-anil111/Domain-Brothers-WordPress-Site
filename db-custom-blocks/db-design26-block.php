@@ -69,6 +69,11 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			. "@keyframes d26tick{to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.d26-tick>div{animation:none}}"
 			// Domain names on list and account pages.
 			. "{$h} :is(.db-hh-name,.db-dd-name,.dbx-row-name,.dbx-n,.db-domain-name,.dbpf-table th[scope=row] a,.d26-exts li){font-family:var(--d26-mono)!important;letter-spacing:-.02em}"
+			// Hero text on every template: one lead size, one eyebrow style, one title weight.
+			. "{$h} :is(.dbs2-hero-t,.dbhc-hero,.dba-hero-copy,.dbc-hero-copy,.dbs-hero-copy,.dbf-hero-text,.dbx-tr-hero,.dbl-head) :is(p.lead,.dbs2-lead,.dba-lead,.dbc-lead,.dbs-lead,.dbf-lead,.dbx-tr-lead,.dbl-lead,.dbhc-lead){font-size:clamp(16px,1.9vw,19px);line-height:1.6}"
+			. "{$h} :is(.dbs2-hero-t,.dbhc-hero,.dba-hero-copy,.dbc-hero-copy,.dbs-hero-copy,.dbf-hero-text,.dbx-tr-hero,.dbl-head) :is(.eyebrow,[class*=eyebrow],[class*=kicker]){font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}"
+			// Phones: leave room under the page so the Help button never sits on the last line.
+			. "@media (max-width:700px){{$h} .site-footer{padding-bottom:72px}{$h} :is(.dbdr,.dbl,.d26) :is(h1,h2){overflow-wrap:anywhere}}"
 			// Buttons: a small press.
 			. "@media (prefers-reduced-motion:no-preference){{$h} :is(.db-act-buy,.db-act-offer,.dblp-btn,.db-aud-btn,.dbp-btn,.dba-btn,.dbs-btn,.dbhc-btn,.dblk-cta,.dbkb-btn,.dbf-btn,.dbdr-btn,.dbrw-ask):active{transform:scale(.97)}}"
 			// Cards ease in as they enter the screen. Only small blocks: one taller than the screen never
