@@ -39,6 +39,7 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 		// :not(#d26) lifts these rules above every earlier layer without naming each one.
 		$h = 'html body:not(#d26)';
 		$n = ':not(.fa):not([class^="fa-"]):not([class*=" fa-"])';
+		$ph = esc_url( plugins_url( 'assets/photos/', __FILE__ ) );
 		return "@font-face{font-family:Manrope;font-style:normal;font-weight:500 800;font-display:swap;src:url({$f}manrope-var-latin.woff2) format('woff2')}"
 			. "@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url({$f}jetbrainsmono-500-latin.woff2) format('woff2')}"
 			. ":root{--d26-display:Manrope,var(--r-font);--d26-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--d26-lime:#a6d93b;--d26-ease:cubic-bezier(.2,.7,.2,1);--r-r-card:24px}"
@@ -57,11 +58,57 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			. "{$h} :is(.dbkb-cat,.db-an-hit,.dbhc-tile,.dbl-t,.dbwy-c,.dba-svc,.dblp-card,.dba-step,.dbc-help-card,.dba-founder,.dbs-card,.dbs-start-card,.serviceBox,.iconBox,.db-aud-col,.dbfx-side,.dbx-tr-form,.dbx-tr-side,.dbc-card,.dbc-direct,.dblp-form,.dbf-topics,.dbhc-card,.dbhc-link,.dbkb-help,.dbdr-card){border-radius:24px}"
 			. "@media (hover:hover) and (prefers-reduced-motion:no-preference){{$h} :is(.dbkb-cat,.db-an-hit,.dbhc-tile,.dbl-t,.dbwy-c,.dba-svc,.dblp-card,.dbs-card,.dbs-start-card,.dbhc-card,.dbhc-link){transition:transform .45s var(--d26-ease),box-shadow .45s var(--d26-ease)}"
 			. "{$h} :is(.dbkb-cat,.db-an-hit,.dbhc-tile,.dbl-t,.dbwy-c,.dba-svc,.dblp-card,.dbs-card,.dbs-start-card,.dbhc-card,.dbhc-link):hover{transform:translateY(-5px);box-shadow:0 28px 48px -30px rgba(10,22,40,.4)}}"
+			// Home hero: photo ground, pill search, strip of names.
+			. "{$h} .dbb{position:relative;isolation:isolate;overflow:hidden;padding-bottom:0;background:linear-gradient(180deg,rgba(10,22,40,.62) 0%,rgba(10,22,40,.35) 45%,#0a1628 100%),url({$ph}hub-640.webp) center/cover #0a1628}"
+			. "@media (min-width:700px){{$h} .dbb{background-image:linear-gradient(180deg,rgba(10,22,40,.62) 0%,rgba(10,22,40,.35) 45%,#0a1628 100%),url({$ph}hub.webp)}}"
+			. "{$h} .dbb .dbb-in{padding-bottom:clamp(28px,5vw,56px)}"
+			. "{$h} .dbb .dbb-search{border-radius:999px;padding:6px}{$h} .dbb .dbb-search input{font-family:var(--d26-mono)!important;font-size:18px;min-height:56px;border-radius:999px}{$h} .dbb .dbb-search button{border-radius:999px!important}"
+			. "{$h} .dbb .dbb-chips li{font-family:var(--d26-mono)!important;font-weight:500}"
+			. ".d26-tick{border-top:1px solid rgba(255,255,255,.14);overflow:hidden}.d26-tick>div{display:flex;gap:40px;width:max-content;padding:16px 0;animation:d26tick 60s linear infinite}"
+			. ".d26-tick span{font:500 14px/1 var(--d26-mono);color:#b8c3d9;white-space:nowrap}.d26-tick b{font-weight:500;color:#fff}.d26-tick u{text-decoration:none;color:var(--d26-lime)}"
+			. "@keyframes d26tick{to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.d26-tick>div{animation:none}}"
+			// Domain names on list and account pages.
+			. "{$h} :is(.db-hh-name,.db-dd-name,.dbx-row-name,.dbx-n,.db-domain-name,.dbpf-table th[scope=row] a,.d26-exts li){font-family:var(--d26-mono)!important;letter-spacing:-.02em}"
 			// Buttons: a small press.
 			. "@media (prefers-reduced-motion:no-preference){{$h} :is(.db-act-buy,.db-act-offer,.dblp-btn,.db-aud-btn,.dbp-btn,.dba-btn,.dbs-btn,.dbhc-btn,.dblk-cta,.dbkb-btn,.dbf-btn,.dbdr-btn,.dbrw-ask):active{transform:scale(.97)}}"
 			// Cards ease in as they enter the screen. Only small blocks: one taller than the screen never
 			// finishes entering and would stay faded.
 			. "@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){{$h} #content :is(.dbhc-card,.dbhc-tile,.dbl-t,.dbkb-cat,.dbwy-c,.dba-svc,.dblp-card,.dbs-card,.dba-step){animation:d26rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}@keyframes d26rise{from{opacity:.4;transform:translateY(22px)}to{opacity:1;transform:none}}}}";
+	}
+}
+
+if ( ! function_exists( 'db_d26_ticker_html' ) ) {
+	/**
+	 * A slow strip of real names for sale under the home hero (from the listing index: real names,
+	 * real prices). Decorative duplicate of what the page lists further down, so it is hidden from
+	 * assistive technology and stops for reduced motion.
+	 *
+	 * @return string
+	 */
+	function db_d26_ticker_html() {
+		if ( ! db_d26_on() || ! function_exists( 'db_domain_index' ) ) {
+			return '';
+		}
+		$rows = array();
+		foreach ( (array) db_domain_index() as $r ) {
+			$name  = strtolower( trim( (string) ( $r['n'] ?? '' ) ) );
+			$price = (float) ( $r['p'] ?? 0 );
+			if ( $price >= 500 && $price <= 50000 && preg_match( '/^([a-z0-9][a-z0-9\-]{0,13})(\.[a-z0-9\-]{2,12})$/', $name, $m ) ) {
+				$rows[] = array( $m[1], $m[2], $price );
+			}
+		}
+		if ( count( $rows ) < 6 ) {
+			return '';
+		}
+		usort( $rows, function ( $a, $b ) {
+			return ( strlen( $a[0] ) <=> strlen( $b[0] ) ) ?: strcmp( $a[0] . $a[1], $b[0] . $b[1] );
+		} );
+		$rows = array_slice( $rows, 0, 12 );
+		$one  = '';
+		foreach ( $rows as $r ) {
+			$one .= '<span><b>' . esc_html( $r[0] ) . '</b><u>' . esc_html( $r[1] ) . '</u> $' . esc_html( number_format( $r[2] ) ) . '</span>';
+		}
+		return '<div class="d26-tick" aria-hidden="true"><div>' . $one . $one . '</div></div>';
 	}
 }
 
@@ -116,8 +163,8 @@ if ( ! function_exists( 'db_d26_steps_html' ) ) {
 			. '.d26-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:#a6d93b;color:#0a1628!important;font-weight:700!important;font-size:16px!important;text-transform:none!important;letter-spacing:0!important;text-decoration:none!important;border:0!important;cursor:pointer;justify-self:start}.d26-btn:hover{background:#b6e455}.d26 .d26-btn.is-navy{background:#0a1628!important;color:#fff!important;border-radius:999px!important}.d26 .d26-btn{background:#a6d93b!important;border-radius:999px!important}'
 			. '.d26-find{border-radius:28px;background:#f1f5f9;padding:clamp(24px,4vw,44px);display:grid;gap:18px;align-items:center;margin:0 0 clamp(32px,5vw,56px)}.d26 .d26-find h2{margin:0 0 8px!important}.d26 .d26-find p:not(.d26-eyebrow){margin:0!important;color:#4b5563!important}'
 			. '.d26-form{display:flex;gap:8px;background:#fff;border-radius:999px;padding:6px;box-shadow:inset 0 0 0 1.5px #dfe5ee;min-width:0}.d26-form input{flex:1;min-width:0;width:0;border:0!important;background:transparent!important;box-shadow:none!important;height:48px!important;padding:0 16px!important;font:500 16px/1 var(--d26-mono,monospace)!important;color:#0a1628}.d26-form input:focus{outline:0}.d26-form:focus-within{box-shadow:inset 0 0 0 2px #2e7d14}'
-			. '@media (min-width:600px){.d26-steps{grid-template-columns:repeat(2,1fr)}.d26-bento{grid-template-columns:repeat(2,1fr)}.d26-find{grid-template-columns:1fr 1fr}}'
-			. '@media (min-width:1000px){.d26-steps{grid-template-columns:repeat(3,1fr)}.d26-bento{grid-template-columns:repeat(6,1fr)}.d26-bento .d26-tile{grid-column:span 2}.d26-bento .d26-tile.is-half{grid-column:span 3}}'
+			. '@media (min-width:600px){.d26-steps{grid-template-columns:repeat(2,1fr)}.d26-bento{grid-template-columns:repeat(2,1fr)}.d26-bento .d26-tile:last-child:nth-child(odd){grid-column:1 / -1}.d26-find{grid-template-columns:1fr 1fr}}'
+			. '@media (min-width:1000px){.d26-steps{grid-template-columns:repeat(3,1fr)}.d26-bento{grid-template-columns:repeat(6,1fr)}.d26-bento .d26-tile{grid-column:span 2}.d26-bento .d26-tile:last-child:nth-child(odd){grid-column:span 2}.d26-bento .d26-tile.is-half{grid-column:span 3}}'
 			. '@media (prefers-reduced-motion:reduce){.d26-tile,.d26-tile img{transition:none}}'
 			. '</style>';
 	}

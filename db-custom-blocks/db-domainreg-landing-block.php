@@ -314,7 +314,7 @@ if ( ! function_exists( 'db_dr_home_banner_html' ) ) {
 			. '<input id="dbl-q" name="q" type="search" placeholder="Type a name, like yourbrand or yourbrand.com" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required>'
 			. '<button type="submit">Search</button></form>'
 			. ( '' !== $chips ? '<ul class="dbb-chips" aria-label="Extensions we sell">' . $chips . '</ul>' : '' )
-			. '</div></section>';
+			. '</div>' . ( function_exists( 'db_d26_ticker_html' ) ? db_d26_ticker_html() : '' ) . '</section>';
 		$h .= '<section class="dbb-two" aria-labelledby="dbb-two-h"><h2 id="dbb-two-h" class="screen-reader-text">Two ways to get a domain</h2>'
 			. '<article class="dbb-card"><p class="dbb-tag">New domain names</p><h3 class="dbb-card-h">Register a name nobody owns yet</h3>'
 			. '<p class="dbb-price">' . $std . '</p>'
