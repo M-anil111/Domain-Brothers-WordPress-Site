@@ -66,7 +66,8 @@ if ( ! function_exists( 'db_catintro_empty_fix' ) ) {
 			return $html;
 		}
 		$term = get_queried_object();
-		if ( ! $term instanceof WP_Term || (int) $term->count > 0 ) {
+		// The theme prints "Nothing Found" only when the page has no listings, so the page itself decides.
+		if ( ! $term instanceof WP_Term ) {
 			return $html;
 		}
 		$name = esc_html( $term->name );
