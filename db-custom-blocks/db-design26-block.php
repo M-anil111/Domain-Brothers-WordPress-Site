@@ -69,6 +69,8 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			. "@keyframes d26tick{to{transform:translateX(-50%)}}@media (prefers-reduced-motion:reduce){.d26-tick>div{animation:none}}"
 			// Domain names on list and account pages.
 			. "{$h} :is(.db-hh-name,.db-dd-name,.dbx-row-name,.dbx-n,.db-domain-name,.dbpf-table th[scope=row] a,.d26-exts li){font-family:var(--d26-mono)!important;letter-spacing:-.02em}"
+			// Register page steps: one column on phones (they were squeezed into two narrow columns).
+			. "@media (max-width:760px){{$h} .dbl-steps{grid-template-columns:1fr!important;grid-auto-flow:row!important;grid-auto-columns:auto!important;gap:22px!important}}"
 			// Hero text on every template: one lead size, one eyebrow style, one title weight.
 			. "{$h} :is(.dbs2-hero-t,.dbhc-hero,.dba-hero-copy,.dbc-hero-copy,.dbs-hero-copy,.dbf-hero-text,.dbx-tr-hero,.dbl-head) :is(p.lead,.dbs2-lead,.dba-lead,.dbc-lead,.dbs-lead,.dbf-lead,.dbx-tr-lead,.dbl-lead,.dbhc-lead){font-size:clamp(16px,1.9vw,19px);line-height:1.6}"
 			. "{$h} :is(.dbs2-hero-t,.dbhc-hero,.dba-hero-copy,.dbc-hero-copy,.dbs-hero-copy,.dbf-hero-text,.dbx-tr-hero,.dbl-head) :is(.eyebrow,[class*=eyebrow],[class*=kicker]){font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}"

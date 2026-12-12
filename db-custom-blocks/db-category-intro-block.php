@@ -48,7 +48,37 @@ if ( ! function_exists( 'db_catintro_fix_h1' ) ) {
 	 * the phrase the page's title and intro use. Pure: tested offline. Anything that does not look like the theme's H1 is left alone.
 	 */
 	function db_catintro_fix_h1( $html ) {
-		return preg_replace( '#(<h1 class="page-title"[^>]*>)\s*([^<]*?) Names &mdash; #u', '$1$2 Domains for Sale &mdash; ', (string) $html, 1 );
+		$html = preg_replace( '#(<h1 class="page-title"[^>]*>)\s*([^<]*?) Names &mdash; #u', '$1$2 Domains for Sale &mdash; ', (string) $html, 1 );
+		return db_catintro_empty_fix( (string) $html );
+	}
+}
+
+if ( ! function_exists( 'db_catintro_empty_fix' ) ) {
+	/**
+	 * An empty category used to show the theme's "Nothing Found". It now names the category and says
+	 * what to do next. Only the empty state changes; listed categories are untouched.
+	 *
+	 * @param string $html Page HTML.
+	 * @return string
+	 */
+	function db_catintro_empty_fix( $html ) {
+		if ( false === strpos( $html, 'Nothing Found' ) ) {
+			return $html;
+		}
+		$term = get_queried_object();
+		if ( ! $term instanceof WP_Term || (int) $term->count > 0 ) {
+			return $html;
+		}
+		$name = esc_html( $term->name );
+		$html = str_replace( '>Nothing Found</h1>', '>' . $name . ' domains</h1>', $html );
+		$html = preg_replace(
+			'#<p>\s*It seems we can[^<]*</p>#u',
+			'<p>No names are listed in ' . $name . ' right now. Browse every name for sale, or search for the word you want.</p>'
+			. '<p><a href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse all domains</a> &middot; <a href="' . esc_url( home_url( '/register-a-domain/' ) ) . '">Search new names</a></p>',
+			$html,
+			1
+		);
+		return $html;
 	}
 }
 
