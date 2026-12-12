@@ -1,0 +1,5 @@
+manrope-var-latin.woff2 is the Latin subset of Manrope (variable, weights 500-800),
+Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope).
+jetbrainsmono-500-latin.woff2 is the Latin subset of JetBrains Mono Medium,
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono).
+Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org/

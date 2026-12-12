@@ -82,6 +82,7 @@ if ( ! function_exists( 'db_hp_sections_html' ) ) {
 			'Marketers who need a short, memorable name for a campaign',
 		);
 		$sellers = array(
+			'Anyone registering a brand-new name, with the price shown before they buy',
 			'Owners with an unused domain they would like to turn into money',
 			'Portfolio holders who want a broker to market premium names',
 			'Sellers who want negotiated offers, not a fixed auction',
@@ -98,13 +99,21 @@ if ( ! function_exists( 'db_hp_sections_html' ) ) {
 		$html  = '<section class="db-aud" aria-labelledby="db-aud-h">';
 		$html .= '<header class="db-aud-head"><p class="db-aud-eyebrow">Buy or sell with confidence</p><h2 id="db-aud-h">Whether you are buying or selling, we make it simple</h2><p class="db-aud-sub">Premium domains, personal service and step-by-step transfers, from the first search to the final handover.</p></header>';
 		$html .= '<div class="db-aud-grid">';
-		$html .= '<div class="db-aud-col db-aud-col--buy"><span class="db-aud-badge">' . $badge_buy . '</span><h3>Perfect for domain buyers</h3><p class="db-aud-lede">Find a name that makes your brand easy to remember.</p>' . $list( $buyers ) . '<a class="db-aud-btn" href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse domains for sale</a></div>';
+		$html .= '<div class="db-aud-col db-aud-col--buy"><span class="db-aud-badge">' . $badge_buy . '</span><h3>Perfect for domain buyers</h3><p class="db-aud-lede">Register a new name, or buy a premium name we sell.</p>' . $list( $buyers ) . '<a class="db-aud-btn" href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse premium domains</a><a class="db-aud-btn db-aud-btn--ghost" href="' . esc_url( function_exists( 'db_dr_url' ) ? db_dr_url() : home_url( '/register-a-domain/' ) ) . '">Search new domains</a></div>';
 		$html .= '<div class="db-aud-col db-aud-col--sell"><span class="db-aud-badge">' . $badge_sell . '</span><h3>Perfect for domain sellers</h3><p class="db-aud-lede">Turn a name you are not using into money.</p>' . $list( $sellers ) . '<a class="db-aud-btn db-aud-btn--ghost" href="' . esc_url( home_url( '/contact-us/' ) ) . '">Talk to us about selling</a></div>';
 		$html .= '</div></section>';
-		$html .= '<section class="db-how" aria-labelledby="db-how-h"><h2 id="db-how-h">How it works</h2><div class="db-how-grid">';
-		$html .= '<div class="db-how-step"><span class="db-how-icon">' . $icons[0] . '</span><h3>Find your name</h3><p>Browse premium domains or search by keyword. Every listing shows its price, a monthly payment option, or a button to make an offer.</p></div>';
-		$html .= '<div class="db-how-step"><span class="db-how-icon">' . $icons[1] . '</span><h3>Pay your way</h3><p>Pay in full, or spread the cost over 3, 6, 9 or 12 months. Prefer to negotiate? Make an offer and our team will reply personally.</p></div>';
-		$html .= '<div class="db-how-step"><span class="db-how-icon">' . $icons[2] . '</span><h3>We handle the transfer</h3><p>Your payment is taken by Stripe. When the sale completes we send your transfer code securely and help move the domain to the registrar of your choice.</p></div>';
+		$how = array(
+			array( $icons[0], 'Find your name', 'Search for a name to register as new, or browse premium domains we sell. New names show the first-year and renewal price before you buy.' ),
+			array( $icons[1], 'Choose how to buy', 'Register a new name for 1 to 10 years, or buy a premium name now, on a payment plan, or by making an offer.' ),
+			array( $icons[2], 'Pay your way', 'Pay by card, Apple Pay or Google Pay. Premium names can also be paid over 3 to 12 months.' ),
+			array( '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="18"/><path d="M16 24l6 6 10-12"/></svg>', 'We handle the rest', 'New names are registered in your account. Premium names are transferred to you once payment completes, and our team helps with any move.' ),
+		);
+		$html .= '<section class="db-how" aria-labelledby="db-how-h"><h2 id="db-how-h">How it works</h2>'
+			. '<style>.db-how-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;counter-reset:how}@media(max-width:760px){.db-how-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.db-how-step{scroll-snap-align:start}}</style>'
+			. '<div class="db-how-grid" tabindex="0" role="group" aria-label="How it works. Scroll sideways on a phone.">';
+		foreach ( $how as $st ) {
+			$html .= '<div class="db-how-step"><span class="db-how-icon">' . $st[0] . '</span><h3>' . esc_html( $st[1] ) . '</h3><p>' . esc_html( $st[2] ) . '</p></div>';
+		}
 		$html .= '</div></section>';
 		return $html;
 	}
@@ -114,7 +123,7 @@ if ( ! function_exists( 'db_develop_banner_html' ) ) {
 	/** "Want to develop this domain?": the build services, with a call to action. Strings only. */
 	function db_develop_banner_html( $post ) {
 		$name  = strtolower( wp_strip_all_tags( $post->post_title ) );
-		$quote = add_query_arg( array( 'domain' => $name, 'topic' => 'develop' ), home_url( '/contact-us/' ) );
+		$quote = add_query_arg( array( 'dom' => $name ), db_rf_link( 'build-this-domain' ) );
 		$icons = array(
 			'logo'    => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.400 6.800 19.200l1-5.900L3.500 9.200l5.900-.8L12 3z"/></svg>',
 			'social'  => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9.500h8M8 12.500h5"/></svg>',
@@ -122,12 +131,13 @@ if ( ! function_exists( 'db_develop_banner_html' ) ) {
 			'app'     => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/></svg>',
 		);
 		$cards = array(
-			array( 'logo', 'Get a logo designed', 'A mark and brand look that fit the name.', home_url( '/other-services/' ) ),
-			array( 'social', 'Social media marketing', 'Launch campaigns that find your first customers.', home_url( '/digital-marketing/' ) ),
+			array( 'logo', 'Get a logo designed', 'A mark and brand look that fit the name.', home_url( '/website-design-development/' ) ),
+			array( 'social', 'Social media marketing', 'Launch campaigns that find your first customers.', home_url( '/digital-marketing-services/' ) ),
 			array( 'website', 'Website design and build', 'A fast, modern site, live on ' . $name . '.', home_url( '/website-design-development/' ) ),
-			array( 'app', 'Mobile apps', 'iPhone and Android apps for your idea.', home_url( '/mobile-app-development/' ) ),
+			array( 'app', 'Mobile apps', 'iPhone and Android apps for your idea.', home_url( '/mobile-app-development-services/' ) ),
 		);
-		$html  = '<section class="db-dev" aria-labelledby="db-dev-h"><div class="db-dev-inner">';
+		$html  = function_exists( 'db_d26_domain_extras' ) ? db_d26_domain_extras( $name ) : '';
+		$html .= '<section class="db-dev" aria-labelledby="db-dev-h"><div class="db-dev-inner">';
 		$html .= '<div class="db-dev-copy"><p class="db-dev-eyebrow">Domain Brothers Studio</p><h2 id="db-dev-h">Want to develop this domain?</h2><p class="db-dev-sub">Buy <strong>' . esc_html( $name ) . '</strong> and build on it with one team: logo, social media, website and mobile apps, from first sketch to launch day.</p>';
 		$html .= '<div class="db-dev-cta"><a class="db-dev-btn" href="' . esc_url( $quote ) . '">Get a free quote</a><a class="db-dev-link" href="' . esc_url( home_url( '/our-services/' ) ) . '">See all services <span aria-hidden="true">&rsaquo;</span></a></div></div>';
 		$html .= '<ul class="db-dev-grid">';
@@ -145,10 +155,10 @@ if ( ! function_exists( 'db_dd_side_html' ) ) {
 		$name  = strtolower( wp_strip_all_tags( $post->post_title ) );
 		$price = function_exists( 'db_dd_price' ) ? db_dd_price( $post->ID ) : 0.0;
 		$label = array( 'standard' => 'For sale', 'offer' => 'Open to offers', 'sold' => 'Sold', 'not_for_sale' => 'Not for sale' )[ $state ] ?? 'For sale';
-		$h     = '<aside class="db-dd-side" aria-label="Domain status"><p class="db-dd-side-k">Domain status</p><p class="db-dd-side-pill db-dd-side-pill--' . esc_attr( $state ) . '"><span aria-hidden="true"></span>' . esc_html( $label ) . '</p>';
+		$h     = '<section class="db-dd-side" aria-label="Domain status"><p class="db-dd-side-k">Domain status</p><p class="db-dd-side-pill db-dd-side-pill--' . esc_attr( $state ) . '"><span aria-hidden="true"></span>' . esc_html( $label ) . '</p>';
 		if ( 'standard' === $state && $price > 0 ) {
 			$urls = function_exists( 'db_dd_checkout_urls' ) ? db_dd_checkout_urls( $name, $price ) : array( 'buy' => home_url( '/buy-now/' ), 'plan' => home_url( '/payment-plan-setup/' ) );
-			$h   .= '<p class="db-dd-side-price">$' . esc_html( number_format( $price, 0 ) ) . '</p>';
+			$h   .= '<p class="db-dd-side-price">' . esc_html( db_usd( $price ) ) . '</p>';
 			if ( function_exists( 'db_dd_monthly' ) && $price >= ( defined( 'DB_DEAL_MIN_PLAN_AMOUNT' ) ? DB_DEAL_MIN_PLAN_AMOUNT : 600 ) ) {
 				$h .= '<p class="db-dd-side-sub">or from ' . esc_html( db_dd_monthly( $price ) ) . '/month</p>';
 			}
@@ -161,7 +171,7 @@ if ( ! function_exists( 'db_dd_side_html' ) ) {
 		} else {
 			$h .= '<p class="db-dd-side-sub">This domain is not available right now.</p><a class="db-dd-side-btn db-dd-side-btn--ghost" href="' . esc_url( home_url( '/all-domains/' ) ) . '">Browse other domains</a>';
 		}
-		$h .= '<ul class="db-dd-side-list"><li>Secure Stripe payment</li><li>We handle the transfer</li><li>Pay in full or over time</li></ul></aside>';
+		$h .= '<ul class="db-dd-side-list"><li>Secure Stripe payment</li><li>We handle the transfer</li><li>Pay in full or over time</li></ul></section>'; // part of the listing, not a separate landmark (AX-21)
 		return $h;
 	}
 }
