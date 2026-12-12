@@ -42,7 +42,7 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 		$ph = esc_url( plugins_url( 'assets/photos/', __FILE__ ) );
 		return "@font-face{font-family:Manrope;font-style:normal;font-weight:500 800;font-display:swap;src:url({$f}manrope-var-latin.woff2) format('woff2')}"
 			. "@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url({$f}jetbrainsmono-500-latin.woff2) format('woff2')}"
-			. ":root{--d26-display:Manrope,var(--r-font);--d26-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--d26-lime:#a6d93b;--d26-ease:cubic-bezier(.2,.7,.2,1);--r-r-card:24px}"
+			. ":root{--r-max:1320px;--d26-max:1320px;--d26-display:Manrope,var(--r-font);--d26-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--d26-lime:#a6d93b;--d26-ease:cubic-bezier(.2,.7,.2,1);--r-r-card:24px}"
 			// Headings: one face, one scale.
 			. "{$h} :is(h1,h2,h3,h4){$n}{font-family:var(--d26-display)!important;letter-spacing:-.022em;text-wrap:balance}"
 			. "{$h} :is(h1,h2){$n}{font-weight:800;line-height:1.08}"
@@ -74,6 +74,9 @@ if ( ! function_exists( 'db_d26_on' ) ) {
 			. "{$h} :is(.dbs2-hero-t,.dbhc-hero,.dba-hero-copy,.dbc-hero-copy,.dbs-hero-copy,.dbf-hero-text,.dbx-tr-hero,.dbl-head) :is(.eyebrow,[class*=eyebrow],[class*=kicker]){font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}"
 			// Phones: leave room under the page so the Help button never sits on the last line.
 			. "@media (max-width:700px){{$h} .site-footer{padding-bottom:72px}{$h} :is(.dbdr,.dbl,.d26) :is(h1,h2){overflow-wrap:anywhere}}"
+			// One hero shape on every template: a rounded card in the shared 1320px container, not full-bleed.
+			. "{$h} :is(.dba-hero.dba-bleed,.dbc-hero.dbc-bleed,.dbs-hero.dbs-full,.dbf-hero,.dbhc-hero,.dbx-tr-hero,.dbs2-hero):not(.dbs2-hero--photo){position:relative!important;left:auto!important;right:auto!important;width:auto!important;max-width:var(--d26-max)!important;margin:clamp(12px,2vw,24px) auto!important;border-radius:28px!important;padding:clamp(40px,6vw,72px) clamp(20px,4vw,56px)!important;box-sizing:border-box}"
+			. "{$h} :is(.dba-hero.dba-bleed,.dbc-hero.dbc-bleed,.dbs-hero.dbs-full,.dbf-hero):not(.dbs2-hero--photo){background:linear-gradient(180deg,#eef4ff 0%,#f7fbff 100%)!important}"
 			// Buttons: a small press.
 			. "@media (prefers-reduced-motion:no-preference){{$h} :is(.db-act-buy,.db-act-offer,.dblp-btn,.db-aud-btn,.dbp-btn,.dba-btn,.dbs-btn,.dbhc-btn,.dblk-cta,.dbkb-btn,.dbf-btn,.dbdr-btn,.dbrw-ask):active{transform:scale(.97)}}"
 			// Cards ease in as they enter the screen. Only small blocks: one taller than the screen never
